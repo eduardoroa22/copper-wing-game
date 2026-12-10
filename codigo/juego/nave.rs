@@ -103,6 +103,10 @@ impl Nave {
         }
     }
 
+    pub fn empuje(&self) -> f32 {
+        (self.velocidad.length() / VELOCIDAD_MAXIMA).min(1.0)
+    }
+
     pub fn posicion(&self) -> Vec2 {
         self.posicion
     }

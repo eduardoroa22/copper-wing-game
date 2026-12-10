@@ -5,7 +5,8 @@ use super::Azar;
 pub const FRECUENCIA_DE_MUESTREO: u32 = 44_100;
 
 const CAIDA_DEL_VOLUMEN: f32 = 4.5;
-const PESO_DEL_ARMONICO: f32 = 0.35;
+const PESO_DEL_ARMONICO: f32 = 0.25;
+const PESO_DEL_PULSO: f32 = 0.3;
 const ENTRADA_SUAVE: f32 = 0.004;
 
 fn cantidad_de_muestras(duracion: f32) -> usize {
@@ -25,7 +26,7 @@ pub fn barrido(desde: f32, hasta: f32, duracion: f32, volumen: f32) -> Vec<f32> 
             let avance = indice as f32 / total as f32;
             let frecuencia = desde * (hasta / desde).powf(avance);
             fase += TAU * frecuencia / FRECUENCIA_DE_MUESTREO as f32;
-            let timbre = fase.sin() + PESO_DEL_ARMONICO * (fase * 2.0).sin().signum();
+            let timbre = fase.sin() + PESO_DEL_ARMONICO * (fase * 2.0).sin();
             timbre * envolvente(avance, duracion) * volumen
         })
         .collect()
@@ -43,13 +44,15 @@ pub fn estallido(duracion: f32, suavidad: f32, volumen: f32, azar: &mut Azar) ->
         .collect()
 }
 
-pub fn zumbido(frecuencia: f32, ciclos: u32, volumen: f32) -> Vec<f32> {
+pub fn ronroneo(frecuencia: f32, ciclos: u32, pulsos: u32, volumen: f32) -> Vec<f32> {
     let total = cantidad_de_muestras(ciclos as f32 / frecuencia).max(1);
     (0..total)
         .map(|indice| {
-            let fase = TAU * ciclos as f32 * indice as f32 / total as f32;
-            let timbre = fase.sin() + 0.5 * (fase * 2.0).sin() + 0.3 * (fase * 3.0).sin();
-            timbre * volumen
+            let avance = indice as f32 / total as f32;
+            let fase = TAU * ciclos as f32 * avance;
+            let pulso = 1.0 - PESO_DEL_PULSO * (0.5 + 0.5 * (TAU * pulsos as f32 * avance).cos());
+            let timbre = fase.sin() + PESO_DEL_ARMONICO * (fase * 2.0).sin();
+            timbre * pulso * volumen
         })
         .collect()
 }
@@ -66,7 +69,7 @@ pub fn mezclar(primera: &[f32], segunda: &[f32]) -> Vec<f32> {
 
 #[cfg(test)]
 mod pruebas {
-    use super::{Azar, FRECUENCIA_DE_MUESTREO, barrido, estallido, mezclar, zumbido};
+    use super::{Azar, FRECUENCIA_DE_MUESTREO, barrido, estallido, mezclar, ronroneo};
 
     fn esta_en_rango(onda: &[f32]) -> bool {
         onda.iter().all(|valor| (-1.0..=1.0).contains(valor))
@@ -88,8 +91,8 @@ mod pruebas {
     }
 
     #[test]
-    fn el_zumbido_empalma_al_repetirse() {
-        let onda = zumbido(55.0, 20, 0.2);
+    fn el_ronroneo_empalma_al_repetirse() {
+        let onda = ronroneo(70.0, 140, 24, 0.2);
         assert!(onda[0].abs() < 0.01);
         assert!((onda[onda.len() - 1] - onda[0]).abs() < 0.05);
     }

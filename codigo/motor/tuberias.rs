@@ -1,5 +1,5 @@
 use super::malla::{disposicion_de_instancias, disposicion_de_vertices};
-use super::textura::FORMATO_DE_PROFUNDIDAD;
+use super::textura::{FORMATO_DE_PROFUNDIDAD, MUESTRAS_POR_PIXEL};
 
 const SOMBREADOR_DE_MODELOS: &str = include_str!("../../sombreadores/modelo.wgsl");
 const SOMBREADOR_DE_CIELO: &str = include_str!("../../sombreadores/cielo.wgsl");
@@ -164,7 +164,10 @@ impl Plano<'_> {
                 stencil: Default::default(),
                 bias: Default::default(),
             }),
-            multisample: Default::default(),
+            multisample: wgpu::MultisampleState {
+                count: MUESTRAS_POR_PIXEL,
+                ..Default::default()
+            },
             fragment: Some(wgpu::FragmentState {
                 module: &modulo,
                 entry_point: Some("fragmento"),

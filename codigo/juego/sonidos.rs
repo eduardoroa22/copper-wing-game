@@ -1,11 +1,17 @@
 use super::sucesos::Suceso;
-use crate::motor::{Altavoz, IdSonido};
-use crate::utilidades::{Azar, barrido, estallido, mezclar, zumbido};
+use crate::motor::{Altavoz, IdBucle, IdSonido};
+use crate::utilidades::{Azar, barrido, estallido, mezclar, ronroneo};
 
 const SEMILLA: u32 = 404;
 const TEMA_DE_VUELO: &str = "tema_de_vuelo.ogg";
+const SILENCIO_EN_DECIBELIOS: f32 = -60.0;
+const MOTOR_EN_REPOSO: f32 = -15.0;
+const MOTOR_A_FONDO: f32 = -7.0;
+const RITMO_EN_REPOSO: f64 = 0.8;
+const RITMO_A_FONDO: f64 = 1.4;
 
 pub struct Sonidos {
+    motor: Option<IdBucle>,
     laser: IdSonido,
     sobrecalentamiento: IdSonido,
     impacto: IdSonido,
@@ -29,11 +35,10 @@ pub struct Sonidos {
 impl Sonidos {
     pub fn crear(altavoz: &mut Altavoz) -> Self {
         let mut azar = Azar::nuevo(SEMILLA);
-        let motor = mezclar(&zumbido(55.0, 110, 0.05), &zumbido(82.5, 165, 0.03));
-        let motor_en_marcha = altavoz.registrar_bucle(&motor);
-        altavoz.reproducir(motor_en_marcha);
+        let motor = altavoz.registrar_bucle(&ronroneo(120.0, 240, 24, 0.5));
         Self {
-            laser: altavoz.registrar(&barrido(1500.0, 320.0, 0.14, 0.16)),
+            motor: altavoz.iniciar_bucle(motor, SILENCIO_EN_DECIBELIOS),
+            laser: altavoz.registrar(&barrido(1500.0, 320.0, 0.14, 0.1)),
             sobrecalentamiento: altavoz.registrar(&mezclar(
                 &barrido(420.0, 180.0, 0.45, 0.25),
                 &estallido(0.5, 0.5, 0.06, &mut azar),
@@ -97,6 +102,23 @@ impl Sonidos {
                 &barrido(220.0, 660.0, 2.4, 0.25),
             )),
         }
+    }
+
+    pub fn ajustar_motor(&self, altavoz: &mut Altavoz, intensidad: Option<f32>) {
+        let Some(motor) = self.motor else {
+            return;
+        };
+        let (volumen, ritmo) = match intensidad {
+            Some(fuerza) => {
+                let fuerza = fuerza.clamp(0.0, 1.0);
+                (
+                    MOTOR_EN_REPOSO + (MOTOR_A_FONDO - MOTOR_EN_REPOSO) * fuerza,
+                    RITMO_EN_REPOSO + (RITMO_A_FONDO - RITMO_EN_REPOSO) * f64::from(fuerza),
+                )
+            }
+            None => (SILENCIO_EN_DECIBELIOS, RITMO_EN_REPOSO),
+        };
+        altavoz.ajustar_bucle(motor, volumen, ritmo);
     }
 
     pub fn empezar_musica(&self, altavoz: &mut Altavoz) {
