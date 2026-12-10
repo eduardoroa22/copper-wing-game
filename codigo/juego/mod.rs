@@ -11,15 +11,20 @@ mod cosechadora;
 mod derrape;
 mod efectos;
 mod enjambre;
+#[cfg(test)]
+mod ensayo;
 mod modelos;
 mod nave;
 mod partida;
 mod persecucion;
+#[cfg(test)]
+mod piloto_de_ensayo;
 mod proyectiles;
 #[cfg(test)]
 mod pruebas_de_cosechadora;
 mod puntaje;
 mod recolectables;
+mod simulacion;
 mod sonidos;
 mod sucesos;
 mod trampa;

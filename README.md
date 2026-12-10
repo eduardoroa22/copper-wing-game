@@ -8,7 +8,7 @@ Godot, solo el lenguaje y librerías gráficas. Pilotas a **Ro**, una mecánica 
 Se construye en público, episodio a episodio, en el canal de YouTube
 [Eduardo Roa | Creo con IA](https://www.youtube.com/@EduaroRoaUpwork): un desarrollador + IA.
 
-> Estado: **prototipo 9**. Empieza con una cinemática hecha dentro del motor. Cobre vuela entre silos,
+> Estado: **prototipo 10**. Empieza con una cinemática hecha dentro del motor. Cobre vuela entre silos,
 > dispara, derrapa, lanza bombas semilla, recoge bidones y semillas doradas y se enfrenta a tres enemigos.
 
 ## Plataformas
@@ -52,6 +52,15 @@ cargo run --release
 La música no se distribuye en el repositorio. Si existe el archivo `recursos/musica/tema_de_vuelo.ogg`,
 el juego lo reproduce en bucle; si no, suena solo con los efectos.
 
+### Ensayo de dificultad
+
+Las reglas del juego corren sin ventana, así que un piloto automático puede jugar partidas simuladas y
+dar un informe de cuánto dura, qué lo golpea y si vence a los jefes:
+
+```sh
+cargo test -p copper-wing ensayo_de_dificultad -- --ignored --nocapture
+```
+
 ### Hitos
 
 Cada hito queda marcado con una etiqueta de git para poder volver a ese punto y ejecutarlo:
@@ -67,6 +76,7 @@ Cada hito queda marcado con una etiqueta de git para poder volver a ese punto y 
 | `prototipo-07` | Cinemática de inicio con diálogos, texto en pantalla y título |
 | `prototipo-08` | Derrape lateral con chispas y bomba semilla con enredaderas que atrapan |
 | `prototipo-09` | Bidones de combustible, semillas doradas y avisos de Brújula durante el vuelo |
+| `prototipo-10` | Dificultad ajustada con un ensayo de pilotos automáticos sobre la simulación |
 
 ```sh
 git checkout prototipo-01
