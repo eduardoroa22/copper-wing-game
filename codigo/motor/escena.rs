@@ -27,6 +27,8 @@ pub struct Interfaz {
     pub destello: f32,
     pub barra: f32,
     pub segmentos_de_barra: u32,
+    pub barra_secundaria: f32,
+    pub alerta_secundaria: bool,
 }
 
 #[derive(Default)]
@@ -44,6 +46,15 @@ impl Escena {
 
     pub fn agregar(&mut self, modelo: IdModelo, transformacion: Mat4) {
         self.instancias.push((modelo, transformacion));
+    }
+
+    pub fn agregar_varios(
+        &mut self,
+        modelo: IdModelo,
+        transformaciones: impl Iterator<Item = Mat4>,
+    ) {
+        self.instancias
+            .extend(transformaciones.map(|transformacion| (modelo, transformacion)));
     }
 
     pub fn transformaciones_de(&self, modelo: IdModelo) -> Vec<[[f32; 4]; 4]> {

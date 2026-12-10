@@ -3,6 +3,7 @@ mod camara;
 mod capa_de_interfaz;
 mod entrada;
 mod escena;
+mod formas;
 mod juego;
 mod lienzo;
 mod malla;

@@ -1,5 +1,6 @@
 use glam::{Mat4, Quat, Vec3};
 
+use super::proyectiles::Impacto;
 use crate::utilidades::{Azar, punto_mas_cercano_del_segmento};
 
 const CANTIDAD_DE_SILOS: usize = 110;
@@ -15,6 +16,7 @@ const INCLINACION_MAXIMA: f32 = 0.6;
 const RADIO_RELATIVO: f32 = 0.23;
 const VELOCIDAD_DE_EMPUJON: f32 = 22.0;
 const GIRO_DE_EMPUJON: f32 = 5.0;
+const DISPAROS_QUE_AGUANTA: u32 = 3;
 const SEMILLA: u32 = 2026;
 
 struct Silo {
@@ -25,6 +27,7 @@ struct Silo {
     inclinacion: f32,
     empujon: Vec3,
     fue_golpeado: bool,
+    aguante: u32,
 }
 
 pub struct CampoDeSilos {
@@ -65,6 +68,20 @@ impl CampoDeSilos {
         Some(alejamiento)
     }
 
+    pub fn recibir_disparo(&mut self, punto: Vec3, radio: f32) -> Option<Impacto> {
+        let silo = self.silos.iter_mut().find(|silo| silo.toca(punto, radio))?;
+        silo.aguante = silo.aguante.saturating_sub(1);
+        let fue_destruido = silo.aguante == 0;
+        let lugar = if fue_destruido { silo.posicion } else { punto };
+        if fue_destruido {
+            *silo = Silo::al_azar(&mut self.azar, LIMITE_TRASERO - LARGO_DEL_CAMPO);
+        }
+        Some(Impacto {
+            lugar,
+            fue_destruido,
+        })
+    }
+
     pub fn transformaciones(&self) -> impl Iterator<Item = Mat4> + '_ {
         self.silos.iter().map(Silo::transformacion)
     }
@@ -84,6 +101,7 @@ impl Silo {
             inclinacion: azar.entre(-INCLINACION_MAXIMA, INCLINACION_MAXIMA),
             empujon: Vec3::ZERO,
             fue_golpeado: false,
+            aguante: DISPAROS_QUE_AGUANTA,
         }
     }
 
@@ -146,6 +164,26 @@ mod pruebas {
         assert!(campo.silos[0].fue_golpeado);
         let otra_vez = campo.silos[0].toca(lugar, 1.0) && !campo.silos[0].fue_golpeado;
         assert!(!otra_vez);
+    }
+
+    #[test]
+    fn tres_disparos_rompen_un_silo() {
+        let mut campo = CampoDeSilos::nuevo();
+        let lugar = campo.silos[0].posicion;
+        let primero = campo
+            .recibir_disparo(lugar, 0.2)
+            .map(|impacto| impacto.fue_destruido);
+        let segundo = campo
+            .recibir_disparo(lugar, 0.2)
+            .map(|impacto| impacto.fue_destruido);
+        let tercero = campo
+            .recibir_disparo(lugar, 0.2)
+            .map(|impacto| impacto.fue_destruido);
+        assert_eq!(
+            (primero, segundo, tercero),
+            (Some(false), Some(false), Some(true))
+        );
+        assert_ne!(campo.silos[0].posicion, lugar);
     }
 
     #[test]

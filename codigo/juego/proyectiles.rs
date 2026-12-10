@@ -1,0 +1,104 @@
+use glam::{Mat4, Quat, Vec3};
+
+pub struct Impacto {
+    pub lugar: Vec3,
+    pub fue_destruido: bool,
+}
+
+struct Proyectil {
+    posicion: Vec3,
+    anterior: Vec3,
+    velocidad: Vec3,
+    vida: f32,
+}
+
+pub struct Proyectiles {
+    lista: Vec<Proyectil>,
+    forma: Vec3,
+    duracion: f32,
+}
+
+impl Proyectiles {
+    pub fn nuevos(grosor: f32, largo: f32, duracion: f32) -> Self {
+        Self {
+            lista: Vec::new(),
+            forma: Vec3::new(grosor, grosor, largo),
+            duracion,
+        }
+    }
+
+    pub fn lanzar(&mut self, origen: Vec3, velocidad: Vec3) {
+        self.lista.push(Proyectil {
+            posicion: origen,
+            anterior: origen,
+            velocidad,
+            vida: self.duracion,
+        });
+    }
+
+    pub fn actualizar(&mut self, delta: f32) {
+        for proyectil in &mut self.lista {
+            proyectil.anterior = proyectil.posicion;
+            proyectil.posicion += proyectil.velocidad * delta;
+            proyectil.vida -= delta;
+        }
+        self.lista.retain(|proyectil| proyectil.vida > 0.0);
+    }
+
+    pub fn retirar_si(&mut self, mut impacta: impl FnMut(Vec3) -> bool) {
+        self.lista.retain(|proyectil| {
+            !proyectil
+                .muestras_del_recorrido()
+                .into_iter()
+                .any(&mut impacta)
+        });
+    }
+
+    pub fn vaciar(&mut self) {
+        self.lista.clear();
+    }
+
+    pub fn transformaciones(&self) -> impl Iterator<Item = Mat4> + '_ {
+        self.lista.iter().map(|proyectil| {
+            let rumbo = proyectil.velocidad.normalize_or(Vec3::Z);
+            let rotacion = Quat::from_rotation_arc(Vec3::Z, rumbo);
+            Mat4::from_scale_rotation_translation(self.forma, rotacion, proyectil.posicion)
+        })
+    }
+}
+
+impl Proyectil {
+    fn muestras_del_recorrido(&self) -> [Vec3; 3] {
+        [
+            self.anterior,
+            self.anterior.midpoint(self.posicion),
+            self.posicion,
+        ]
+    }
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::Proyectiles;
+    use glam::Vec3;
+
+    #[test]
+    fn un_proyectil_desaparece_al_agotar_su_vida() {
+        let mut proyectiles = Proyectiles::nuevos(0.1, 1.0, 0.5);
+        proyectiles.lanzar(Vec3::ZERO, Vec3::NEG_Z);
+        proyectiles.actualizar(0.4);
+        assert_eq!(proyectiles.transformaciones().count(), 1);
+        proyectiles.actualizar(0.2);
+        assert_eq!(proyectiles.transformaciones().count(), 0);
+    }
+
+    #[test]
+    fn un_proyectil_rapido_no_atraviesa_el_blanco() {
+        let mut proyectiles = Proyectiles::nuevos(0.1, 1.0, 5.0);
+        proyectiles.lanzar(Vec3::ZERO, Vec3::NEG_Z * 300.0);
+        proyectiles.actualizar(1.0 / 60.0);
+        let blanco = Vec3::NEG_Z * 2.5;
+        proyectiles.retirar_si(|punto| punto.distance(blanco) < 1.0);
+        assert_eq!(proyectiles.transformaciones().count(), 0);
+    }
+}

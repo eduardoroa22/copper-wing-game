@@ -22,6 +22,10 @@ impl Azar {
         (self.estado >> 8) as f32 / VALORES_POSIBLES
     }
 
+    pub fn indice(&mut self, cantidad: usize) -> usize {
+        ((self.fraccion() * cantidad as f32) as usize).min(cantidad.saturating_sub(1))
+    }
+
     pub fn entre(&mut self, minimo: f32, maximo: f32) -> f32 {
         minimo + (maximo - minimo) * self.fraccion()
     }

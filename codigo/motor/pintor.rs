@@ -3,13 +3,14 @@ use wgpu::util::{BufferInitDescriptor, DeviceExt};
 
 use super::capa_de_interfaz::CapaDeInterfaz;
 use super::escena::{Escena, IdModelo};
+use super::formas;
 use super::lienzo::{Cuadro, Lienzo};
 use super::modelo::DatosModelo;
 use super::modelo_gpu::{MaterialCompartido, ModeloGpu};
 use super::recursos::ruta_de_modelo;
 use super::textura::crear_muestreador;
 use super::tuberias;
-use crate::utilidades::Resultado;
+use crate::utilidades::{ImagenColor, Resultado};
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -40,13 +41,22 @@ pub struct Almacen<'a> {
 impl Almacen<'_> {
     pub fn cargar_modelo(&mut self, nombre: &str) -> Resultado<IdModelo> {
         let datos = DatosModelo::desde_archivo(&ruta_de_modelo(nombre))?;
+        Ok(self.registrar(&datos))
+    }
+
+    pub fn crear_caja_luminosa(&mut self, color: [u8; 3]) -> IdModelo {
+        let imagen = ImagenColor::lisa([color[0], color[1], color[2], 0]);
+        self.registrar(&formas::caja(imagen))
+    }
+
+    fn registrar(&mut self, datos: &DatosModelo) -> IdModelo {
         let material = MaterialCompartido {
             disposicion: &self.pintor.disposicion_de_textura,
             muestreador: &self.pintor.muestreador,
         };
-        let modelo = ModeloGpu::crear(self.lienzo, &material, &datos);
+        let modelo = ModeloGpu::crear(self.lienzo, &material, datos);
         self.pintor.modelos.push(modelo);
-        Ok(IdModelo(self.pintor.modelos.len() - 1))
+        IdModelo(self.pintor.modelos.len() - 1)
     }
 }
 

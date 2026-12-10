@@ -9,6 +9,7 @@ use super::tuberias;
 struct DatosDeInterfaz {
     bordes: [f32; 4],
     estado: [f32; 4],
+    secundaria: [f32; 4],
 }
 
 pub struct CapaDeInterfaz {
@@ -51,6 +52,12 @@ impl CapaDeInterfaz {
                 interfaz.destello,
                 interfaz.barra,
                 interfaz.segmentos_de_barra as f32,
+                0.0,
+            ],
+            secundaria: [
+                interfaz.barra_secundaria,
+                f32::from(interfaz.alerta_secundaria),
+                0.0,
                 0.0,
             ],
         };

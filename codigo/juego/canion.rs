@@ -1,0 +1,91 @@
+const DISPAROS_POR_SEGUNDO: f32 = 8.0;
+const CALOR_POR_DISPARO: f32 = 0.075;
+const ENFRIAMIENTO_POR_SEGUNDO: f32 = 0.3;
+const CALOR_DE_RECUPERACION: f32 = 0.35;
+
+pub struct Canion {
+    calor: f32,
+    esta_sobrecalentado: bool,
+    espera: f32,
+    lado: f32,
+}
+
+impl Default for Canion {
+    fn default() -> Self {
+        Self {
+            calor: 0.0,
+            esta_sobrecalentado: false,
+            espera: 0.0,
+            lado: 1.0,
+        }
+    }
+}
+
+impl Canion {
+    pub fn actualizar(&mut self, gatillo: bool, delta: f32) -> Option<f32> {
+        self.espera = (self.espera - delta).max(0.0);
+        self.calor = (self.calor - ENFRIAMIENTO_POR_SEGUNDO * delta).max(0.0);
+        if self.calor <= CALOR_DE_RECUPERACION {
+            self.esta_sobrecalentado = false;
+        }
+        if !gatillo || self.esta_sobrecalentado || self.espera > 0.0 {
+            return None;
+        }
+        self.espera = 1.0 / DISPAROS_POR_SEGUNDO;
+        self.calor = (self.calor + CALOR_POR_DISPARO).min(1.0);
+        self.esta_sobrecalentado = self.calor >= 1.0;
+        self.lado = -self.lado;
+        Some(self.lado)
+    }
+
+    pub fn calor(&self) -> f32 {
+        self.calor
+    }
+
+    pub fn esta_sobrecalentado(&self) -> bool {
+        self.esta_sobrecalentado
+    }
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::Canion;
+
+    const CUADRO: f32 = 1.0 / 60.0;
+
+    #[test]
+    fn sin_gatillo_no_dispara() {
+        let mut canion = Canion::default();
+        assert!(canion.actualizar(false, CUADRO).is_none());
+    }
+
+    #[test]
+    fn alterna_los_lados() {
+        let mut canion = Canion::default();
+        let primero = canion.actualizar(true, 1.0);
+        let segundo = canion.actualizar(true, 1.0);
+        assert_eq!(primero.map(|lado| -lado), segundo);
+    }
+
+    #[test]
+    fn disparar_sin_parar_lo_sobrecalienta_y_luego_se_recupera() {
+        let mut canion = Canion::default();
+        let mut disparos = 0;
+        for _ in 0..600 {
+            if canion.actualizar(true, CUADRO).is_some() {
+                disparos += 1;
+            }
+            if canion.esta_sobrecalentado() {
+                break;
+            }
+        }
+        assert!(canion.esta_sobrecalentado());
+        assert!(disparos > 10);
+        assert!(canion.actualizar(true, CUADRO).is_none());
+        for _ in 0..300 {
+            canion.actualizar(false, CUADRO);
+        }
+        assert!(!canion.esta_sobrecalentado());
+        assert!(canion.actualizar(true, CUADRO).is_some());
+    }
+}

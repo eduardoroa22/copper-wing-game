@@ -1,6 +1,7 @@
 struct Interfaz {
     bordes: vec4<f32>,
     estado: vec4<f32>,
+    secundaria: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> interfaz: Interfaz;
@@ -20,6 +21,9 @@ const BARRA_DERECHA: f32 = -0.55;
 const BARRA_ABAJO: f32 = -0.93;
 const BARRA_ARRIBA: f32 = -0.88;
 const HUECO_ENTRE_SEGMENTOS: f32 = 0.12;
+const CALOR_ABAJO: f32 = -0.865;
+const CALOR_ARRIBA: f32 = -0.845;
+const COLOR_DE_CALOR: vec3<f32> = vec3<f32>(1.0, 0.62, 0.12);
 
 @vertex
 fn vertice(@builtin(vertex_index) indice: u32) -> SalidaVertice {
@@ -65,9 +69,24 @@ fn color_de_barra(punto: vec2<f32>) -> vec4<f32> {
     return vec4<f32>(color, 0.95);
 }
 
+fn color_de_calor(punto: vec2<f32>) -> vec4<f32> {
+    let dentro = punto.x >= BARRA_IZQUIERDA && punto.x <= BARRA_DERECHA
+        && punto.y >= CALOR_ABAJO && punto.y <= CALOR_ARRIBA;
+    if (!dentro) {
+        return vec4<f32>(0.0);
+    }
+    let recorrido = (punto.x - BARRA_IZQUIERDA) / (BARRA_DERECHA - BARRA_IZQUIERDA);
+    if (recorrido > interfaz.secundaria.x) {
+        return vec4<f32>(COLOR_VACIO, 0.45);
+    }
+    return vec4<f32>(mix(COLOR_DE_CALOR, COLOR_DE_PELIGRO, interfaz.secundaria.y), 0.95);
+}
+
 @fragment
 fn fragmento(entrada: SalidaVertice) -> @location(0) vec4<f32> {
-    let barra = color_de_barra(entrada.pantalla);
+    let casco = color_de_barra(entrada.pantalla);
+    let calor = color_de_calor(entrada.pantalla);
+    let barra = mix(casco, calor, step(0.001, calor.a));
     let peligro = opacidad_de_peligro(entrada.pantalla);
     let color = mix(COLOR_DE_PELIGRO, barra.rgb, step(0.001, barra.a));
     return vec4<f32>(color, max(peligro, barra.a));
