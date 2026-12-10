@@ -27,7 +27,6 @@ pub struct AlaDeCobre {
     portada: Portada,
     cinematica: Cinematica,
     partida: Partida,
-    suena_la_musica: bool,
 }
 
 impl AlaDeCobre {
@@ -55,10 +54,6 @@ impl AlaDeCobre {
         self.partida.sonidos().anunciar(&pistas, altavoz);
         if self.cinematica.termino() {
             self.momento = Momento::Partida;
-            if !self.suena_la_musica {
-                self.suena_la_musica = true;
-                self.partida.sonidos().empezar_musica(altavoz);
-            }
         }
     }
 
@@ -95,12 +90,12 @@ impl Juego for AlaDeCobre {
     fn crear(almacen: &mut Almacen) -> Resultado<Self> {
         let partida = Partida::crear(almacen)?;
         let cinematica = Cinematica::crear(almacen, partida.modelos())?;
+        partida.sonidos().empezar_musica(almacen.altavoz);
         Ok(Self {
             momento: Momento::Portada,
             portada: Portada::nueva(),
             cinematica,
             partida,
-            suena_la_musica: false,
         })
     }
 
@@ -116,6 +111,11 @@ impl Juego for AlaDeCobre {
             }
             Momento::Partida => self.partida.actualizar(entrada, altavoz, delta),
         }
+        let intensidad = match self.momento {
+            Momento::Partida => self.partida.intensidad_del_motor(),
+            _ => None,
+        };
+        self.partida.sonidos().ajustar_motor(altavoz, intensidad);
         Estado::Sigue
     }
 

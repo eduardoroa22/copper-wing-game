@@ -15,6 +15,7 @@ mod efectos;
 mod enjambre;
 #[cfg(test)]
 mod ensayo;
+mod estela;
 mod fumigadores;
 mod modelos;
 mod nave;

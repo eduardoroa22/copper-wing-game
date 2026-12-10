@@ -2,13 +2,14 @@ use std::sync::Arc;
 
 use winit::window::Window;
 
-use super::textura::crear_vista_de_profundidad;
+use super::textura::{crear_vista_de_profundidad, crear_vista_multimuestra};
 use crate::utilidades::Resultado;
 
 pub struct Lienzo {
     superficie: wgpu::Surface<'static>,
     configuracion: wgpu::SurfaceConfiguration,
     profundidad: wgpu::TextureView,
+    multimuestra: wgpu::TextureView,
     pub dispositivo: wgpu::Device,
     pub cola: wgpu::Queue,
 }
@@ -39,10 +40,17 @@ impl Lienzo {
         superficie.configure(&dispositivo, &configuracion);
         let profundidad =
             crear_vista_de_profundidad(&dispositivo, configuracion.width, configuracion.height);
+        let multimuestra = crear_vista_multimuestra(
+            &dispositivo,
+            configuracion.format,
+            configuracion.width,
+            configuracion.height,
+        );
         Ok(Self {
             superficie,
             configuracion,
             profundidad,
+            multimuestra,
             dispositivo,
             cola,
         })
@@ -62,6 +70,12 @@ impl Lienzo {
             .configure(&self.dispositivo, &self.configuracion);
         self.profundidad = crear_vista_de_profundidad(
             &self.dispositivo,
+            self.configuracion.width,
+            self.configuracion.height,
+        );
+        self.multimuestra = crear_vista_multimuestra(
+            &self.dispositivo,
+            self.configuracion.format,
             self.configuracion.width,
             self.configuracion.height,
         );
@@ -92,6 +106,10 @@ impl Lienzo {
             self.configuracion.width as f32,
             self.configuracion.height as f32,
         )
+    }
+
+    pub fn multimuestra(&self) -> &wgpu::TextureView {
+        &self.multimuestra
     }
 
     pub fn profundidad(&self) -> &wgpu::TextureView {

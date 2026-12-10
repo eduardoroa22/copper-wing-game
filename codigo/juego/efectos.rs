@@ -1,6 +1,7 @@
 use glam::{Mat4, Vec3};
 
 use super::chispas::Chispas;
+use super::estela::Estela;
 use super::sucesos::Suceso;
 use crate::utilidades::{Azar, factor_de_suavizado};
 
@@ -20,6 +21,7 @@ const SEMILLA_DE_LLUVIA: u32 = 1234;
 pub struct Efectos {
     chispas: Chispas,
     semillas: Chispas,
+    estela: Estela,
     azar: Azar,
     lluvia_restante: f32,
     semillas_pendientes: f32,
@@ -31,6 +33,7 @@ impl Efectos {
         Self {
             chispas: Chispas::nuevas(SEMILLA_DE_CHISPAS),
             semillas: Chispas::nuevas(SEMILLA_DE_LLUVIA),
+            estela: Estela::default(),
             azar: Azar::nuevo(SEMILLA_DE_LLUVIA),
             lluvia_restante: 0.0,
             semillas_pendientes: 0.0,
@@ -58,6 +61,14 @@ impl Efectos {
     pub fn golpear_a_la_nave(&mut self, lugar: Vec3) {
         self.destello = 1.0;
         self.chispas.estallar(lugar, CHISPAS_POR_GOLPE, 12.0);
+    }
+
+    pub fn avivar_estela(&mut self, nave: Option<Vec3>, velocidad_de_avance: f32, delta: f32) {
+        self.estela.actualizar(nave, velocidad_de_avance, delta);
+    }
+
+    pub fn estela(&self) -> impl Iterator<Item = Mat4> + '_ {
+        self.estela.tramos()
     }
 
     pub fn chispear(&mut self, lugar: Vec3) {

@@ -69,9 +69,9 @@ impl CapaDeRetrato {
         let mut pase = codificador.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: None,
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                view: &cuadro.color,
+                view: lienzo.multimuestra(),
                 depth_slice: None,
-                resolve_target: None,
+                resolve_target: Some(&cuadro.color),
                 ops: wgpu::Operations {
                     load: wgpu::LoadOp::Load,
                     store: wgpu::StoreOp::Store,

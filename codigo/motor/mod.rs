@@ -24,7 +24,7 @@ mod texto;
 mod textura;
 mod tuberias;
 
-pub use altavoz::{Altavoz, IdSonido};
+pub use altavoz::{Altavoz, IdBucle, IdSonido};
 pub use aplicacion::ejecutar;
 pub use camara::Camara;
 pub use entrada::{Entrada, Tecla};

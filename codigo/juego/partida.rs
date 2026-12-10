@@ -16,6 +16,7 @@ const DISTANCIA_DE_LA_MIRA: f32 = 75.0;
 const FORMA_DE_LA_MIRA: Vec3 = Vec3::new(1.6, 1.6, 0.15);
 const GIRO_DE_LA_MIRA: f32 = std::f32::consts::FRAC_PI_4;
 const ARCHIVO_DEL_RECORD: &str = "mejor_puntaje.txt";
+const PESO_DEL_MOVIMIENTO: f32 = 0.5;
 
 pub struct Partida {
     simulacion: Simulacion,
@@ -31,6 +32,17 @@ impl Partida {
 
     pub fn sonidos(&self) -> &Sonidos {
         &self.sonidos
+    }
+
+    pub fn intensidad_del_motor(&self) -> Option<f32> {
+        let simulacion = &self.simulacion;
+        let vuela = !simulacion.nave.esta_derribada() && !simulacion.nivel.esta_terminado();
+        vuela.then(|| {
+            simulacion
+                .turbo
+                .nivel()
+                .max(simulacion.nave.empuje() * PESO_DEL_MOVIMIENTO)
+        })
     }
 
     pub fn mejor_puntaje(&self) -> u32 {
@@ -141,6 +153,7 @@ impl Partida {
             simulacion.tiros_enemigos.transformaciones(),
         );
         escena.agregar_varios(modelos.chispa, simulacion.efectos.chispas());
+        escena.agregar_varios(modelos.laser, simulacion.efectos.estela());
         escena.agregar_varios(modelos.semilla, simulacion.efectos.semillas());
         escena.agregar_varios(modelos.bidon, recolectables.bidones());
         escena.agregar_varios(modelos.laser, recolectables.halos());

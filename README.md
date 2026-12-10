@@ -8,8 +8,8 @@ Godot, solo el lenguaje y librerías gráficas. Pilotas a **Ro**, una mecánica 
 Se construye en público, episodio a episodio, en el canal de YouTube
 [Eduardo Roa | Creo con IA](https://www.youtube.com/@EduaroRoaUpwork): un desarrollador + IA.
 
-> Estado: **prototipo 14**. El nivel 1 se juega de principio a fin, con título, pausa, récord y mando.
-> Ro y Brújula aparecen en un retrato en la esquina cuando hablan.
+> Estado: **prototipo 15**. El nivel 1 se juega de principio a fin, con título, pausa, récord, mando y
+> retratos de Ro y Brújula. Los bordes se dibujan suavizados y Cobre deja una estela teal fina.
 
 ## Plataformas
 
@@ -82,6 +82,7 @@ Cada hito queda marcado con una etiqueta de git para poder volver a ese punto y 
 | `prototipo-12` | Pantalla de título, pausa, reaparición por sector y mejor puntaje guardado |
 | `prototipo-13` | Terrazas de cultivo, Espantapájaros y Fumigadores; nivel más largo |
 | `prototipo-14` | Retratos de Ro y Brújula en las transmisiones y soporte de mando |
+| `prototipo-15` | Antialiasing multimuestra y estela teal de Cobre |
 
 ```sh
 git checkout prototipo-01
