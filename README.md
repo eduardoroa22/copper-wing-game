@@ -56,26 +56,6 @@ git checkout prototipo-01
 cargo run --release
 ```
 
-## Convenciones del código
-
-- **Sin comentarios** en ningún archivo de código: el código se explica con nombres claros.
-- **Máximo 300 líneas** por archivo.
-- Nombres propios (funciones, variables, constantes, tipos, módulos y carpetas) **en español, sin tildes
-  ni eñes**; lo que pertenece a Rust y a las librerías sigue en inglés.
-- Programación orientada a objetos (structs, `impl`, traits) y procedimientos reutilizables.
-
-Antes de enviar cambios:
-
-```sh
-cargo fmt --all
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
-cargo run -p verificador
-```
-
-`verificador` revisa todo el repositorio y falla si encuentra comentarios, archivos de más de 300 líneas
-o nombres con caracteres no ASCII.
-
 ## Estructura
 
 ```
@@ -85,18 +65,7 @@ codigo/juego/               la nave, los silos y la partida
 codigo/utilidades/          funciones puras reutilizables
 sombreadores/               sombreadores WGSL
 recursos/modelos/           modelos 3D listos para el juego (GLB)
-herramientas/verificador/   comprobador de convenciones
-herramientas/blender/       optimizador de modelos para Blender
-```
-
-### Modelos 3D
-
-Los modelos salen de Tripo AI con millones de triángulos. `herramientas/blender/optimizar_modelos.py`
-los deja listos para el juego: reduce la malla, crea UV nuevas, hornea el color del original en una
-textura de 2048 px y exporta GLB.
-
-```sh
-blender -b --factory-startup -P herramientas/blender/optimizar_modelos.py -- carpeta_originales recursos/modelos
+herramientas/               utilidades de desarrollo
 ```
 
 ## Licencia
@@ -116,8 +85,3 @@ Las contribuciones que envíes se publican bajo esas mismas dos licencias, salvo
 Los modelos, texturas y animaciones de `recursos/` se publican bajo
 [Creative Commons Atribución 4.0 (CC BY 4.0)](LICENSE-RECURSOS): puedes usarlos, modificarlos y
 venderlos, también en proyectos comerciales, citando «Ala de Cobre / Copper Wing, de Eduardo Roa».
-
-Son contenido **generado con IA**: modelos de [Tripo AI](https://www.tripo3d.ai) con suscripción de pago,
-a partir de arte conceptual creado con Gemini. Tripo reconoce estos modelos como propiedad del usuario y
-permite distribuirlos y usarlos comercialmente. Según el país, una obra generada con IA puede no tener
-protección de derechos de autor; la licencia se ofrece en la medida en que la haya.
