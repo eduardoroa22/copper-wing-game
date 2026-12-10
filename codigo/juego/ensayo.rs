@@ -3,14 +3,15 @@ use super::simulacion::Simulacion;
 use super::sucesos::Suceso;
 
 const CUADRO: f32 = 1.0 / 60.0;
-const DURACION_MAXIMA: f32 = 360.0;
+const DURACION_MAXIMA: f32 = 600.0;
 const PARTIDAS_POR_DESTREZA: u32 = 30;
 
 #[derive(Default)]
 struct Resumen {
     partidas: f32,
     segundos: f32,
-    sobrevivieron: f32,
+    completaron: f32,
+    segundos_hasta_completar: f32,
     puntos: f32,
     golpes_de_silo: f32,
     golpes_de_tiro: f32,
@@ -38,13 +39,15 @@ fn jugar_una_partida(destreza: Destreza, semilla: u32, resumen: &mut Resumen) {
     let mut llegada_del_trillador = None;
     let mut llegada_de_la_cosechadora = None;
     let mut fue_derribada = false;
-    while tiempo < DURACION_MAXIMA && !fue_derribada {
+    let mut completo = false;
+    while tiempo < DURACION_MAXIMA && !fue_derribada && !completo {
         let entrada = piloto.pilotar(&simulacion, CUADRO);
         let bitacora = simulacion.bitacora;
         let puntos = simulacion.puntaje.actual();
         let sucesos = simulacion.avanzar(&entrada, CUADRO);
         tiempo += CUADRO;
         fue_derribada = sucesos.contains(&Suceso::NaveDerribada);
+        completo = sucesos.contains(&Suceso::CosechadoraVencida);
         if !fue_derribada {
             resumen.puntos += (simulacion.puntaje.actual() - puntos) as f32;
             let ahora = simulacion.bitacora;
@@ -82,8 +85,9 @@ fn jugar_una_partida(destreza: Destreza, semilla: u32, resumen: &mut Resumen) {
     }
     resumen.partidas += 1.0;
     resumen.segundos += tiempo;
-    if !fue_derribada {
-        resumen.sobrevivieron += 1.0;
+    if completo {
+        resumen.completaron += 1.0;
+        resumen.segundos_hasta_completar += tiempo;
     }
 }
 
@@ -100,9 +104,10 @@ fn informar(destreza: Destreza, resumen: &Resumen) {
     let minutos = resumen.segundos / 60.0;
     println!("== {destreza:?}: {partidas} partidas, tope {DURACION_MAXIMA} s");
     println!(
-        "  duracion media {:.0} s | llegan al tope sin caer {:.0} % | puntos {:.0}",
+        "  duracion media {:.0} s | completan el nivel {:.0} % en {:.0} s | puntos {:.0}",
         promedio(resumen.segundos, partidas),
-        100.0 * promedio(resumen.sobrevivieron, partidas),
+        100.0 * promedio(resumen.completaron, partidas),
+        promedio(resumen.segundos_hasta_completar, resumen.completaron),
         promedio(resumen.puntos, partidas),
     );
     println!(

@@ -8,6 +8,7 @@ const FILAS_POR_LETRA: f32 = (FILAS_DE_ACENTO + FILAS_DE_LETRA) as f32;
 const FILAS_POR_LINEA: f32 = FILAS_POR_LETRA + 3.0;
 const COLOR_DE_SOMBRA: [f32; 3] = [0.0, 0.0, 0.0];
 const OPACIDAD_DE_SOMBRA: f32 = 0.75;
+const ANCHO_HABITUAL: f32 = 1.7;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Alineacion {
@@ -22,6 +23,19 @@ pub struct Texto {
     pub ancho_maximo: f32,
     pub color: [f32; 4],
     pub alineacion: Alineacion,
+}
+
+impl Texto {
+    pub fn centrado(contenido: &str, posicion: Vec2, alto: f32, color: [f32; 4]) -> Self {
+        Self {
+            contenido: contenido.to_string(),
+            posicion,
+            alto,
+            ancho_maximo: ANCHO_HABITUAL,
+            color,
+            alineacion: Alineacion::Centro,
+        }
+    }
 }
 
 #[repr(C)]

@@ -6,11 +6,7 @@ use super::sucesos::Suceso;
 use super::trampa::atrapa;
 use super::trillador::Trillador;
 
-const ESPERA_DEL_PRIMER_JEFE: f32 = 28.0;
-const ESPERA_ENTRE_JEFES: f32 = 40.0;
-const ESPERA_DE_LA_COSECHADORA: f32 = 12.0;
-const VIDA_DEL_PRIMER_JEFE: u32 = 95;
-const VIDA_EXTRA_POR_DERROTA: u32 = 15;
+const VIDA_DEL_TRILLADOR: u32 = 95;
 const GROSOR_DE_LA_SENIAL: f32 = 0.5;
 const TAMANIO_DE_LA_SENIAL: f32 = 0.55;
 const GIRO_DE_LA_SENIAL: f32 = 2.5;
@@ -24,10 +20,6 @@ pub struct Amenazas {
     enjambre: Enjambre,
     jefe: Option<Trillador>,
     cosechadora: Cosechadora,
-    espera_del_jefe: f32,
-    espera_de_la_cosechadora: Option<f32>,
-    jefes_derrotados: u32,
-    cosechadoras_vencidas: u32,
 }
 
 impl Amenazas {
@@ -36,10 +28,20 @@ impl Amenazas {
             enjambre: Enjambre::nuevo(),
             jefe: None,
             cosechadora: Cosechadora::nueva(),
-            espera_del_jefe: ESPERA_DEL_PRIMER_JEFE,
-            espera_de_la_cosechadora: None,
-            jefes_derrotados: 0,
-            cosechadoras_vencidas: 0,
+        }
+    }
+
+    pub fn convocar_trillador(&mut self, objetivo: Vec2, sucesos: &mut Vec<Suceso>) {
+        if self.jefe.is_none() {
+            self.jefe = Some(Trillador::nuevo(VIDA_DEL_TRILLADOR, objetivo));
+            sucesos.push(Suceso::JefeAparece);
+        }
+    }
+
+    pub fn convocar_cosechadora(&mut self, sucesos: &mut Vec<Suceso>) {
+        if self.cosechadora.etapa() == Etapa::Lejana {
+            self.cosechadora.convocar(0);
+            sucesos.push(Suceso::CosechadoraLlega);
         }
     }
 
@@ -48,22 +50,14 @@ impl Amenazas {
         let trampa = acoso.trampa;
         self.cosechadora
             .actualizar(delta, objetivo, &mut *acoso.disparos);
-        acoso.hay_tregua = self.jefe.is_some() || self.cosechadora_pide_tregua();
+        acoso.hay_tregua =
+            acoso.hay_tregua || self.jefe.is_some() || self.cosechadora_pide_tregua();
         self.enjambre.actualizar(delta, acoso);
         if let Some(jefe) = &mut self.jefe {
             let esta_atrapado = atrapa(trampa, jefe.posicion());
             if !esta_atrapado && jefe.actualizar(delta, objetivo) {
                 sucesos.push(Suceso::JefeEmbiste);
             }
-        } else if let Some(espera) = &mut self.espera_de_la_cosechadora {
-            *espera -= delta;
-            if *espera <= 0.0 {
-                self.espera_de_la_cosechadora = None;
-                self.cosechadora.convocar(self.cosechadoras_vencidas);
-                sucesos.push(Suceso::CosechadoraLlega);
-            }
-        } else if self.cosechadora.etapa() == Etapa::Lejana {
-            self.esperar_al_trillador(delta, objetivo, sucesos);
         }
     }
 
@@ -78,8 +72,6 @@ impl Amenazas {
             let impacto = jefe.recibir_disparo(punto, radio)?;
             let suceso = if impacto.fue_destruido {
                 self.jefe = None;
-                self.jefes_derrotados += 1;
-                self.espera_de_la_cosechadora = Some(ESPERA_DE_LA_COSECHADORA);
                 Suceso::JefeDerribado
             } else {
                 Suceso::ImpactoEnJefe
@@ -89,12 +81,7 @@ impl Amenazas {
                 suceso,
             });
         }
-        let baja = self.cosechadora.recibir_disparo(punto, radio)?;
-        if baja.suceso == Suceso::CosechadoraVencida {
-            self.cosechadoras_vencidas += 1;
-            self.espera_del_jefe = ESPERA_ENTRE_JEFES;
-        }
-        Some(baja)
+        self.cosechadora.recibir_disparo(punto, radio)
     }
 
     pub fn embestir(&mut self, lugar: Vec3, radio: f32) -> Option<Vec3> {
@@ -139,20 +126,11 @@ impl Amenazas {
     fn cosechadora_pide_tregua(&self) -> bool {
         !matches!(self.cosechadora.etapa(), Etapa::Lejana | Etapa::Compuertas)
     }
-
-    fn esperar_al_trillador(&mut self, delta: f32, objetivo: Vec2, sucesos: &mut Vec<Suceso>) {
-        self.espera_del_jefe -= delta;
-        if self.espera_del_jefe <= 0.0 {
-            let vida = VIDA_DEL_PRIMER_JEFE + VIDA_EXTRA_POR_DERROTA * self.jefes_derrotados;
-            self.jefe = Some(Trillador::nuevo(vida, objetivo));
-            sucesos.push(Suceso::JefeAparece);
-        }
-    }
 }
 
 #[cfg(test)]
 mod pruebas {
-    use super::{Amenazas, ESPERA_DE_LA_COSECHADORA, ESPERA_DEL_PRIMER_JEFE};
+    use super::Amenazas;
     use crate::juego::enjambre::Acoso;
     use crate::juego::proyectiles::Proyectiles;
     use crate::juego::sucesos::Suceso;
@@ -174,43 +152,41 @@ mod pruebas {
         sucesos
     }
 
-    fn derribar_al_trillador(amenazas: &mut Amenazas) -> Option<Suceso> {
-        let lugar = amenazas.jefe.as_ref().map(|jefe| jefe.posicion());
-        let lugar = lugar.unwrap_or(Vec3::ZERO);
+    #[test]
+    fn sin_ordenes_no_aparece_ningun_jefe() {
+        let mut amenazas = Amenazas::nuevas();
+        let sucesos = avanzar(&mut amenazas, 120.0);
+        assert!(!sucesos.contains(&Suceso::JefeAparece));
+        assert!(!sucesos.contains(&Suceso::CosechadoraLlega));
+        assert_eq!(amenazas.vida_del_jefe(), 0.0);
+    }
+
+    #[test]
+    fn el_trillador_convocado_embiste_y_cae_a_disparos() {
+        let mut amenazas = Amenazas::nuevas();
+        let mut sucesos = Vec::new();
+        amenazas.convocar_trillador(Vec2::ZERO, &mut sucesos);
+        amenazas.convocar_trillador(Vec2::ZERO, &mut sucesos);
+        assert_eq!(sucesos, vec![Suceso::JefeAparece]);
+        assert!(avanzar(&mut amenazas, 8.0).contains(&Suceso::JefeEmbiste));
         let mut ultimo = None;
-        while amenazas.jefe.is_some() {
+        while let Some(jefe) = amenazas.jefe.as_ref() {
+            let lugar = jefe.posicion();
             ultimo = amenazas.recibir_disparo(lugar, 0.5).map(|baja| baja.suceso);
         }
-        ultimo
-    }
-
-    #[test]
-    fn el_jefe_aparece_a_su_hora_y_embiste() {
-        let mut amenazas = Amenazas::nuevas();
-        let antes = avanzar(&mut amenazas, ESPERA_DEL_PRIMER_JEFE - 1.0);
-        assert!(!antes.contains(&Suceso::JefeAparece));
-        assert_eq!(amenazas.vida_del_jefe(), 0.0);
-        let despues = avanzar(&mut amenazas, 8.0);
-        assert!(despues.contains(&Suceso::JefeAparece));
-        assert!(despues.contains(&Suceso::JefeEmbiste));
-        assert_eq!(amenazas.vida_del_jefe(), 1.0);
-    }
-
-    #[test]
-    fn tras_el_trillador_llega_la_cosechadora() {
-        let mut amenazas = Amenazas::nuevas();
-        avanzar(&mut amenazas, ESPERA_DEL_PRIMER_JEFE + 0.5);
-        assert_eq!(
-            derribar_al_trillador(&mut amenazas),
-            Some(Suceso::JefeDerribado)
-        );
+        assert_eq!(ultimo, Some(Suceso::JefeDerribado));
         assert_eq!(amenazas.jefes().count(), 0);
-        let espera = avanzar(&mut amenazas, ESPERA_DE_LA_COSECHADORA - 1.0);
-        assert!(!espera.contains(&Suceso::CosechadoraLlega));
-        let llegada = avanzar(&mut amenazas, 7.0);
-        assert!(llegada.contains(&Suceso::CosechadoraLlega));
-        assert!(!llegada.contains(&Suceso::JefeAparece));
+    }
+
+    #[test]
+    fn la_cosechadora_convocada_llega_con_sus_puntos_debiles() {
+        let mut amenazas = Amenazas::nuevas();
+        let mut sucesos = Vec::new();
+        amenazas.convocar_cosechadora(&mut sucesos);
+        assert_eq!(sucesos, vec![Suceso::CosechadoraLlega]);
+        avanzar(&mut amenazas, 6.0);
         assert_eq!(amenazas.vida_del_jefe(), 1.0);
         assert_eq!(amenazas.seniales_de_puntos_debiles().count(), 2);
+        assert!(amenazas.recibir_disparo(Vec3::Y * 900.0, 0.5).is_none());
     }
 }

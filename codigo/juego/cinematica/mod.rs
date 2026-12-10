@@ -159,12 +159,10 @@ impl Cinematica {
 }
 
 fn texto(contenido: &str, posicion: Vec2, alto: f32, color: [f32; 3], opacidad: f32) -> Texto {
-    Texto {
-        contenido: contenido.to_string(),
+    Texto::centrado(
+        contenido,
         posicion,
         alto,
-        ancho_maximo: 1.7,
-        color: [color[0], color[1], color[2], opacidad],
-        alineacion: Alineacion::Centro,
-    }
+        [color[0], color[1], color[2], opacidad],
+    )
 }

@@ -8,8 +8,8 @@ Godot, solo el lenguaje y librerías gráficas. Pilotas a **Ro**, una mecánica 
 Se construye en público, episodio a episodio, en el canal de YouTube
 [Eduardo Roa | Creo con IA](https://www.youtube.com/@EduaroRoaUpwork): un desarrollador + IA.
 
-> Estado: **prototipo 10**. Empieza con una cinemática hecha dentro del motor. Cobre vuela entre silos,
-> dispara, derrapa, lanza bombas semilla, recoge bidones y semillas doradas y se enfrenta a tres enemigos.
+> Estado: **prototipo 11**. El nivel 1 se juega de principio a fin: cinemática, Campos en órbita con
+> tutorial y el Trillador, el túnel de Los Silos, La Cosechadora y el final con la lluvia de semillas.
 
 ## Plataformas
 
@@ -44,6 +44,7 @@ cargo run --release
 | Mayús (mantener) | Turbo |
 | Q / E | Derrape lateral a izquierda o derecha |
 | F | Bomba semilla |
+| Enter | Volver a volar al terminar el nivel |
 | F11 | Pantalla completa |
 | Esc | Salir |
 
@@ -77,6 +78,7 @@ Cada hito queda marcado con una etiqueta de git para poder volver a ese punto y 
 | `prototipo-08` | Derrape lateral con chispas y bomba semilla con enredaderas que atrapan |
 | `prototipo-09` | Bidones de combustible, semillas doradas y avisos de Brújula durante el vuelo |
 | `prototipo-10` | Dificultad ajustada con un ensayo de pilotos automáticos sobre la simulación |
+| `prototipo-11` | Nivel 1 completo: tres sectores, tutorial de Brújula, túnel de Los Silos y final |
 
 ```sh
 git checkout prototipo-01

@@ -6,6 +6,7 @@ use super::campo_de_silos::CampoDeSilos;
 use super::efectos::Efectos;
 use super::enjambre::Acoso;
 use super::nave::{Nave, RADIO_DE_CHOQUE};
+use super::nivel::{Mando, Nivel};
 use super::persecucion::Persecucion;
 use super::proyectiles::Proyectiles;
 use super::puntaje::Puntaje;
@@ -13,12 +14,14 @@ use super::recolectables::Recolectables;
 use super::sucesos::Suceso;
 use super::trampa::atrapa;
 use super::transmisiones::Transmisiones;
+use super::tunel::Tunel;
 use super::turbo::Turbo;
 use crate::motor::{Entrada, Tecla};
 
 const TECLAS_DE_TURBO: [Tecla; 2] = [Tecla::ShiftLeft, Tecla::ShiftRight];
 const RADIO_DEL_LASER: f32 = 0.7;
 const SEMILLAS_POR_REPARACION: u32 = 7;
+const REPARACION_POR_TRILLADOR: u32 = 2;
 
 #[derive(Clone, Copy)]
 enum Origen {
@@ -35,6 +38,8 @@ pub struct Bitacora {
 }
 
 pub struct Simulacion {
+    pub(super) nivel: Nivel,
+    pub(super) tunel: Tunel,
     pub(super) nave: Nave,
     pub(super) arsenal: Arsenal,
     pub(super) turbo: Turbo,
@@ -53,7 +58,13 @@ pub struct Simulacion {
 
 impl Simulacion {
     pub fn nueva() -> Self {
+        Self::empezar(Nivel::nuevo(true))
+    }
+
+    fn empezar(nivel: Nivel) -> Self {
         Self {
+            nivel,
+            tunel: Tunel::default(),
             nave: Nave::default(),
             arsenal: Arsenal::nuevo(),
             turbo: Turbo::default(),
@@ -81,7 +92,7 @@ impl Simulacion {
         self.resolver_golpes_a_la_nave();
         let sucesos = self.cerrar_sucesos();
         self.persecucion.actualizar(self.nave.posicion(), delta);
-        if self.nave.termino_de_caer() {
+        if self.nave.termino_de_caer() || self.nivel.pide_reinicio(entrada) {
             self.reiniciar();
         }
         sucesos
@@ -92,7 +103,7 @@ impl Simulacion {
         puntaje.reiniciar();
         *self = Self {
             puntaje,
-            ..Self::nueva()
+            ..Self::empezar(Nivel::nuevo(false))
         };
     }
 
@@ -105,14 +116,24 @@ impl Simulacion {
     }
 
     fn mover_el_mundo(&mut self, delta: f32) {
-        let velocidad_de_avance = self.turbo.velocidad_de_avance();
+        let velocidad_de_avance =
+            self.turbo.velocidad_de_avance() * self.nivel.factor_de_velocidad();
         let trampa = self.arsenal.trampa();
         self.silos.actualizar(velocidad_de_avance, delta);
+        self.tunel.actualizar(velocidad_de_avance, delta);
+        let mando = Mando {
+            amenazas: &mut self.amenazas,
+            transmisiones: &mut self.transmisiones,
+            tunel: &mut self.tunel,
+            objetivo: self.nave.posicion(),
+            sucesos: &mut self.sucesos,
+        };
+        self.nivel.actualizar(delta, mando);
         let acoso = Acoso {
             objetivo: self.nave.posicion(),
             velocidad_de_avance,
             disparos: &mut self.tiros_enemigos,
-            hay_tregua: false,
+            hay_tregua: !self.nivel.hay_oleadas(),
             trampa,
         };
         self.amenazas.actualizar(delta, acoso, &mut self.sucesos);
@@ -164,7 +185,7 @@ impl Simulacion {
     }
 
     fn resolver_golpes_a_la_nave(&mut self) {
-        if self.nave.esta_derribada() {
+        if self.nave.esta_derribada() || self.nivel.esta_terminado() {
             return;
         }
         let lugar = self.nave.posicion().extend(0.0);
@@ -212,6 +233,9 @@ impl Simulacion {
             self.nave.reparar();
             self.tiros_enemigos.vaciar();
         }
+        if sucesos.contains(&Suceso::JefeDerribado) {
+            (0..REPARACION_POR_TRILLADOR).for_each(|_| self.nave.curar());
+        }
         for _ in sucesos
             .iter()
             .filter(|suceso| **suceso == Suceso::SemillaRecogida)
@@ -224,6 +248,7 @@ impl Simulacion {
                 self.nave.curar();
             }
         }
+        self.nivel.anotar(&sucesos);
         self.transmisiones.reaccionar(&sucesos);
         self.arsenal.reabastecer_por(&sucesos);
         self.puntaje.anotar(&sucesos);
