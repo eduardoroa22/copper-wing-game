@@ -51,6 +51,10 @@ impl Almacen<'_> {
         self.registrar(&formas::caja(imagen))
     }
 
+    pub fn crear_malla(&mut self, datos: &DatosModelo) -> IdModelo {
+        self.registrar(datos)
+    }
+
     fn registrar(&mut self, datos: &DatosModelo) -> IdModelo {
         let material = MaterialCompartido {
             disposicion: &self.pintor.disposicion_de_textura,

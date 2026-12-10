@@ -143,6 +143,10 @@ impl Partida {
         escena.agregar_varios(modelos.panel_claro, simulacion.tunel.paneles(true));
         escena.agregar_varios(modelos.panel_oscuro, simulacion.tunel.paneles(false));
         escena.agregar_varios(modelos.luz_de_riego, simulacion.tunel.luces());
+        escena.agregar_varios(
+            modelos.escenario.anillo_de_riego,
+            simulacion.riego.transformaciones(),
+        );
         escena.agregar_varios(modelos.segador, amenazas.segadores());
         escena.agregar_varios(modelos.trillador, amenazas.jefes());
         escena.agregar_varios(modelos.laser, arsenal.rayos());

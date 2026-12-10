@@ -8,19 +8,23 @@ pub enum Pieza {
     Toxico,
     Nube,
     Ojo,
-    Pasto,
-    Tierra,
+    TerrazaDeTrigo,
+    TerrazaDeHuerto,
+    Espantapajaros,
+    Fumigador,
 }
 
-pub const TODAS_LAS_PIEZAS: [Pieza; 8] = [
+pub const TODAS_LAS_PIEZAS: [Pieza; 10] = [
     Pieza::Acero,
     Pieza::Naranja,
     Pieza::Madera,
     Pieza::Toxico,
     Pieza::Nube,
     Pieza::Ojo,
-    Pieza::Pasto,
-    Pieza::Tierra,
+    Pieza::TerrazaDeTrigo,
+    Pieza::TerrazaDeHuerto,
+    Pieza::Espantapajaros,
+    Pieza::Fumigador,
 ];
 
 pub type Piezas = Vec<(Pieza, Mat4)>;

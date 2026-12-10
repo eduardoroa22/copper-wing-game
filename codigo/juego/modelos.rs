@@ -1,3 +1,4 @@
+use super::escenario::ModelosDelEscenario;
 use super::piezas::Pieza;
 use crate::motor::{Almacen, IdModelo};
 use crate::utilidades::Resultado;
@@ -16,8 +17,6 @@ const COLOR_DE_PELIGRO: [u8; 3] = [230, 110, 30];
 const COLOR_DE_MADERA: [u8; 3] = [110, 74, 44];
 const COLOR_TOXICO: [u8; 3] = [150, 255, 70];
 const COLOR_DE_NUBE: [u8; 3] = [176, 182, 140];
-const COLOR_DE_PASTO: [u8; 3] = [86, 140, 70];
-const COLOR_DE_TIERRA: [u8; 3] = [104, 76, 52];
 
 #[derive(Clone, Copy)]
 pub struct Modelos {
@@ -38,13 +37,12 @@ pub struct Modelos {
     pub panel_claro: IdModelo,
     pub panel_oscuro: IdModelo,
     pub luz_de_riego: IdModelo,
+    pub escenario: ModelosDelEscenario,
     acero: IdModelo,
     peligro: IdModelo,
     madera: IdModelo,
     toxico: IdModelo,
     nube: IdModelo,
-    pasto: IdModelo,
-    tierra: IdModelo,
 }
 
 impl Modelos {
@@ -67,13 +65,12 @@ impl Modelos {
             panel_claro: almacen.crear_caja(COLOR_DE_PANEL_CLARO),
             panel_oscuro: almacen.crear_caja(COLOR_DE_PANEL_OSCURO),
             luz_de_riego: almacen.crear_caja_luminosa(COLOR_DE_LUZ_DE_RIEGO),
+            escenario: ModelosDelEscenario::crear(almacen),
             acero: almacen.crear_caja(COLOR_DE_ACERO),
             peligro: almacen.crear_caja(COLOR_DE_PELIGRO),
             madera: almacen.crear_caja(COLOR_DE_MADERA),
             toxico: almacen.crear_caja_luminosa(COLOR_TOXICO),
             nube: almacen.crear_caja(COLOR_DE_NUBE),
-            pasto: almacen.crear_caja(COLOR_DE_PASTO),
-            tierra: almacen.crear_caja(COLOR_DE_TIERRA),
         })
     }
 
@@ -85,8 +82,10 @@ impl Modelos {
             Pieza::Toxico => self.toxico,
             Pieza::Nube => self.nube,
             Pieza::Ojo => self.tiro_enemigo,
-            Pieza::Pasto => self.pasto,
-            Pieza::Tierra => self.tierra,
+            Pieza::TerrazaDeTrigo => self.escenario.terraza_de_trigo,
+            Pieza::TerrazaDeHuerto => self.escenario.terraza_de_huerto,
+            Pieza::Espantapajaros => self.escenario.espantapajaros,
+            Pieza::Fumigador => self.escenario.fumigador,
         }
     }
 }

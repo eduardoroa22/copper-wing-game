@@ -1,12 +1,13 @@
 use std::f32::consts::{PI, TAU};
 
-use glam::{Mat4, Vec3};
+use glam::{Mat4, Quat, Vec2, Vec3};
 
 use super::Reparto;
 use super::guion::{
     INICIO_DE_LA_LLEGADA, INICIO_DE_LA_SOMBRA, INICIO_DEL_AVISO, INICIO_DEL_DESPEGUE,
     INICIO_DEL_TALLER, MOMENTO_DEL_ARRANQUE, SALIDA_DEL_ENJAMBRE,
 };
+use crate::juego::escenario::MEDIDAS_DE_LA_TERRAZA;
 use crate::motor::{Camara, Escena};
 use crate::utilidades::{Azar, avance_entre};
 
@@ -65,8 +66,25 @@ fn figura(lugar: Vec3, giro: f32, tamanio: f32) -> Mat4 {
 
 fn poner_decorado(escena: &mut Escena, reparto: &Reparto) {
     escena.agregar(reparto.terraza, caja(TERRAZA_DE_CASA.0, TERRAZA_DE_CASA.1));
-    for (lugar, forma) in TERRAZAS_LEJANAS {
-        escena.agregar(reparto.terraza, caja(lugar, forma));
+    let escenario = reparto.modelos.escenario;
+    for (indice, (lugar, forma)) in TERRAZAS_LEJANAS.into_iter().enumerate() {
+        let modelo = if indice % 2 == 0 {
+            escenario.terraza_de_trigo
+        } else {
+            escenario.terraza_de_huerto
+        };
+        let escala = Vec2::new(forma.x, forma.z) / MEDIDAS_DE_LA_TERRAZA;
+        let alto = (escala.x + escala.y) * 0.5;
+        let cima = lugar + Vec3::Y * forma.y * 0.5;
+        let giro = indice as f32 * 1.3;
+        escena.agregar(
+            modelo,
+            Mat4::from_scale_rotation_translation(
+                Vec3::new(escala.x, alto, escala.y),
+                Quat::from_rotation_y(giro),
+                cima,
+            ),
+        );
     }
     escena.agregar_varios(reparto.modelos.silo, reparto.silos.transformaciones());
 }
