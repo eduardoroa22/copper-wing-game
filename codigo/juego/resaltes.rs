@@ -27,7 +27,6 @@ pub fn resalte_de_pieza(pieza: Pieza) -> Resalte {
     match pieza {
         Pieza::Espantapajaros | Pieza::Fumigador => RESALTE_ENEMIGO,
         Pieza::TerrazaFlotante => RESALTE_DEL_CAMPO,
-        Pieza::Nube => Resalte::NEUTRO,
     }
 }
 
@@ -37,7 +36,6 @@ mod pruebas {
         RESALTE_ALIADO, RESALTE_DEL_CAMPO, RESALTE_ENEMIGO, resalte_de_cobre, resalte_de_pieza,
     };
     use crate::juego::piezas::Pieza;
-    use crate::motor::Resalte;
 
     #[test]
     fn cobre_sin_golpes_solo_lleva_su_borde_aliado() {
@@ -50,6 +48,5 @@ mod pruebas {
         assert_eq!(resalte_de_pieza(Pieza::Espantapajaros), RESALTE_ENEMIGO);
         assert_eq!(resalte_de_pieza(Pieza::Fumigador), RESALTE_ENEMIGO);
         assert_eq!(resalte_de_pieza(Pieza::TerrazaFlotante), RESALTE_DEL_CAMPO);
-        assert_eq!(resalte_de_pieza(Pieza::Nube), Resalte::NEUTRO);
     }
 }

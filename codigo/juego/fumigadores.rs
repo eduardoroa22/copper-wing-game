@@ -1,10 +1,11 @@
-use glam::{Quat, Vec3};
+use glam::Vec3;
 
 use super::amenazas::Baja;
 use super::escenario::{RADIO_DEL_FUMIGADOR, boquillas_del_fumigador, forma_del_fumigador};
-use super::piezas::{Pieza, Piezas, caja_girada};
+use super::piezas::{Pieza, Piezas};
 use super::sucesos::Suceso;
 use super::trampa::{Trampa, atrapa};
+use crate::motor::Resplandor;
 use crate::utilidades::Azar;
 
 const PRIMERA_ESPERA: f32 = 1.5;
@@ -19,16 +20,19 @@ const FRACCION_DEL_AVANCE: f32 = 0.3;
 const LIMITE_TRASERO: f32 = 25.0;
 const VIDA: u32 = 4;
 const RITMO_DE_NUBES: f32 = 0.4;
-const TAMANIO_INICIAL_DE_NUBE: f32 = 2.5;
-const TAMANIO_FINAL_DE_NUBE: f32 = 7.5;
+const TAMANIO_INICIAL_DE_NUBE: f32 = 2.0;
+const TAMANIO_FINAL_DE_NUBE: f32 = 8.5;
 const CRECIMIENTO_DE_NUBE: f32 = 1.6;
 const CAIDA_DE_NUBE: f32 = 1.5;
-const GIRO_DE_NUBE: f32 = 0.4;
-const BOCANADAS: [Vec3; 3] = [
-    Vec3::new(0.0, 0.0, 0.0),
-    Vec3::new(0.45, 0.25, 0.2),
-    Vec3::new(-0.4, -0.2, -0.3),
+const BOCANADAS: [(Vec3, f32); 4] = [
+    (Vec3::new(0.0, 0.0, 0.0), 1.0),
+    (Vec3::new(0.55, 0.3, 0.2), 0.75),
+    (Vec3::new(-0.5, -0.15, -0.3), 0.8),
+    (Vec3::new(0.1, 0.45, -0.2), 0.6),
 ];
+const COLOR_DEL_HUMO: [f32; 3] = [0.62, 0.68, 0.48];
+const COBERTURA_DEL_HUMO: f32 = 0.8;
+const VIDA_DEL_HUMO: f32 = 3.5;
 const SEMILLA: u32 = 5150;
 
 struct Fumigador {
@@ -126,20 +130,29 @@ impl Fumigadores {
             let forma = forma_del_fumigador(fumigador.posicion, fumigador.sentido);
             piezas.push((Pieza::Fumigador, forma));
         }
-        for nube in &self.nubes {
+    }
+
+    pub fn humo(&self) -> impl Iterator<Item = Resplandor> + '_ {
+        self.nubes.iter().flat_map(|nube| {
             let crecimiento = (nube.edad / CRECIMIENTO_DE_NUBE).min(1.0);
-            let lado = TAMANIO_INICIAL_DE_NUBE
+            let radio = TAMANIO_INICIAL_DE_NUBE
                 + (TAMANIO_FINAL_DE_NUBE - TAMANIO_INICIAL_DE_NUBE) * crecimiento;
-            let giro = Quat::from_rotation_y(nube.edad * GIRO_DE_NUBE)
-                * Quat::from_rotation_x(nube.edad * GIRO_DE_NUBE * 0.7);
-            for bocanada in BOCANADAS {
-                let centro = nube.posicion + bocanada * lado;
-                piezas.push((
-                    Pieza::Nube,
-                    caja_girada(centro, Vec3::splat(lado * 0.8), giro),
-                ));
-            }
-        }
+            let desvanecido = (1.0 - nube.edad / VIDA_DEL_HUMO).clamp(0.0, 1.0);
+            BOCANADAS.iter().map(move |(desvio, tamanio)| {
+                let [rojo, verde, azul] = COLOR_DEL_HUMO;
+                let cobertura = COBERTURA_DEL_HUMO * desvanecido;
+                Resplandor::redondo(
+                    nube.posicion + *desvio * radio,
+                    radio * tamanio,
+                    [
+                        rojo * cobertura,
+                        verde * cobertura,
+                        azul * cobertura,
+                        cobertura,
+                    ],
+                )
+            })
+        })
     }
 
     #[cfg(test)]
@@ -177,7 +190,6 @@ impl Fumigadores {
 #[cfg(test)]
 mod pruebas {
     use super::{Fumigadores, VIDA};
-    use crate::juego::piezas::{Pieza, Piezas};
     use crate::juego::sucesos::Suceso;
 
     #[test]
@@ -192,9 +204,7 @@ mod pruebas {
         }
         let ahora = fumigadores.posiciones().next().unwrap_or_default();
         assert!((ahora.x - lugar.x).abs() > 15.0);
-        let mut piezas = Piezas::new();
-        fumigadores.agregar_piezas(&mut piezas);
-        assert!(piezas.iter().any(|(pieza, _)| *pieza == Pieza::Nube));
+        assert!(fumigadores.humo().count() > 0);
         let mut ultimo = None;
         for _ in 0..VIDA {
             ultimo = fumigadores

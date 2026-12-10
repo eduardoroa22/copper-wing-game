@@ -12,7 +12,6 @@ const COLOR_DE_ENREDADERA: [u8; 3] = [70, 215, 90];
 const COLOR_DE_PANEL_CLARO: [u8; 3] = [176, 104, 62];
 const COLOR_DE_PANEL_OSCURO: [u8; 3] = [70, 78, 74];
 const COLOR_DE_LUZ_DE_RIEGO: [u8; 3] = [60, 230, 210];
-const COLOR_DE_NUBE: [u8; 3] = [176, 182, 140];
 
 #[derive(Clone, Copy)]
 pub struct Modelos {
@@ -35,7 +34,6 @@ pub struct Modelos {
     pub panel_oscuro: IdModelo,
     pub luz_de_riego: IdModelo,
     pub escenario: ModelosDelEscenario,
-    nube: IdModelo,
 }
 
 impl Modelos {
@@ -60,13 +58,11 @@ impl Modelos {
             panel_oscuro: almacen.crear_caja(COLOR_DE_PANEL_OSCURO),
             luz_de_riego: almacen.crear_caja_luminosa(COLOR_DE_LUZ_DE_RIEGO),
             escenario: ModelosDelEscenario::cargar(almacen)?,
-            nube: almacen.crear_caja(COLOR_DE_NUBE),
         })
     }
 
     pub fn de_pieza(&self, pieza: Pieza) -> IdModelo {
         match pieza {
-            Pieza::Nube => self.nube,
             Pieza::TerrazaFlotante => self.escenario.terraza_flotante,
             Pieza::Espantapajaros => self.escenario.espantapajaros,
             Pieza::Fumigador => self.escenario.fumigador,

@@ -132,6 +132,10 @@ impl Amenazas {
             .or_else(|| self.fumigadores.choca_con(lugar, radio))
     }
 
+    pub fn humo(&self) -> impl Iterator<Item = Resplandor> + '_ {
+        self.fumigadores.humo()
+    }
+
     pub fn piezas(&self) -> Piezas {
         let mut piezas = Piezas::new();
         self.cultivos.agregar_piezas(&mut piezas);

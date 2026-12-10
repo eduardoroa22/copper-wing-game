@@ -192,6 +192,7 @@ impl Partida {
         escena.agregar_varios_resaltados(modelos.semilla_dorada, semillas, RESALTE_DE_SEMILLA);
         escena.agregar_resplandores(recolectables.brillos());
         escena.agregar_resplandores(amenazas.balizas());
+        escena.agregar_resplandores(amenazas.humo());
         escena.agregar_resplandores(brillos::de_laseres(arsenal.rayos()));
         escena.agregar_resplandores(brillos::de_tiros_enemigos(
             simulacion.tiros_enemigos.trazos(),
