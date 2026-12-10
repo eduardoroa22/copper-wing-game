@@ -29,7 +29,7 @@ pub use aplicacion::ejecutar;
 pub use camara::Camara;
 pub use entrada::{Entrada, Tecla};
 pub use escena::{Ambiente, Escena, IdModelo, Interfaz, Retrato};
-pub use guardado::{guardar_numero, leer_numero};
+pub use guardado::{guardar_numero, guardar_texto, leer_numero, leer_texto};
 pub use juego::{Estado, Juego};
 pub use pintor::Almacen;
 pub use texto::{Alineacion, Texto};

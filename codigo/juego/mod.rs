@@ -20,6 +20,7 @@ mod fumigadores;
 mod modelos;
 mod nave;
 mod nivel;
+mod opciones;
 mod partida;
 mod persecucion;
 mod piezas;

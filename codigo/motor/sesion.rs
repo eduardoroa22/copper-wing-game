@@ -83,8 +83,10 @@ impl<J: Juego> Sesion<J> {
         let estado = self
             .juego
             .actualizar(&self.entrada, &mut self.altavoz, delta);
-        if estado == Estado::Termina {
-            bucle.exit();
+        match estado {
+            Estado::Termina => bucle.exit(),
+            Estado::PantallaCompleta(activa) => self.fijar_pantalla_completa(activa),
+            Estado::Sigue => {}
         }
         self.entrada.cerrar_cuadro();
         self.escena.vaciar();
@@ -93,10 +95,11 @@ impl<J: Juego> Sesion<J> {
     }
 
     fn alternar_pantalla_completa(&self) {
-        let destino = match self.ventana.fullscreen() {
-            Some(_) => None,
-            None => Some(Fullscreen::Borderless(None)),
-        };
-        self.ventana.set_fullscreen(destino);
+        self.fijar_pantalla_completa(self.ventana.fullscreen().is_none());
+    }
+
+    fn fijar_pantalla_completa(&self, activa: bool) {
+        self.ventana
+            .set_fullscreen(activa.then_some(Fullscreen::Borderless(None)));
     }
 }

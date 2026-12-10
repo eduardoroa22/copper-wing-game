@@ -1,16 +1,17 @@
 use glam::Vec2;
 
 use super::cinematica::Cinematica;
+use super::opciones::{Cambio, Opciones};
 use super::partida::Partida;
-use super::portada::Portada;
+use super::portada::{Eleccion, Portada};
 use crate::motor::{Almacen, Altavoz, Entrada, Escena, Estado, Juego, Tecla, Texto};
 use crate::utilidades::Resultado;
 
-const TECLAS_PARA_EMPEZAR: [Tecla; 2] = [Tecla::Enter, Tecla::Space];
 const TECLA_PARA_SEGUIR: Tecla = Tecla::Enter;
 const TECLA_PARA_SALIR: Tecla = Tecla::Escape;
 const TECLA_DE_PAUSA: Tecla = Tecla::Pause;
 const VELO_DE_PAUSA: [f32; 4] = [0.02, 0.02, 0.07, 0.62];
+const VELO_DE_OPCIONES: [f32; 4] = [0.02, 0.02, 0.07, 0.45];
 const COLOR_DE_PAUSA: [f32; 4] = [0.95, 0.6, 0.3, 1.0];
 const COLOR_DE_LAS_OPCIONES: [f32; 4] = [0.95, 0.92, 0.82, 1.0];
 
@@ -20,6 +21,7 @@ enum Momento {
     Cinematica,
     Partida,
     Pausa,
+    Opciones,
 }
 
 pub struct AlaDeCobre {
@@ -27,20 +29,45 @@ pub struct AlaDeCobre {
     portada: Portada,
     cinematica: Cinematica,
     partida: Partida,
+    opciones: Opciones,
+    pantalla_pendiente: Option<bool>,
 }
 
 impl AlaDeCobre {
     fn actualizar_portada(&mut self, entrada: &Entrada, delta: f32) -> Estado {
         self.portada.actualizar(delta);
-        if entrada.fue_pulsada(TECLA_PARA_SALIR) {
-            return Estado::Termina;
+        match self.portada.elegir(entrada) {
+            Some(Eleccion::Salir) => return Estado::Termina,
+            Some(Eleccion::Opciones) => self.momento = Momento::Opciones,
+            Some(Eleccion::Jugar) => {
+                self.cinematica.reiniciar();
+                self.momento = Momento::Cinematica;
+            }
+            None => {}
         }
-        if TECLAS_PARA_EMPEZAR
-            .iter()
-            .any(|tecla| entrada.fue_pulsada(*tecla))
-        {
-            self.cinematica.reiniciar();
-            self.momento = Momento::Cinematica;
+        Estado::Sigue
+    }
+
+    fn actualizar_opciones(
+        &mut self,
+        entrada: &Entrada,
+        altavoz: &mut Altavoz,
+        delta: f32,
+    ) -> Estado {
+        self.portada.actualizar(delta);
+        match self.opciones.actualizar(entrada) {
+            Cambio::Volumenes => {
+                altavoz.fijar_niveles(
+                    self.opciones.nivel_de_musica(),
+                    self.opciones.nivel_de_efectos(),
+                );
+            }
+            Cambio::PantallaCompleta(activa) => return Estado::PantallaCompleta(activa),
+            Cambio::Volver => {
+                self.opciones.guardar();
+                self.momento = Momento::Portada;
+            }
+            Cambio::Nada => {}
         }
         Estado::Sigue
     }
@@ -90,18 +117,29 @@ impl Juego for AlaDeCobre {
     fn crear(almacen: &mut Almacen) -> Resultado<Self> {
         let partida = Partida::crear(almacen)?;
         let cinematica = Cinematica::crear(almacen, partida.modelos())?;
+        let opciones = Opciones::cargar();
+        almacen
+            .altavoz
+            .fijar_niveles(opciones.nivel_de_musica(), opciones.nivel_de_efectos());
         partida.sonidos().empezar_musica(almacen.altavoz);
+        let pantalla_pendiente = opciones.pantalla_completa.then_some(true);
         Ok(Self {
             momento: Momento::Portada,
             portada: Portada::nueva(),
             cinematica,
             partida,
+            opciones,
+            pantalla_pendiente,
         })
     }
 
     fn actualizar(&mut self, entrada: &Entrada, altavoz: &mut Altavoz, delta: f32) -> Estado {
+        if let Some(activa) = self.pantalla_pendiente.take() {
+            return Estado::PantallaCompleta(activa);
+        }
         match self.momento {
             Momento::Portada => return self.actualizar_portada(entrada, delta),
+            Momento::Opciones => return self.actualizar_opciones(entrada, altavoz, delta),
             Momento::Cinematica => self.actualizar_cinematica(entrada, altavoz, delta),
             Momento::Pausa => self.actualizar_pausa(entrada),
             Momento::Partida
@@ -124,7 +162,14 @@ impl Juego for AlaDeCobre {
             Momento::Portada => {
                 let modelos = self.partida.modelos();
                 self.portada
-                    .componer(escena, &modelos, self.partida.mejor_puntaje());
+                    .componer(escena, &modelos, self.partida.mejor_puntaje(), true);
+            }
+            Momento::Opciones => {
+                let modelos = self.partida.modelos();
+                self.portada
+                    .componer(escena, &modelos, self.partida.mejor_puntaje(), false);
+                escena.interfaz.velo = VELO_DE_OPCIONES;
+                self.opciones.escribir(escena);
             }
             Momento::Cinematica => self.cinematica.componer(escena),
             Momento::Partida => self.partida.componer(escena),

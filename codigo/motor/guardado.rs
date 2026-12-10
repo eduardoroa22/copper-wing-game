@@ -18,6 +18,17 @@ pub fn leer_numero(nombre: &str) -> Option<u32> {
     leer_numero_en(&carpeta_de_datos()?, nombre)
 }
 
+pub fn leer_texto(nombre: &str) -> Option<String> {
+    fs::read_to_string(carpeta_de_datos()?.join(nombre)).ok()
+}
+
+pub fn guardar_texto(nombre: &str, texto: &str) -> Resultado<()> {
+    let carpeta = carpeta_de_datos().ok_or("no hay carpeta de datos del usuario")?;
+    fs::create_dir_all(&carpeta)?;
+    fs::write(carpeta.join(nombre), texto)?;
+    Ok(())
+}
+
 pub fn guardar_numero(nombre: &str, valor: u32) -> Resultado<()> {
     let carpeta = carpeta_de_datos().ok_or("no hay carpeta de datos del usuario")?;
     guardar_numero_en(&carpeta, nombre, valor)

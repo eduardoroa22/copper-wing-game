@@ -9,6 +9,8 @@ use crate::utilidades::FRECUENCIA_DE_MUESTREO;
 
 const VOLUMEN_DE_LA_MUSICA_EN_DECIBELIOS: f32 = -11.0;
 const TRANSICION_DE_UN_BUCLE: f32 = 0.2;
+const SILENCIO_EN_DECIBELIOS: f32 = -60.0;
+const NIVEL_INAUDIBLE: f32 = 0.001;
 
 #[derive(Clone, Copy)]
 pub struct IdSonido(usize);
@@ -20,6 +22,9 @@ pub struct Altavoz {
     salida: Option<AudioManager<DefaultBackend>>,
     sonidos: Vec<StaticSoundData>,
     bucles: Vec<StaticSoundHandle>,
+    musica: Option<StaticSoundHandle>,
+    nivel_de_musica: f32,
+    nivel_de_efectos: f32,
 }
 
 impl Altavoz {
@@ -28,6 +33,9 @@ impl Altavoz {
             salida: AudioManager::new(AudioManagerSettings::default()).ok(),
             sonidos: Vec::new(),
             bucles: Vec::new(),
+            musica: None,
+            nivel_de_musica: 1.0,
+            nivel_de_efectos: 1.0,
         }
     }
 
@@ -37,6 +45,15 @@ impl Altavoz {
 
     pub fn registrar_bucle(&mut self, onda: &[f32]) -> IdSonido {
         self.guardar(onda, StaticSoundSettings::new().loop_region(..))
+    }
+
+    pub fn fijar_niveles(&mut self, musica: f32, efectos: f32) {
+        self.nivel_de_musica = musica;
+        self.nivel_de_efectos = efectos;
+        let volumen = VOLUMEN_DE_LA_MUSICA_EN_DECIBELIOS + decibelios(musica);
+        if let Some(manejo) = &mut self.musica {
+            manejo.set_volume(volumen, transicion());
+        }
     }
 
     pub fn iniciar_bucle(&mut self, sonido: IdSonido, volumen: f32) -> Option<IdBucle> {
@@ -52,19 +69,16 @@ impl Altavoz {
         let Some(manejo) = self.bucles.get_mut(bucle.0) else {
             return;
         };
-        let suave = Tween {
-            duration: Duration::from_secs_f32(TRANSICION_DE_UN_BUCLE),
-            ..Default::default()
-        };
-        manejo.set_volume(volumen, suave);
-        manejo.set_playback_rate(ritmo, suave);
+        let volumen = volumen + decibelios(self.nivel_de_efectos);
+        manejo.set_volume(volumen, transicion());
+        manejo.set_playback_rate(ritmo, transicion());
     }
 
     pub fn reproducir(&mut self, sonido: IdSonido) {
         let (Some(salida), Some(datos)) = (&mut self.salida, self.sonidos.get(sonido.0)) else {
             return;
         };
-        let _ = salida.play(datos.clone());
+        let _ = salida.play(datos.volume(decibelios(self.nivel_de_efectos)));
     }
 
     pub fn sonar_musica(&mut self, nombre: &str) -> bool {
@@ -74,10 +88,12 @@ impl Altavoz {
         ) else {
             return false;
         };
-        let en_bucle = musica
-            .loop_region(..)
-            .volume(VOLUMEN_DE_LA_MUSICA_EN_DECIBELIOS);
-        salida.play(en_bucle).is_ok()
+        let volumen = VOLUMEN_DE_LA_MUSICA_EN_DECIBELIOS + decibelios(self.nivel_de_musica);
+        let Ok(manejo) = salida.play(musica.loop_region(..).volume(volumen)) else {
+            return false;
+        };
+        self.musica = Some(manejo);
+        true
     }
 
     fn guardar(&mut self, onda: &[f32], ajustes: StaticSoundSettings) -> IdSonido {
@@ -89,5 +105,32 @@ impl Altavoz {
             slice: None,
         });
         IdSonido(self.sonidos.len() - 1)
+    }
+}
+
+fn transicion() -> Tween {
+    Tween {
+        duration: Duration::from_secs_f32(TRANSICION_DE_UN_BUCLE),
+        ..Default::default()
+    }
+}
+
+fn decibelios(nivel: f32) -> f32 {
+    if nivel <= NIVEL_INAUDIBLE {
+        SILENCIO_EN_DECIBELIOS
+    } else {
+        20.0 * nivel.log10()
+    }
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::{SILENCIO_EN_DECIBELIOS, decibelios};
+
+    #[test]
+    fn el_nivel_completo_no_cambia_y_el_cero_calla() {
+        assert_eq!(decibelios(1.0), 0.0);
+        assert!((decibelios(0.5) + 6.02).abs() < 0.01);
+        assert_eq!(decibelios(0.0), SILENCIO_EN_DECIBELIOS);
     }
 }
