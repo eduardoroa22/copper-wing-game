@@ -1,4 +1,8 @@
-use glam::{Mat4, Quat, Vec3};
+use glam::Vec3;
+#[cfg(test)]
+use glam::{Mat4, Quat};
+
+use super::persecucion::FONDO_VISIBLE;
 
 pub struct Impacto {
     pub lugar: Vec3,
@@ -42,7 +46,8 @@ impl Proyectiles {
             proyectil.posicion += proyectil.velocidad * delta;
             proyectil.vida -= delta;
         }
-        self.lista.retain(|proyectil| proyectil.vida > 0.0);
+        self.lista
+            .retain(|proyectil| proyectil.vida > 0.0 && proyectil.posicion.z <= FONDO_VISIBLE);
     }
 
     pub fn retirar_si(&mut self, mut impacta: impl FnMut(Vec3) -> bool) {
@@ -58,6 +63,14 @@ impl Proyectiles {
         self.lista.clear();
     }
 
+    pub fn trazos(&self) -> impl Iterator<Item = (Vec3, Vec3)> + '_ {
+        self.lista.iter().map(|proyectil| {
+            let rumbo = proyectil.velocidad.normalize_or(Vec3::Z);
+            (proyectil.posicion, rumbo * self.forma.z * 0.5)
+        })
+    }
+
+    #[cfg(test)]
     pub fn transformaciones(&self) -> impl Iterator<Item = Mat4> + '_ {
         self.lista.iter().map(|proyectil| {
             let rumbo = proyectil.velocidad.normalize_or(Vec3::Z);
@@ -90,6 +103,16 @@ mod pruebas {
         assert_eq!(proyectiles.transformaciones().count(), 1);
         proyectiles.actualizar(0.2);
         assert_eq!(proyectiles.transformaciones().count(), 0);
+    }
+
+    #[test]
+    fn un_tiro_que_pasa_a_la_nave_desaparece_antes_de_la_camara() {
+        let mut proyectiles = Proyectiles::nuevos(0.4, 2.0, 5.0);
+        proyectiles.lanzar(Vec3::NEG_Z * 10.0, Vec3::Z * 100.0);
+        proyectiles.actualizar(0.1);
+        assert_eq!(proyectiles.trazos().count(), 1);
+        proyectiles.actualizar(0.05);
+        assert_eq!(proyectiles.trazos().count(), 0);
     }
 
     #[test]

@@ -2,7 +2,6 @@ use glam::{Mat4, Quat, Vec3};
 
 const DURACION: f32 = 0.3;
 const GROSOR: f32 = 0.07;
-const SALIDA_DE_LA_TOBERA: Vec3 = Vec3::new(0.0, 0.05, 1.3);
 const LARGO_MINIMO: f32 = 0.01;
 const FONDO_MAXIMO: f32 = 5.0;
 const FRACCION_DEL_AVANCE: f32 = 0.08;
@@ -27,7 +26,7 @@ impl Estela {
             .retain(|punto| punto.vida > 0.0 && punto.lugar.z <= FONDO_MAXIMO);
         if let Some(lugar) = nave {
             self.puntos.push(Punto {
-                lugar: lugar + SALIDA_DE_LA_TOBERA,
+                lugar,
                 vida: DURACION,
             });
         }

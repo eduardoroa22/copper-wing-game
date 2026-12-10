@@ -5,7 +5,9 @@ use super::Ambiente;
 use super::datos_de_camara::DatosDeCamara;
 use super::escena::Retrato;
 use super::lienzo::{Cuadro, Lienzo};
+use super::malla::Instancia;
 use super::modelo_gpu::ModeloGpu;
+use super::resalte::Resalte;
 
 const DIRECCION_DE_LA_LUZ: Vec3 = Vec3::new(0.4, 0.6, 0.9);
 const DISTANCIA_SIN_NIEBLA: f32 = 1000.0;
@@ -98,9 +100,7 @@ impl CapaDeRetrato {
         );
         pase.set_bind_group(0, &self.grupo, &[]);
         pase.set_pipeline(pincel.tuberia);
-        let transformacion = [retrato.transformacion.to_cols_array_2d()];
-        pincel
-            .modelo
-            .dibujar(&lienzo.cola, &mut pase, &transformacion);
+        let instancia = [Instancia::nueva(retrato.transformacion, Resalte::NEUTRO)];
+        pincel.modelo.dibujar(&lienzo.cola, &mut pase, &instancia);
     }
 }

@@ -3,7 +3,8 @@ use crate::motor::{Almacen, IdModelo};
 use crate::utilidades::Resultado;
 
 const COLOR_DEL_LASER: [u8; 3] = [40, 255, 225];
-const COLOR_DEL_TIRO_ENEMIGO: [u8; 3] = [255, 45, 25];
+const COLOR_DEL_OJO: [u8; 3] = [255, 45, 25];
+const COLOR_DE_LA_ESTELA: [u8; 3] = [30, 170, 160];
 const COLOR_DE_CHISPA: [u8; 3] = [255, 175, 60];
 const COLOR_DE_SEMILLA: [u8; 3] = [255, 215, 70];
 const COLOR_DE_PUNTO_DEBIL: [u8; 3] = [255, 240, 120];
@@ -30,7 +31,7 @@ pub struct Modelos {
     pub trillador: IdModelo,
     pub bidon: IdModelo,
     pub laser: IdModelo,
-    pub tiro_enemigo: IdModelo,
+    pub estela: IdModelo,
     pub chispa: IdModelo,
     pub semilla: IdModelo,
     pub punto_debil: IdModelo,
@@ -38,6 +39,7 @@ pub struct Modelos {
     pub panel_claro: IdModelo,
     pub panel_oscuro: IdModelo,
     pub luz_de_riego: IdModelo,
+    ojo: IdModelo,
     acero: IdModelo,
     peligro: IdModelo,
     madera: IdModelo,
@@ -59,7 +61,7 @@ impl Modelos {
             trillador: almacen.cargar_modelo("trillador.glb")?,
             bidon: almacen.cargar_modelo("bidon_combustible.glb")?,
             laser: almacen.crear_caja_luminosa(COLOR_DEL_LASER),
-            tiro_enemigo: almacen.crear_caja_luminosa(COLOR_DEL_TIRO_ENEMIGO),
+            estela: almacen.crear_caja_luminosa(COLOR_DE_LA_ESTELA),
             chispa: almacen.crear_caja_luminosa(COLOR_DE_CHISPA),
             semilla: almacen.crear_caja_luminosa(COLOR_DE_SEMILLA),
             punto_debil: almacen.crear_caja_luminosa(COLOR_DE_PUNTO_DEBIL),
@@ -67,6 +69,7 @@ impl Modelos {
             panel_claro: almacen.crear_caja(COLOR_DE_PANEL_CLARO),
             panel_oscuro: almacen.crear_caja(COLOR_DE_PANEL_OSCURO),
             luz_de_riego: almacen.crear_caja_luminosa(COLOR_DE_LUZ_DE_RIEGO),
+            ojo: almacen.crear_caja_luminosa(COLOR_DEL_OJO),
             acero: almacen.crear_caja(COLOR_DE_ACERO),
             peligro: almacen.crear_caja(COLOR_DE_PELIGRO),
             madera: almacen.crear_caja(COLOR_DE_MADERA),
@@ -84,7 +87,7 @@ impl Modelos {
             Pieza::Madera => self.madera,
             Pieza::Toxico => self.toxico,
             Pieza::Nube => self.nube,
-            Pieza::Ojo => self.tiro_enemigo,
+            Pieza::Ojo => self.ojo,
             Pieza::Pasto => self.pasto,
             Pieza::Tierra => self.tierra,
         }

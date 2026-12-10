@@ -1,10 +1,12 @@
 use glam::{Mat4, Vec3};
 
 use super::ambiente::ambiente_de_verdeluz;
+use super::brillos;
 use super::modelos::Modelos;
 use super::nave::CASCO_COMPLETO;
 use super::piezas::TODAS_LAS_PIEZAS;
 use super::puntaje::Puntaje;
+use super::resaltes::{RESALTE_DE_SILO, RESALTE_ENEMIGO, resalte_de_cobre, resalte_de_pieza};
 use super::retratos::{MARCO_DEL_RETRATO, retrato_de};
 use super::simulacion::Simulacion;
 use super::sonidos::Sonidos;
@@ -122,42 +124,60 @@ impl Partida {
         escena.camara = simulacion.persecucion.camara(simulacion.turbo.nivel());
         escena.interfaz = self.interfaz();
         escena.ambiente = ambiente_de_verdeluz();
-        if simulacion.nave.es_visible() {
-            escena.agregar(modelos.nave, simulacion.nave.transformacion());
-        }
-        if !simulacion.nave.esta_derribada() {
+        let nave = &simulacion.nave;
+        escena.agregar_resaltado(
+            modelos.nave,
+            nave.transformacion(),
+            resalte_de_cobre(nave.marca_del_golpe()),
+        );
+        if !nave.esta_derribada() {
             escena.agregar(modelos.laser, self.transformacion_de_la_mira());
         }
+        if let Some(intensidad) = self.intensidad_del_motor() {
+            escena.agregar_resplandor(brillos::de_la_tobera(nave.tobera(), intensidad));
+        }
         let centro_de_camara = simulacion.persecucion.centro();
-        escena.agregar(modelos.cosechadora, amenazas.cosechadora(centro_de_camara));
+        escena.agregar_resaltado(
+            modelos.cosechadora,
+            amenazas.cosechadora(centro_de_camara),
+            RESALTE_ENEMIGO,
+        );
         escena.agregar_varios(modelos.punto_debil, amenazas.seniales_de_puntos_debiles());
-        escena.agregar_varios(modelos.silo, simulacion.silos.transformaciones());
+        escena.agregar_varios_resaltados(
+            modelos.silo,
+            simulacion.silos.transformaciones(),
+            RESALTE_DE_SILO,
+        );
         let piezas = amenazas.piezas();
         for pieza in TODAS_LAS_PIEZAS {
             let de_esta_pieza = piezas
                 .iter()
                 .filter(|(otra, _)| *otra == pieza)
                 .map(|(_, transformacion)| *transformacion);
-            escena.agregar_varios(modelos.de_pieza(pieza), de_esta_pieza);
+            escena.agregar_varios_resaltados(
+                modelos.de_pieza(pieza),
+                de_esta_pieza,
+                resalte_de_pieza(pieza),
+            );
         }
         escena.agregar_varios(modelos.panel_claro, simulacion.tunel.paneles(true));
         escena.agregar_varios(modelos.panel_oscuro, simulacion.tunel.paneles(false));
         escena.agregar_varios(modelos.luz_de_riego, simulacion.tunel.luces());
-        escena.agregar_varios(modelos.segador, amenazas.segadores());
-        escena.agregar_varios(modelos.trillador, amenazas.jefes());
-        escena.agregar_varios(modelos.laser, arsenal.rayos());
+        escena.agregar_varios_resaltados(modelos.segador, amenazas.segadores(), RESALTE_ENEMIGO);
+        escena.agregar_varios_resaltados(modelos.trillador, amenazas.jefes(), RESALTE_ENEMIGO);
         escena.agregar_varios(modelos.semilla, arsenal.semillas_en_vuelo());
         escena.agregar_varios(modelos.enredadera, arsenal.enredaderas().into_iter());
-        escena.agregar_varios(
-            modelos.tiro_enemigo,
-            simulacion.tiros_enemigos.transformaciones(),
-        );
         escena.agregar_varios(modelos.chispa, simulacion.efectos.chispas());
-        escena.agregar_varios(modelos.laser, simulacion.efectos.estela());
+        escena.agregar_varios(modelos.estela, simulacion.efectos.estela());
         escena.agregar_varios(modelos.semilla, simulacion.efectos.semillas());
         escena.agregar_varios(modelos.bidon, recolectables.bidones());
         escena.agregar_varios(modelos.laser, recolectables.halos());
         escena.agregar_varios(modelos.semilla, recolectables.semillas());
+        escena.agregar_resplandores(brillos::de_laseres(arsenal.rayos()));
+        escena.agregar_resplandores(brillos::de_tiros_enemigos(
+            simulacion.tiros_enemigos.trazos(),
+        ));
+        escena.agregar_resplandores(simulacion.efectos.brillos());
         simulacion.transmisiones.escribir(escena);
         if let Some((hablante, tiempo, color)) = simulacion.transmisiones.hablante_en_pantalla() {
             escena.retrato = Some(retrato_de(hablante, tiempo, modelos));

@@ -1,7 +1,7 @@
 use wgpu::util::{BufferInitDescriptor, DeviceExt};
 
 use super::lienzo::Lienzo;
-use super::malla::MatrizDeInstancia;
+use super::malla::Instancia;
 use super::modelo::{DatosModelo, DatosPieza};
 use super::textura::crear_vista_de_color;
 
@@ -33,7 +33,7 @@ impl ModeloGpu {
             .collect();
         let instancias = lienzo.dispositivo.create_buffer(&wgpu::BufferDescriptor {
             label: None,
-            size: (INSTANCIAS_MAXIMAS * size_of::<MatrizDeInstancia>()) as wgpu::BufferAddress,
+            size: (INSTANCIAS_MAXIMAS * size_of::<Instancia>()) as wgpu::BufferAddress,
             usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
@@ -44,9 +44,9 @@ impl ModeloGpu {
         &self,
         cola: &wgpu::Queue,
         pase: &mut wgpu::RenderPass,
-        transformaciones: &[MatrizDeInstancia],
+        instancias: &[Instancia],
     ) {
-        let visibles = &transformaciones[..transformaciones.len().min(INSTANCIAS_MAXIMAS)];
+        let visibles = &instancias[..instancias.len().min(INSTANCIAS_MAXIMAS)];
         if visibles.is_empty() {
             return;
         }
