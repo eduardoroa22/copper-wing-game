@@ -1,0 +1,64 @@
+use std::collections::HashSet;
+
+use glam::Vec2;
+use winit::event::{ElementState, KeyEvent};
+use winit::keyboard::PhysicalKey;
+
+pub use winit::keyboard::KeyCode as Tecla;
+
+const TECLAS_IZQUIERDA: [Tecla; 2] = [Tecla::KeyA, Tecla::ArrowLeft];
+const TECLAS_DERECHA: [Tecla; 2] = [Tecla::KeyD, Tecla::ArrowRight];
+const TECLAS_ARRIBA: [Tecla; 2] = [Tecla::KeyW, Tecla::ArrowUp];
+const TECLAS_ABAJO: [Tecla; 2] = [Tecla::KeyS, Tecla::ArrowDown];
+
+#[derive(Default)]
+pub struct Entrada {
+    pulsadas: HashSet<Tecla>,
+    recien_pulsadas: HashSet<Tecla>,
+}
+
+impl Entrada {
+    pub fn registrar(&mut self, evento: &KeyEvent) {
+        let PhysicalKey::Code(tecla) = evento.physical_key else {
+            return;
+        };
+        match evento.state {
+            ElementState::Pressed => {
+                if self.pulsadas.insert(tecla) {
+                    self.recien_pulsadas.insert(tecla);
+                }
+            }
+            ElementState::Released => {
+                self.pulsadas.remove(&tecla);
+            }
+        }
+    }
+
+    pub fn soltar_todo(&mut self) {
+        self.pulsadas.clear();
+        self.recien_pulsadas.clear();
+    }
+
+    pub fn cerrar_cuadro(&mut self) {
+        self.recien_pulsadas.clear();
+    }
+
+    pub fn esta_pulsada(&self, tecla: Tecla) -> bool {
+        self.pulsadas.contains(&tecla)
+    }
+
+    pub fn fue_pulsada(&self, tecla: Tecla) -> bool {
+        self.recien_pulsadas.contains(&tecla)
+    }
+
+    pub fn direccion(&self) -> Vec2 {
+        let horizontal = self.eje(&TECLAS_DERECHA) - self.eje(&TECLAS_IZQUIERDA);
+        let vertical = self.eje(&TECLAS_ARRIBA) - self.eje(&TECLAS_ABAJO);
+        Vec2::new(horizontal, vertical).clamp_length_max(1.0)
+    }
+
+    fn eje(&self, teclas: &[Tecla]) -> f32 {
+        let alguna_pulsada = teclas.iter().any(|tecla| self.pulsadas.contains(tecla));
+        if alguna_pulsada { 1.0 } else { 0.0 }
+    }
+}

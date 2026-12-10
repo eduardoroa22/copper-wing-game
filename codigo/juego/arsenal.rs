@@ -1,0 +1,124 @@
+use glam::{Mat4, Vec3};
+
+use super::bomba_semilla::{BOMBAS_MAXIMAS, BombasSemilla};
+use super::canion::Canion;
+use super::derrape::{CARGAS_MAXIMAS, Derrape};
+use super::nave::Nave;
+use super::proyectiles::Proyectiles;
+use super::sucesos::Suceso;
+use super::trampa::Trampa;
+use crate::motor::{Entrada, Interfaz, Tecla};
+
+const TECLA_DE_DISPARO: Tecla = Tecla::Space;
+const TECLA_DE_BOMBA: Tecla = Tecla::KeyF;
+const TECLAS_DE_DERRAPE: [(Tecla, f32); 2] = [(Tecla::KeyQ, -1.0), (Tecla::KeyE, 1.0)];
+const VELOCIDAD_DEL_LASER: f32 = 240.0;
+const SALIDA_DEL_LASER: Vec3 = Vec3::new(1.05, -0.1, -1.6);
+const SALIDA_DE_LA_BOMBA: Vec3 = Vec3::new(0.0, -0.3, -2.0);
+const BOMBAS_POR_JEFE: u32 = 1;
+
+pub struct Arsenal {
+    canion: Canion,
+    laseres: Proyectiles,
+    derrape: Derrape,
+    bombas: BombasSemilla,
+}
+
+impl Arsenal {
+    pub fn nuevo() -> Self {
+        Self {
+            canion: Canion::default(),
+            laseres: Proyectiles::nuevos(0.5, 8.0, 1.7),
+            derrape: Derrape::default(),
+            bombas: BombasSemilla::default(),
+        }
+    }
+
+    pub fn actualizar(
+        &mut self,
+        entrada: &Entrada,
+        nave: &mut Nave,
+        delta: f32,
+        sucesos: &mut Vec<Suceso>,
+    ) {
+        let puede_actuar = !nave.esta_derribada();
+        let lugar = nave.posicion().extend(0.0);
+        let gatillo = entrada.esta_pulsada(TECLA_DE_DISPARO) && puede_actuar;
+        self.disparar(gatillo, lugar, delta, sucesos);
+        self.derrape.actualizar(delta);
+        for (tecla, sentido) in TECLAS_DE_DERRAPE {
+            if puede_actuar && entrada.fue_pulsada(tecla) && self.derrape.gastar() {
+                nave.derrapar(sentido);
+                sucesos.push(Suceso::Derrape);
+            }
+        }
+        let pide_bomba = puede_actuar && entrada.fue_pulsada(TECLA_DE_BOMBA);
+        if pide_bomba && self.bombas.lanzar(lugar + SALIDA_DE_LA_BOMBA) {
+            sucesos.push(Suceso::BombaLanzada);
+        }
+        if self.bombas.actualizar(delta) {
+            sucesos.push(Suceso::BombaFlorece);
+        }
+        self.laseres.actualizar(delta);
+    }
+
+    pub fn reabastecer_por(&mut self, sucesos: &[Suceso]) {
+        for suceso in sucesos {
+            match suceso {
+                Suceso::JefeDerribado => self.bombas.reponer(BOMBAS_POR_JEFE),
+                Suceso::CosechadoraVencida => self.bombas.reponer(BOMBAS_MAXIMAS),
+                Suceso::BidonRecogido => {
+                    self.derrape.llenar();
+                    self.canion.enfriar();
+                }
+                _ => {}
+            }
+        }
+    }
+
+    pub fn laseres(&mut self) -> &mut Proyectiles {
+        &mut self.laseres
+    }
+
+    pub fn trampa(&self) -> Option<Trampa> {
+        self.bombas.trampa()
+    }
+
+    pub fn anotar_en(&self, interfaz: &mut Interfaz) {
+        interfaz.barra_secundaria = self.canion.calor();
+        interfaz.alerta_secundaria = self.canion.esta_sobrecalentado();
+        interfaz.reservas = [
+            (self.derrape.llenado(), CARGAS_MAXIMAS),
+            (self.bombas.llenado(), BOMBAS_MAXIMAS),
+        ];
+    }
+
+    pub fn rayos(&self) -> impl Iterator<Item = Mat4> + '_ {
+        self.laseres.transformaciones()
+    }
+
+    pub fn semillas_en_vuelo(&self) -> impl Iterator<Item = Mat4> + '_ {
+        self.bombas.semillas_en_vuelo()
+    }
+
+    pub fn enredaderas(&self) -> Vec<Mat4> {
+        self.bombas.enredaderas()
+    }
+
+    fn disparar(&mut self, gatillo: bool, lugar: Vec3, delta: f32, sucesos: &mut Vec<Suceso>) {
+        let estaba_sobrecalentado = self.canion.esta_sobrecalentado();
+        if let Some(lado) = self.canion.actualizar(gatillo, delta) {
+            let salida = Vec3::new(
+                SALIDA_DEL_LASER.x * lado,
+                SALIDA_DEL_LASER.y,
+                SALIDA_DEL_LASER.z,
+            );
+            self.laseres
+                .lanzar(lugar + salida, Vec3::NEG_Z * VELOCIDAD_DEL_LASER);
+            sucesos.push(Suceso::Disparo);
+        }
+        if self.canion.esta_sobrecalentado() && !estaba_sobrecalentado {
+            sucesos.push(Suceso::Sobrecalentamiento);
+        }
+    }
+}

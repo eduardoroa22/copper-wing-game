@@ -1,0 +1,182 @@
+use super::malla::{disposicion_de_instancias, disposicion_de_vertices};
+use super::textura::FORMATO_DE_PROFUNDIDAD;
+
+const SOMBREADOR_DE_MODELOS: &str = include_str!("../../sombreadores/modelo.wgsl");
+const SOMBREADOR_DE_CIELO: &str = include_str!("../../sombreadores/cielo.wgsl");
+const SOMBREADOR_DE_INTERFAZ: &str = include_str!("../../sombreadores/interfaz.wgsl");
+const SOMBREADOR_DE_TEXTO: &str = include_str!("../../sombreadores/texto.wgsl");
+
+pub fn crear_disposicion_de_uniforme(dispositivo: &wgpu::Device) -> wgpu::BindGroupLayout {
+    dispositivo.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+        label: None,
+        entries: &[wgpu::BindGroupLayoutEntry {
+            binding: 0,
+            visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
+            ty: wgpu::BindingType::Buffer {
+                ty: wgpu::BufferBindingType::Uniform,
+                has_dynamic_offset: false,
+                min_binding_size: None,
+            },
+            count: None,
+        }],
+    })
+}
+
+pub fn crear_disposicion_de_textura(dispositivo: &wgpu::Device) -> wgpu::BindGroupLayout {
+    dispositivo.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+        label: None,
+        entries: &[
+            wgpu::BindGroupLayoutEntry {
+                binding: 0,
+                visibility: wgpu::ShaderStages::FRAGMENT,
+                ty: wgpu::BindingType::Texture {
+                    sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                    view_dimension: wgpu::TextureViewDimension::D2,
+                    multisampled: false,
+                },
+                count: None,
+            },
+            wgpu::BindGroupLayoutEntry {
+                binding: 1,
+                visibility: wgpu::ShaderStages::FRAGMENT,
+                ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                count: None,
+            },
+        ],
+    })
+}
+
+pub fn crear_tuberia_de_modelos(
+    dispositivo: &wgpu::Device,
+    formato: wgpu::TextureFormat,
+    disposiciones: &[Option<&wgpu::BindGroupLayout>],
+) -> wgpu::RenderPipeline {
+    let bufers = [
+        Some(disposicion_de_vertices()),
+        Some(disposicion_de_instancias()),
+    ];
+    let plano = Plano {
+        codigo: SOMBREADOR_DE_MODELOS,
+        formato,
+        disposiciones,
+        bufers: &bufers,
+        caras_ocultas: Some(wgpu::Face::Back),
+        escribe_profundidad: true,
+        comparacion: wgpu::CompareFunction::Less,
+        mezcla: None,
+    };
+    plano.construir(dispositivo)
+}
+
+pub fn crear_tuberia_de_cielo(
+    dispositivo: &wgpu::Device,
+    formato: wgpu::TextureFormat,
+    disposiciones: &[Option<&wgpu::BindGroupLayout>],
+) -> wgpu::RenderPipeline {
+    let plano = Plano {
+        codigo: SOMBREADOR_DE_CIELO,
+        formato,
+        disposiciones,
+        bufers: &[],
+        caras_ocultas: None,
+        escribe_profundidad: false,
+        comparacion: wgpu::CompareFunction::Always,
+        mezcla: None,
+    };
+    plano.construir(dispositivo)
+}
+
+pub fn crear_tuberia_de_interfaz(
+    dispositivo: &wgpu::Device,
+    formato: wgpu::TextureFormat,
+    disposiciones: &[Option<&wgpu::BindGroupLayout>],
+) -> wgpu::RenderPipeline {
+    let plano = Plano {
+        codigo: SOMBREADOR_DE_INTERFAZ,
+        formato,
+        disposiciones,
+        bufers: &[],
+        caras_ocultas: None,
+        escribe_profundidad: false,
+        comparacion: wgpu::CompareFunction::Always,
+        mezcla: Some(wgpu::BlendState::ALPHA_BLENDING),
+    };
+    plano.construir(dispositivo)
+}
+
+pub fn crear_tuberia_de_texto(
+    dispositivo: &wgpu::Device,
+    formato: wgpu::TextureFormat,
+    bufers: &[Option<wgpu::VertexBufferLayout>],
+) -> wgpu::RenderPipeline {
+    let plano = Plano {
+        codigo: SOMBREADOR_DE_TEXTO,
+        formato,
+        disposiciones: &[],
+        bufers,
+        caras_ocultas: None,
+        escribe_profundidad: false,
+        comparacion: wgpu::CompareFunction::Always,
+        mezcla: Some(wgpu::BlendState::ALPHA_BLENDING),
+    };
+    plano.construir(dispositivo)
+}
+
+struct Plano<'a> {
+    codigo: &'a str,
+    formato: wgpu::TextureFormat,
+    disposiciones: &'a [Option<&'a wgpu::BindGroupLayout>],
+    bufers: &'a [Option<wgpu::VertexBufferLayout<'a>>],
+    caras_ocultas: Option<wgpu::Face>,
+    escribe_profundidad: bool,
+    comparacion: wgpu::CompareFunction,
+    mezcla: Option<wgpu::BlendState>,
+}
+
+impl Plano<'_> {
+    fn construir(&self, dispositivo: &wgpu::Device) -> wgpu::RenderPipeline {
+        let modulo = dispositivo.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: None,
+            source: wgpu::ShaderSource::Wgsl(self.codigo.into()),
+        });
+        let distribucion = dispositivo.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: None,
+            bind_group_layouts: self.disposiciones,
+            immediate_size: 0,
+        });
+        dispositivo.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: None,
+            layout: Some(&distribucion),
+            vertex: wgpu::VertexState {
+                module: &modulo,
+                entry_point: Some("vertice"),
+                compilation_options: Default::default(),
+                buffers: self.bufers,
+            },
+            primitive: wgpu::PrimitiveState {
+                cull_mode: self.caras_ocultas,
+                ..Default::default()
+            },
+            depth_stencil: Some(wgpu::DepthStencilState {
+                format: FORMATO_DE_PROFUNDIDAD,
+                depth_write_enabled: Some(self.escribe_profundidad),
+                depth_compare: Some(self.comparacion),
+                stencil: Default::default(),
+                bias: Default::default(),
+            }),
+            multisample: Default::default(),
+            fragment: Some(wgpu::FragmentState {
+                module: &modulo,
+                entry_point: Some("fragmento"),
+                compilation_options: Default::default(),
+                targets: &[Some(wgpu::ColorTargetState {
+                    format: self.formato,
+                    blend: self.mezcla,
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
+            }),
+            multiview_mask: None,
+            cache: None,
+        })
+    }
+}

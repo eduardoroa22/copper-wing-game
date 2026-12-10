@@ -1,0 +1,101 @@
+use std::f32::consts::TAU;
+
+use super::Azar;
+
+pub const FRECUENCIA_DE_MUESTREO: u32 = 44_100;
+
+const CAIDA_DEL_VOLUMEN: f32 = 4.5;
+const PESO_DEL_ARMONICO: f32 = 0.35;
+const ENTRADA_SUAVE: f32 = 0.004;
+
+fn cantidad_de_muestras(duracion: f32) -> usize {
+    (duracion * FRECUENCIA_DE_MUESTREO as f32) as usize
+}
+
+fn envolvente(avance: f32, duracion: f32) -> f32 {
+    let entrada = (avance * duracion / ENTRADA_SUAVE).min(1.0);
+    entrada * (-CAIDA_DEL_VOLUMEN * avance).exp() * (1.0 - avance)
+}
+
+pub fn barrido(desde: f32, hasta: f32, duracion: f32, volumen: f32) -> Vec<f32> {
+    let total = cantidad_de_muestras(duracion).max(1);
+    let mut fase = 0.0f32;
+    (0..total)
+        .map(|indice| {
+            let avance = indice as f32 / total as f32;
+            let frecuencia = desde * (hasta / desde).powf(avance);
+            fase += TAU * frecuencia / FRECUENCIA_DE_MUESTREO as f32;
+            let timbre = fase.sin() + PESO_DEL_ARMONICO * (fase * 2.0).sin().signum();
+            timbre * envolvente(avance, duracion) * volumen
+        })
+        .collect()
+}
+
+pub fn estallido(duracion: f32, suavidad: f32, volumen: f32, azar: &mut Azar) -> Vec<f32> {
+    let total = cantidad_de_muestras(duracion).max(1);
+    let mut filtrado = 0.0f32;
+    (0..total)
+        .map(|indice| {
+            let avance = indice as f32 / total as f32;
+            filtrado += (azar.entre(-1.0, 1.0) - filtrado) * suavidad;
+            filtrado * envolvente(avance, duracion) * volumen / suavidad.sqrt()
+        })
+        .collect()
+}
+
+pub fn zumbido(frecuencia: f32, ciclos: u32, volumen: f32) -> Vec<f32> {
+    let total = cantidad_de_muestras(ciclos as f32 / frecuencia).max(1);
+    (0..total)
+        .map(|indice| {
+            let fase = TAU * ciclos as f32 * indice as f32 / total as f32;
+            let timbre = fase.sin() + 0.5 * (fase * 2.0).sin() + 0.3 * (fase * 3.0).sin();
+            timbre * volumen
+        })
+        .collect()
+}
+
+pub fn mezclar(primera: &[f32], segunda: &[f32]) -> Vec<f32> {
+    let total = primera.len().max(segunda.len());
+    (0..total)
+        .map(|indice| {
+            let suma = primera.get(indice).unwrap_or(&0.0) + segunda.get(indice).unwrap_or(&0.0);
+            suma.clamp(-1.0, 1.0)
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::{Azar, FRECUENCIA_DE_MUESTREO, barrido, estallido, mezclar, zumbido};
+
+    fn esta_en_rango(onda: &[f32]) -> bool {
+        onda.iter().all(|valor| (-1.0..=1.0).contains(valor))
+    }
+
+    #[test]
+    fn el_barrido_dura_lo_pedido_y_termina_en_silencio() {
+        let onda = barrido(1200.0, 300.0, 0.5, 0.5);
+        assert_eq!(onda.len(), FRECUENCIA_DE_MUESTREO as usize / 2);
+        assert!(esta_en_rango(&onda));
+        assert!(onda[onda.len() - 1].abs() < 0.01);
+    }
+
+    #[test]
+    fn el_estallido_no_satura() {
+        let onda = estallido(0.4, 0.2, 0.4, &mut Azar::nuevo(5));
+        assert!(esta_en_rango(&onda));
+        assert!(onda.iter().any(|valor| valor.abs() > 0.02));
+    }
+
+    #[test]
+    fn el_zumbido_empalma_al_repetirse() {
+        let onda = zumbido(55.0, 20, 0.2);
+        assert!(onda[0].abs() < 0.01);
+        assert!((onda[onda.len() - 1] - onda[0]).abs() < 0.05);
+    }
+
+    #[test]
+    fn mezclar_conserva_la_onda_mas_larga() {
+        assert_eq!(mezclar(&[0.5, 0.5], &[0.25]), vec![0.75, 0.5]);
+    }
+}
