@@ -1,7 +1,10 @@
+mod ala_de_cobre;
+mod ambiente;
 mod amenazas;
 mod campo_de_silos;
 mod canion;
 mod chispas;
+mod cinematica;
 mod cosechadora;
 mod efectos;
 mod enjambre;
@@ -18,4 +21,4 @@ mod sucesos;
 mod trillador;
 mod turbo;
 
-pub use partida::Partida;
+pub use ala_de_cobre::AlaDeCobre;

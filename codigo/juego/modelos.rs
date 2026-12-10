@@ -7,6 +7,7 @@ const COLOR_DE_CHISPA: [u8; 3] = [255, 175, 60];
 const COLOR_DE_SEMILLA: [u8; 3] = [255, 215, 70];
 const COLOR_DE_PUNTO_DEBIL: [u8; 3] = [255, 240, 120];
 
+#[derive(Clone, Copy)]
 pub struct Modelos {
     pub nave: IdModelo,
     pub silo: IdModelo,

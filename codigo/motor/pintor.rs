@@ -3,6 +3,7 @@ use wgpu::util::{BufferInitDescriptor, DeviceExt};
 
 use super::altavoz::Altavoz;
 use super::capa_de_interfaz::CapaDeInterfaz;
+use super::capa_de_texto::CapaDeTexto;
 use super::escena::{Escena, IdModelo};
 use super::formas;
 use super::lienzo::{Cuadro, Lienzo};
@@ -32,6 +33,7 @@ pub struct Pintor {
     muestreador: wgpu::Sampler,
     modelos: Vec<ModeloGpu>,
     capa_de_interfaz: CapaDeInterfaz,
+    capa_de_texto: CapaDeTexto,
 }
 
 pub struct Almacen<'a> {
@@ -48,6 +50,11 @@ impl Almacen<'_> {
 
     pub fn crear_caja_luminosa(&mut self, color: [u8; 3]) -> IdModelo {
         let imagen = ImagenColor::lisa([color[0], color[1], color[2], 0]);
+        self.registrar(&formas::caja(imagen))
+    }
+
+    pub fn crear_caja(&mut self, color: [u8; 3]) -> IdModelo {
+        let imagen = ImagenColor::lisa([color[0], color[1], color[2], u8::MAX]);
         self.registrar(&formas::caja(imagen))
     }
 
@@ -97,6 +104,7 @@ impl Pintor {
             muestreador: crear_muestreador(dispositivo),
             modelos: Vec::new(),
             capa_de_interfaz: CapaDeInterfaz::crear(dispositivo, lienzo.formato()),
+            capa_de_texto: CapaDeTexto::crear(dispositivo, lienzo.formato()),
         }
     }
 
@@ -175,5 +183,7 @@ impl Pintor {
         let (ancho, alto) = lienzo.tamanio();
         self.capa_de_interfaz
             .dibujar(&lienzo.cola, &mut pase, &escena.interfaz, ancho / alto);
+        self.capa_de_texto
+            .dibujar(&lienzo.cola, &mut pase, escena.textos(), ancho / alto);
     }
 }

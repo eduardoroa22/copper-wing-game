@@ -14,6 +14,7 @@ use crate::utilidades::Resultado;
 
 const ANCHO_INICIAL: u32 = 1280;
 const ALTO_INICIAL: u32 = 720;
+const VARIABLE_SIN_FOCO: &str = "COPPER_WING_SIN_FOCO";
 
 pub struct Sesion<J: Juego> {
     ventana: Arc<Window>,
@@ -30,6 +31,7 @@ impl<J: Juego> Sesion<J> {
     pub fn crear(bucle: &ActiveEventLoop, titulo: &str) -> Resultado<Self> {
         let atributos = Window::default_attributes()
             .with_title(titulo)
+            .with_active(std::env::var_os(VARIABLE_SIN_FOCO).is_none())
             .with_inner_size(LogicalSize::new(ANCHO_INICIAL, ALTO_INICIAL));
         let ventana = Arc::new(bucle.create_window(atributos)?);
         let lienzo = Lienzo::crear(ventana.clone())?;

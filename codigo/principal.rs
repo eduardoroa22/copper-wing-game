@@ -2,11 +2,11 @@ mod juego;
 mod motor;
 mod utilidades;
 
-use juego::Partida;
+use juego::AlaDeCobre;
 use utilidades::Resultado;
 
-const TITULO_DE_LA_VENTANA: &str = "Ala de Cobre - Prototipo 6";
+const TITULO_DE_LA_VENTANA: &str = "Ala de Cobre - Prototipo 7";
 
 fn main() -> Resultado<()> {
-    motor::ejecutar::<Partida>(TITULO_DE_LA_VENTANA)
+    motor::ejecutar::<AlaDeCobre>(TITULO_DE_LA_VENTANA)
 }

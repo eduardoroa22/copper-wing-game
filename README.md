@@ -8,8 +8,8 @@ Godot, solo el lenguaje y librerías gráficas. Pilotas a **Ro**, una mecánica 
 Se construye en público, episodio a episodio, en el canal de YouTube
 [Eduardo Roa | Creo con IA](https://www.youtube.com/@EduaroRoaUpwork): un desarrollador + IA.
 
-> Estado: **prototipo 6**. Cobre vuela entre silos, dispara un láser que se sobrecalienta y se enfrenta
-> a oleadas de Segadores, al Trillador y a La Cosechadora, el jefe final de tres fases, con sonido y puntaje.
+> Estado: **prototipo 7**. Empieza con una cinemática hecha dentro del motor. Cobre vuela entre silos,
+> dispara un láser que se sobrecalienta y se enfrenta a Segadores, al Trillador y a La Cosechadora.
 
 ## Plataformas
 
@@ -40,7 +40,7 @@ cargo run --release
 | Tecla | Acción |
 |---|---|
 | W A S D o flechas | Mover la nave |
-| Espacio (mantener) | Disparar |
+| Espacio (mantener) | Disparar; en la cinemática, saltarla |
 | Mayús (mantener) | Turbo |
 | F11 | Pantalla completa |
 | Esc | Salir |
@@ -62,6 +62,7 @@ Cada hito queda marcado con una etiqueta de git para poder volver a ese punto y 
 | `prototipo-04` | Efectos de sonido generados por código, puntaje y mejor puntaje en pantalla |
 | `prototipo-05` | El Trillador como jefe intermedio, con barra de vida, y música de fondo |
 | `prototipo-06` | La Cosechadora como jefe final de tres fases y lluvia de semillas doradas |
+| `prototipo-07` | Cinemática de inicio con diálogos, texto en pantalla y título |
 
 ```sh
 git checkout prototipo-01

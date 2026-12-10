@@ -8,6 +8,6 @@ mod resultado;
 pub use azar::Azar;
 pub use geometria::punto_mas_cercano_del_segmento;
 pub use imagen::{ImagenColor, cadena_de_reducciones};
-pub use matematica::factor_de_suavizado;
+pub use matematica::{avance_entre, factor_de_suavizado};
 pub use onda::{FRECUENCIA_DE_MUESTREO, barrido, estallido, mezclar, zumbido};
 pub use resultado::Resultado;

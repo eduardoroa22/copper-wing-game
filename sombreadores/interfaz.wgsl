@@ -3,6 +3,7 @@ struct Interfaz {
     estado: vec4<f32>,
     secundaria: vec4<f32>,
     marcadores: vec4<f32>,
+    velo: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> interfaz: Interfaz;
@@ -159,6 +160,12 @@ fn color_de_calor(punto: vec2<f32>) -> vec4<f32> {
     return vec4<f32>(mix(COLOR_DE_CALOR, COLOR_DE_PELIGRO, interfaz.secundaria.y), 0.95);
 }
 
+fn encimar(abajo: vec4<f32>, arriba: vec4<f32>) -> vec4<f32> {
+    let opacidad = arriba.a + abajo.a * (1.0 - arriba.a);
+    let color = arriba.rgb * arriba.a + abajo.rgb * abajo.a * (1.0 - arriba.a);
+    return vec4<f32>(color / max(opacidad, 0.0001), opacidad);
+}
+
 @fragment
 fn fragmento(entrada: SalidaVertice) -> @location(0) vec4<f32> {
     let casco = color_de_barra(entrada.pantalla);
@@ -169,6 +176,10 @@ fn fragmento(entrada: SalidaVertice) -> @location(0) vec4<f32> {
     let textos = mix(marcadores, superior, step(0.001, superior.a));
     let barra = mix(barras, textos, step(0.001, textos.a));
     let peligro = opacidad_de_peligro(entrada.pantalla);
-    let color = mix(COLOR_DE_PELIGRO, barra.rgb, step(0.001, barra.a));
-    return vec4<f32>(color, max(peligro, barra.a));
+    let indicadores = barra * (1.0 - interfaz.secundaria.z);
+    let aviso = vec4<f32>(COLOR_DE_PELIGRO, peligro);
+    let fondo = encimar(interfaz.velo, aviso);
+    let con_indicadores = encimar(fondo, indicadores);
+    let en_franja = step(1.0 - interfaz.estado.w, abs(entrada.pantalla.y));
+    return encimar(con_indicadores, vec4<f32>(0.0, 0.0, 0.0, en_franja));
 }

@@ -1,5 +1,6 @@
 use glam::{Mat4, Vec3};
 
+use super::ambiente::ambiente_de_verdeluz;
 use super::amenazas::Amenazas;
 use super::campo_de_silos::CampoDeSilos;
 use super::canion::Canion;
@@ -13,7 +14,7 @@ use super::puntaje::Puntaje;
 use super::sonidos::Sonidos;
 use super::sucesos::Suceso;
 use super::turbo::Turbo;
-use crate::motor::{Almacen, Altavoz, Ambiente, Entrada, Escena, Interfaz, Juego, Tecla};
+use crate::motor::{Almacen, Altavoz, Entrada, Escena, Interfaz, Juego, Tecla};
 use crate::utilidades::Resultado;
 
 const TECLAS_DE_TURBO: [Tecla; 2] = [Tecla::ShiftLeft, Tecla::ShiftRight];
@@ -24,9 +25,6 @@ const RADIO_DEL_LASER: f32 = 0.7;
 const DISTANCIA_DE_LA_MIRA: f32 = 75.0;
 const FORMA_DE_LA_MIRA: Vec3 = Vec3::new(1.6, 1.6, 0.15);
 const GIRO_DE_LA_MIRA: f32 = std::f32::consts::FRAC_PI_4;
-const DISTANCIA_DE_NIEBLA: f32 = 470.0;
-const COLOR_DE_NIEBLA: Vec3 = Vec3::new(0.86, 0.33, 0.10);
-const DIRECCION_DE_LUZ: Vec3 = Vec3::new(0.25, 0.55, -0.8);
 
 pub struct Partida {
     nave: Nave,
@@ -45,6 +43,14 @@ pub struct Partida {
 }
 
 impl Partida {
+    pub fn modelos(&self) -> Modelos {
+        self.modelos
+    }
+
+    pub fn sonidos(&self) -> &Sonidos {
+        &self.sonidos
+    }
+
     fn reiniciar(&mut self) {
         self.nave = Nave::default();
         self.canion = Canion::default();
@@ -183,6 +189,7 @@ impl Partida {
             barra_superior: self.amenazas.vida_del_jefe(),
             marcador: self.puntaje.actual(),
             marcador_secundario: self.puntaje.mejor(),
+            ..Interfaz::default()
         }
     }
 
@@ -232,11 +239,7 @@ impl Juego for Partida {
         let amenazas = &self.amenazas;
         escena.camara = self.persecucion.camara(self.turbo.nivel());
         escena.interfaz = self.interfaz();
-        escena.ambiente = Ambiente {
-            direccion_de_luz: DIRECCION_DE_LUZ,
-            color_de_niebla: COLOR_DE_NIEBLA,
-            distancia_de_niebla: DISTANCIA_DE_NIEBLA,
-        };
+        escena.ambiente = ambiente_de_verdeluz();
         if self.nave.es_visible() {
             escena.agregar(modelos.nave, self.nave.transformacion());
         }

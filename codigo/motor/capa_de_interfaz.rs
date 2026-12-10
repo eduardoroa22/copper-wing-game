@@ -11,6 +11,7 @@ struct DatosDeInterfaz {
     estado: [f32; 4],
     secundaria: [f32; 4],
     marcadores: [f32; 4],
+    velo: [f32; 4],
 }
 
 pub struct CapaDeInterfaz {
@@ -59,12 +60,12 @@ impl CapaDeInterfaz {
                 interfaz.destello,
                 interfaz.barra,
                 interfaz.segmentos_de_barra as f32,
-                0.0,
+                interfaz.franjas_de_cine,
             ],
             secundaria: [
                 interfaz.barra_secundaria,
                 f32::from(interfaz.alerta_secundaria),
-                0.0,
+                f32::from(interfaz.oculta_indicadores),
                 0.0,
             ],
             marcadores: [
@@ -73,6 +74,7 @@ impl CapaDeInterfaz {
                 aspecto,
                 interfaz.barra_superior,
             ],
+            velo: interfaz.velo,
         };
         cola.write_buffer(&self.bufer, 0, bytemuck::bytes_of(&datos));
         pase.set_pipeline(&self.tuberia);

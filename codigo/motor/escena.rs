@@ -1,6 +1,6 @@
 use glam::{Mat4, Vec3};
 
-use super::Camara;
+use super::{Camara, Texto};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct IdModelo(pub(super) usize);
@@ -32,6 +32,9 @@ pub struct Interfaz {
     pub barra_superior: f32,
     pub marcador: u32,
     pub marcador_secundario: u32,
+    pub oculta_indicadores: bool,
+    pub velo: [f32; 4],
+    pub franjas_de_cine: f32,
 }
 
 #[derive(Default)]
@@ -39,12 +42,22 @@ pub struct Escena {
     pub camara: Camara,
     pub ambiente: Ambiente,
     pub interfaz: Interfaz,
+    textos: Vec<Texto>,
     instancias: Vec<(IdModelo, Mat4)>,
 }
 
 impl Escena {
     pub fn vaciar(&mut self) {
         self.instancias.clear();
+        self.textos.clear();
+    }
+
+    pub fn escribir(&mut self, texto: Texto) {
+        self.textos.push(texto);
+    }
+
+    pub fn textos(&self) -> &[Texto] {
+        &self.textos
     }
 
     pub fn agregar(&mut self, modelo: IdModelo, transformacion: Mat4) {

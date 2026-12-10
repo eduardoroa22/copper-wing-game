@@ -27,7 +27,6 @@ impl Sonidos {
         let motor = mezclar(&zumbido(55.0, 110, 0.05), &zumbido(82.5, 165, 0.03));
         let motor_en_marcha = altavoz.registrar_bucle(&motor);
         altavoz.reproducir(motor_en_marcha);
-        altavoz.sonar_musica(TEMA_DE_VUELO);
         Self {
             laser: altavoz.registrar(&barrido(1500.0, 320.0, 0.14, 0.16)),
             sobrecalentamiento: altavoz.registrar(&mezclar(
@@ -76,6 +75,10 @@ impl Sonidos {
                 &barrido(220.0, 660.0, 2.4, 0.25),
             )),
         }
+    }
+
+    pub fn empezar_musica(&self, altavoz: &mut Altavoz) {
+        altavoz.sonar_musica(TEMA_DE_VUELO);
     }
 
     pub fn anunciar(&self, sucesos: &[Suceso], altavoz: &mut Altavoz) {
