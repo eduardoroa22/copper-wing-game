@@ -8,7 +8,10 @@ use super::modelos::Modelos;
 use super::nave::{CASCO_COMPLETO, Nave, RADIO_DE_CHOQUE};
 use super::persecucion::Persecucion;
 use super::proyectiles::Proyectiles;
-use crate::motor::{Almacen, Ambiente, Entrada, Escena, Interfaz, Juego, Tecla};
+use super::puntaje::Puntaje;
+use super::sonidos::Sonidos;
+use super::sucesos::Suceso;
+use crate::motor::{Almacen, Altavoz, Ambiente, Entrada, Escena, Interfaz, Juego, Tecla};
 use crate::utilidades::{Resultado, factor_de_suavizado};
 
 const VELOCIDAD_DE_CRUCERO: f32 = 70.0;
@@ -43,6 +46,9 @@ pub struct Partida {
     persecucion: Persecucion,
     turbo: f32,
     destello: f32,
+    puntaje: Puntaje,
+    sucesos: Vec<Suceso>,
+    sonidos: Sonidos,
     modelos: Modelos,
 }
 
@@ -56,6 +62,7 @@ impl Partida {
         self.tiros_enemigos.vaciar();
         self.persecucion = Persecucion::default();
         self.turbo = 0.0;
+        self.puntaje.reiniciar();
     }
 
     fn velocidad_de_avance(&self) -> f32 {
@@ -76,6 +83,7 @@ impl Partida {
 
     fn disparar(&mut self, entrada: &Entrada, delta: f32) {
         let gatillo = entrada.esta_pulsada(TECLA_DE_DISPARO) && !self.nave.esta_derribada();
+        let estaba_sobrecalentado = self.canion.esta_sobrecalentado();
         if let Some(lado) = self.canion.actualizar(gatillo, delta) {
             let salida = Vec3::new(
                 SALIDA_DEL_LASER.x * lado,
@@ -85,6 +93,10 @@ impl Partida {
             let origen = self.nave.posicion().extend(0.0) + salida;
             self.laseres
                 .lanzar(origen, Vec3::NEG_Z * VELOCIDAD_DEL_LASER);
+            self.sucesos.push(Suceso::Disparo);
+        }
+        if self.canion.esta_sobrecalentado() && !estaba_sobrecalentado {
+            self.sucesos.push(Suceso::Sobrecalentamiento);
         }
     }
 
@@ -110,11 +122,13 @@ impl Partida {
             enjambre,
             silos,
             chispas,
+            sucesos,
             ..
         } = self;
         laseres.retirar_si(|punto| {
             if let Some(lugar) = enjambre.derribar_en(punto, RADIO_DEL_LASER) {
                 chispas.estallar(lugar, CHISPAS_DE_EXPLOSION, 20.0);
+                sucesos.push(Suceso::SegadorDerribado);
                 return true;
             }
             let Some(impacto) = silos.recibir_disparo(punto, RADIO_DEL_LASER) else {
@@ -122,8 +136,10 @@ impl Partida {
             };
             if impacto.fue_destruido {
                 chispas.estallar(impacto.lugar, CHISPAS_DE_SILO_ROTO, 28.0);
+                sucesos.push(Suceso::SiloRoto);
             } else {
                 chispas.estallar(impacto.lugar, CHISPAS_DE_IMPACTO, 9.0);
+                sucesos.push(Suceso::ImpactoEnSilo);
             }
             true
         });
@@ -154,6 +170,11 @@ impl Partida {
                 self.persecucion.sacudir(1.0);
                 self.destello = 1.0;
                 self.chispas.estallar(lugar, CHISPAS_DE_IMPACTO * 2, 12.0);
+                self.sucesos.push(if self.nave.esta_derribada() {
+                    Suceso::NaveDerribada
+                } else {
+                    Suceso::GolpeALaNave
+                });
             }
         }
     }
@@ -166,6 +187,8 @@ impl Partida {
             segmentos_de_barra: CASCO_COMPLETO,
             barra_secundaria: self.canion.calor(),
             alerta_secundaria: self.canion.esta_sobrecalentado(),
+            marcador: self.puntaje.actual(),
+            marcador_secundario: self.puntaje.mejor(),
         }
     }
 
@@ -195,17 +218,23 @@ impl Juego for Partida {
             persecucion: Persecucion::default(),
             turbo: 0.0,
             destello: 0.0,
+            puntaje: Puntaje::default(),
+            sucesos: Vec::new(),
+            sonidos: Sonidos::crear(almacen.altavoz),
             modelos: Modelos::cargar(almacen)?,
         })
     }
 
-    fn actualizar(&mut self, entrada: &Entrada, delta: f32) {
+    fn actualizar(&mut self, entrada: &Entrada, altavoz: &mut Altavoz, delta: f32) {
         self.regular_turbo(entrada, delta);
         self.nave.actualizar(entrada.direccion(), delta);
         self.disparar(entrada, delta);
         self.mover_el_mundo(delta);
         self.resolver_laseres();
         self.resolver_golpes_a_la_nave();
+        self.sonidos.anunciar(&self.sucesos, altavoz);
+        self.puntaje.anotar(&self.sucesos);
+        self.sucesos.clear();
         self.destello -= self.destello * factor_de_suavizado(RAPIDEZ_DE_CALMA, delta);
         self.persecucion.actualizar(self.nave.posicion(), delta);
         if self.nave.termino_de_caer() {

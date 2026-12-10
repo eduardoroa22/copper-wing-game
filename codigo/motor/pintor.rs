@@ -1,6 +1,7 @@
 use bytemuck::{Pod, Zeroable};
 use wgpu::util::{BufferInitDescriptor, DeviceExt};
 
+use super::altavoz::Altavoz;
 use super::capa_de_interfaz::CapaDeInterfaz;
 use super::escena::{Escena, IdModelo};
 use super::formas;
@@ -36,6 +37,7 @@ pub struct Pintor {
 pub struct Almacen<'a> {
     pub(super) lienzo: &'a Lienzo,
     pub(super) pintor: &'a mut Pintor,
+    pub altavoz: &'a mut Altavoz,
 }
 
 impl Almacen<'_> {
@@ -170,7 +172,8 @@ impl Pintor {
             let transformaciones = escena.transformaciones_de(IdModelo(indice));
             modelo.dibujar(&lienzo.cola, &mut pase, &transformaciones);
         }
+        let (ancho, alto) = lienzo.tamanio();
         self.capa_de_interfaz
-            .dibujar(&lienzo.cola, &mut pase, &escena.interfaz);
+            .dibujar(&lienzo.cola, &mut pase, &escena.interfaz, ancho / alto);
     }
 }

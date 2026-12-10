@@ -10,6 +10,7 @@ struct DatosDeInterfaz {
     bordes: [f32; 4],
     estado: [f32; 4],
     secundaria: [f32; 4],
+    marcadores: [f32; 4],
 }
 
 pub struct CapaDeInterfaz {
@@ -45,7 +46,13 @@ impl CapaDeInterfaz {
         }
     }
 
-    pub fn dibujar(&self, cola: &wgpu::Queue, pase: &mut wgpu::RenderPass, interfaz: &Interfaz) {
+    pub fn dibujar(
+        &self,
+        cola: &wgpu::Queue,
+        pase: &mut wgpu::RenderPass,
+        interfaz: &Interfaz,
+        aspecto: f32,
+    ) {
         let datos = DatosDeInterfaz {
             bordes: interfaz.avisos_de_borde,
             estado: [
@@ -58,6 +65,12 @@ impl CapaDeInterfaz {
                 interfaz.barra_secundaria,
                 f32::from(interfaz.alerta_secundaria),
                 0.0,
+                0.0,
+            ],
+            marcadores: [
+                interfaz.marcador as f32,
+                interfaz.marcador_secundario as f32,
+                aspecto,
                 0.0,
             ],
         };

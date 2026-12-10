@@ -1,3 +1,4 @@
+mod altavoz;
 mod aplicacion;
 mod camara;
 mod capa_de_interfaz;
@@ -16,6 +17,7 @@ mod sesion;
 mod textura;
 mod tuberias;
 
+pub use altavoz::{Altavoz, IdSonido};
 pub use aplicacion::ejecutar;
 pub use camara::Camara;
 pub use entrada::{Entrada, Tecla};

@@ -2,6 +2,7 @@ struct Interfaz {
     bordes: vec4<f32>,
     estado: vec4<f32>,
     secundaria: vec4<f32>,
+    marcadores: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> interfaz: Interfaz;
@@ -24,6 +25,11 @@ const HUECO_ENTRE_SEGMENTOS: f32 = 0.12;
 const CALOR_ABAJO: f32 = -0.865;
 const CALOR_ARRIBA: f32 = -0.845;
 const COLOR_DE_CALOR: vec3<f32> = vec3<f32>(1.0, 0.62, 0.12);
+const COLOR_DEL_MARCADOR: vec3<f32> = vec3<f32>(0.93, 0.90, 0.78);
+const CIFRAS_DEL_MARCADOR: i32 = 6;
+const GROSOR_DE_TRAZO: f32 = 0.11;
+const MARGEN_DE_TRAZO: f32 = 0.14;
+const SEPARACION_DE_CIFRAS: f32 = 1.5;
 
 @vertex
 fn vertice(@builtin(vertex_index) indice: u32) -> SalidaVertice {
@@ -69,6 +75,65 @@ fn color_de_barra(punto: vec2<f32>) -> vec4<f32> {
     return vec4<f32>(color, 0.95);
 }
 
+fn distancia_al_trazo(punto: vec2<f32>, inicio: vec2<f32>, fin: vec2<f32>) -> f32 {
+    let tramo = fin - inicio;
+    let avance = clamp(dot(punto - inicio, tramo) / dot(tramo, tramo), 0.0, 1.0);
+    return distance(punto, inicio + tramo * avance);
+}
+
+fn trazo_encendido(punto: vec2<f32>, mascara: u32, indice: u32) -> f32 {
+    var inicios = array<vec2<f32>, 7>(
+        vec2<f32>(0.0, 2.0), vec2<f32>(1.0, 2.0), vec2<f32>(1.0, 1.0), vec2<f32>(0.0, 0.0),
+        vec2<f32>(0.0, 1.0), vec2<f32>(0.0, 2.0), vec2<f32>(0.0, 1.0),
+    );
+    var finales = array<vec2<f32>, 7>(
+        vec2<f32>(1.0, 2.0), vec2<f32>(1.0, 1.0), vec2<f32>(1.0, 0.0), vec2<f32>(1.0, 0.0),
+        vec2<f32>(0.0, 0.0), vec2<f32>(0.0, 1.0), vec2<f32>(1.0, 1.0),
+    );
+    if ((mascara & (1u << indice)) == 0u) {
+        return 0.0;
+    }
+    let rumbo = normalize(finales[indice] - inicios[indice]) * MARGEN_DE_TRAZO;
+    let distancia = distancia_al_trazo(punto, inicios[indice] + rumbo, finales[indice] - rumbo);
+    return 1.0 - step(GROSOR_DE_TRAZO, distancia);
+}
+
+fn cifra_encendida(punto: vec2<f32>, cifra: u32) -> f32 {
+    var mascaras = array<u32, 10>(63u, 6u, 91u, 79u, 102u, 109u, 125u, 7u, 127u, 111u);
+    let mascara = mascaras[cifra % 10u];
+    var encendido = 0.0;
+    for (var indice = 0u; indice < 7u; indice = indice + 1u) {
+        encendido = max(encendido, trazo_encendido(punto, mascara, indice));
+    }
+    return encendido;
+}
+
+fn numero_encendido(punto: vec2<f32>, esquina: vec2<f32>, alto: f32, valor: f32) -> f32 {
+    let ancho = alto * 0.5 / interfaz.marcadores.z;
+    let paso = ancho * SEPARACION_DE_CIFRAS;
+    let desde_la_derecha = esquina.x - punto.x;
+    let posicion = i32(floor(desde_la_derecha / paso));
+    if (desde_la_derecha < 0.0 || posicion >= CIFRAS_DEL_MARCADOR) {
+        return 0.0;
+    }
+    let dentro_de_la_cifra = vec2<f32>(
+        1.0 - (desde_la_derecha - f32(posicion) * paso) / ancho,
+        (punto.y - (esquina.y - alto)) / alto * 2.0,
+    );
+    if (dentro_de_la_cifra.x < -0.2 || dentro_de_la_cifra.y < -0.2 || dentro_de_la_cifra.y > 2.2) {
+        return 0.0;
+    }
+    let cifra = u32(floor(valor / pow(10.0, f32(posicion)))) % 10u;
+    return cifra_encendida(dentro_de_la_cifra, cifra);
+}
+
+fn color_de_marcadores(punto: vec2<f32>) -> vec4<f32> {
+    let principal = numero_encendido(punto, vec2<f32>(0.95, 0.93), 0.11, interfaz.marcadores.x);
+    let secundario = numero_encendido(punto, vec2<f32>(0.95, 0.78), 0.055, interfaz.marcadores.y);
+    let color = mix(COLOR_DE_CALOR, COLOR_DEL_MARCADOR, principal);
+    return vec4<f32>(color, max(principal, secundario * 0.9));
+}
+
 fn color_de_calor(punto: vec2<f32>) -> vec4<f32> {
     let dentro = punto.x >= BARRA_IZQUIERDA && punto.x <= BARRA_DERECHA
         && punto.y >= CALOR_ABAJO && punto.y <= CALOR_ARRIBA;
@@ -86,7 +151,9 @@ fn color_de_calor(punto: vec2<f32>) -> vec4<f32> {
 fn fragmento(entrada: SalidaVertice) -> @location(0) vec4<f32> {
     let casco = color_de_barra(entrada.pantalla);
     let calor = color_de_calor(entrada.pantalla);
-    let barra = mix(casco, calor, step(0.001, calor.a));
+    let marcadores = color_de_marcadores(entrada.pantalla);
+    let barras = mix(casco, calor, step(0.001, calor.a));
+    let barra = mix(barras, marcadores, step(0.001, marcadores.a));
     let peligro = opacidad_de_peligro(entrada.pantalla);
     let color = mix(COLOR_DE_PELIGRO, barra.rgb, step(0.001, barra.a));
     return vec4<f32>(color, max(peligro, barra.a));

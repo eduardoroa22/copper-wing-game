@@ -5,6 +5,7 @@ use winit::event::WindowEvent;
 use winit::event_loop::ActiveEventLoop;
 use winit::window::{Fullscreen, Window};
 
+use super::altavoz::Altavoz;
 use super::lienzo::Lienzo;
 use super::pintor::{Almacen, Pintor};
 use super::reloj::Reloj;
@@ -18,6 +19,7 @@ pub struct Sesion<J: Juego> {
     ventana: Arc<Window>,
     lienzo: Lienzo,
     pintor: Pintor,
+    altavoz: Altavoz,
     juego: J,
     escena: Escena,
     entrada: Entrada,
@@ -32,14 +34,17 @@ impl<J: Juego> Sesion<J> {
         let ventana = Arc::new(bucle.create_window(atributos)?);
         let lienzo = Lienzo::crear(ventana.clone())?;
         let mut pintor = Pintor::crear(&lienzo);
+        let mut altavoz = Altavoz::abrir();
         let juego = J::crear(&mut Almacen {
             lienzo: &lienzo,
             pintor: &mut pintor,
+            altavoz: &mut altavoz,
         })?;
         Ok(Self {
             ventana,
             lienzo,
             pintor,
+            altavoz,
             juego,
             escena: Escena::default(),
             entrada: Entrada::default(),
@@ -72,7 +77,8 @@ impl<J: Juego> Sesion<J> {
             self.alternar_pantalla_completa();
         }
         let delta = self.reloj.marcar_cuadro();
-        self.juego.actualizar(&self.entrada, delta);
+        self.juego
+            .actualizar(&self.entrada, &mut self.altavoz, delta);
         self.entrada.cerrar_cuadro();
         self.escena.vaciar();
         self.juego.componer(&mut self.escena);

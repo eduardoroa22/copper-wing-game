@@ -7,5 +7,8 @@ mod nave;
 mod partida;
 mod persecucion;
 mod proyectiles;
+mod puntaje;
+mod sonidos;
+mod sucesos;
 
 pub use partida::Partida;

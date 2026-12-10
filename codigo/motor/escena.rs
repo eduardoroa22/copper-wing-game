@@ -29,6 +29,8 @@ pub struct Interfaz {
     pub segmentos_de_barra: u32,
     pub barra_secundaria: f32,
     pub alerta_secundaria: bool,
+    pub marcador: u32,
+    pub marcador_secundario: u32,
 }
 
 #[derive(Default)]
