@@ -8,7 +8,8 @@ Godot, solo el lenguaje y librerías gráficas. Pilotas a **Ro**, una mecánica 
 Se construye en público, episodio a episodio, en el canal de YouTube
 [Eduardo Roa | Creo con IA](https://www.youtube.com/@EduaroRoaUpwork): un desarrollador + IA.
 
-> Estado: **en desarrollo inicial**. Todavía no es jugable.
+> Estado: **prototipo 1**. El motor abre la ventana, carga los modelos y deja volar a Cobre entre los
+> silos, con La Cosechadora al fondo. Todavía no hay disparos, enemigos ni colisiones.
 
 ## Plataformas
 
@@ -31,6 +32,27 @@ Se construye en público, episodio a episodio, en el canal de YouTube
 Necesitas [Rust](https://rustup.rs) estable.
 
 ```sh
+cargo run --release
+```
+
+### Controles
+
+| Tecla | Acción |
+|---|---|
+| W A S D o flechas | Mover la nave |
+| F11 | Pantalla completa |
+| Esc | Salir |
+
+### Hitos
+
+Cada hito queda marcado con una etiqueta de git para poder volver a ese punto y ejecutarlo:
+
+| Etiqueta | Qué muestra |
+|---|---|
+| `prototipo-01` | Motor base: ventana, render con wgpu, modelos GLB, cámara, teclado y cielo |
+
+```sh
+git checkout prototipo-01
 cargo run --release
 ```
 
@@ -57,7 +79,11 @@ o nombres con caracteres no ASCII.
 ## Estructura
 
 ```
-codigo/                     código del juego
+codigo/principal.rs         punto de entrada
+codigo/motor/               ventana, render con wgpu, modelos, cámara, entrada y tiempo
+codigo/juego/               la nave, los silos y la partida
+codigo/utilidades/          funciones puras reutilizables
+sombreadores/               sombreadores WGSL
 recursos/modelos/           modelos 3D listos para el juego (GLB)
 herramientas/verificador/   comprobador de convenciones
 herramientas/blender/       optimizador de modelos para Blender

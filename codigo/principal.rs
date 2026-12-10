@@ -1,5 +1,12 @@
-const NOMBRE_DEL_JUEGO: &str = "Ala de Cobre";
+mod juego;
+mod motor;
+mod utilidades;
 
-fn main() {
-    println!("{NOMBRE_DEL_JUEGO}");
+use juego::Partida;
+use utilidades::Resultado;
+
+const TITULO_DE_LA_VENTANA: &str = "Ala de Cobre - Prototipo 1";
+
+fn main() -> Resultado<()> {
+    motor::ejecutar::<Partida>(TITULO_DE_LA_VENTANA)
 }

@@ -1,0 +1,47 @@
+use glam::{Mat4, Vec3};
+
+use super::Camara;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct IdModelo(pub(super) usize);
+
+pub struct Ambiente {
+    pub direccion_de_luz: Vec3,
+    pub color_de_niebla: Vec3,
+    pub distancia_de_niebla: f32,
+}
+
+impl Default for Ambiente {
+    fn default() -> Self {
+        Self {
+            direccion_de_luz: Vec3::Y,
+            color_de_niebla: Vec3::ONE,
+            distancia_de_niebla: 1000.0,
+        }
+    }
+}
+
+#[derive(Default)]
+pub struct Escena {
+    pub camara: Camara,
+    pub ambiente: Ambiente,
+    instancias: Vec<(IdModelo, Mat4)>,
+}
+
+impl Escena {
+    pub fn vaciar(&mut self) {
+        self.instancias.clear();
+    }
+
+    pub fn agregar(&mut self, modelo: IdModelo, transformacion: Mat4) {
+        self.instancias.push((modelo, transformacion));
+    }
+
+    pub fn transformaciones_de(&self, modelo: IdModelo) -> Vec<[[f32; 4]; 4]> {
+        self.instancias
+            .iter()
+            .filter(|(id, _)| *id == modelo)
+            .map(|(_, transformacion)| transformacion.to_cols_array_2d())
+            .collect()
+    }
+}

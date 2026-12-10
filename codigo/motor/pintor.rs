@@ -1,0 +1,161 @@
+use bytemuck::{Pod, Zeroable};
+use wgpu::util::{BufferInitDescriptor, DeviceExt};
+
+use super::escena::{Escena, IdModelo};
+use super::lienzo::{Cuadro, Lienzo};
+use super::modelo::DatosModelo;
+use super::modelo_gpu::{MaterialCompartido, ModeloGpu};
+use super::recursos::ruta_de_modelo;
+use super::textura::crear_muestreador;
+use super::tuberias;
+use crate::utilidades::Resultado;
+
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+struct DatosDeCamara {
+    vista_proyeccion: [[f32; 4]; 4],
+    posicion: [f32; 4],
+    luz: [f32; 4],
+    niebla: [f32; 4],
+    pantalla: [f32; 4],
+}
+
+pub struct Pintor {
+    tuberia_de_cielo: wgpu::RenderPipeline,
+    tuberia_de_modelos: wgpu::RenderPipeline,
+    bufer_de_camara: wgpu::Buffer,
+    grupo_de_camara: wgpu::BindGroup,
+    disposicion_de_textura: wgpu::BindGroupLayout,
+    muestreador: wgpu::Sampler,
+    modelos: Vec<ModeloGpu>,
+}
+
+pub struct Almacen<'a> {
+    pub(super) lienzo: &'a Lienzo,
+    pub(super) pintor: &'a mut Pintor,
+}
+
+impl Almacen<'_> {
+    pub fn cargar_modelo(&mut self, nombre: &str) -> Resultado<IdModelo> {
+        let datos = DatosModelo::desde_archivo(&ruta_de_modelo(nombre))?;
+        let material = MaterialCompartido {
+            disposicion: &self.pintor.disposicion_de_textura,
+            muestreador: &self.pintor.muestreador,
+        };
+        let modelo = ModeloGpu::crear(self.lienzo, &material, &datos);
+        self.pintor.modelos.push(modelo);
+        Ok(IdModelo(self.pintor.modelos.len() - 1))
+    }
+}
+
+impl Pintor {
+    pub fn crear(lienzo: &Lienzo) -> Self {
+        let dispositivo = &lienzo.dispositivo;
+        let disposicion_de_camara = tuberias::crear_disposicion_de_camara(dispositivo);
+        let disposicion_de_textura = tuberias::crear_disposicion_de_textura(dispositivo);
+        let bufer_de_camara = dispositivo.create_buffer_init(&BufferInitDescriptor {
+            label: None,
+            contents: bytemuck::bytes_of(&DatosDeCamara::zeroed()),
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+        });
+        let grupo_de_camara = dispositivo.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: None,
+            layout: &disposicion_de_camara,
+            entries: &[wgpu::BindGroupEntry {
+                binding: 0,
+                resource: bufer_de_camara.as_entire_binding(),
+            }],
+        });
+        Self {
+            tuberia_de_cielo: tuberias::crear_tuberia_de_cielo(
+                dispositivo,
+                lienzo.formato(),
+                &[Some(&disposicion_de_camara)],
+            ),
+            tuberia_de_modelos: tuberias::crear_tuberia_de_modelos(
+                dispositivo,
+                lienzo.formato(),
+                &[Some(&disposicion_de_camara), Some(&disposicion_de_textura)],
+            ),
+            bufer_de_camara,
+            grupo_de_camara,
+            disposicion_de_textura,
+            muestreador: crear_muestreador(dispositivo),
+            modelos: Vec::new(),
+        }
+    }
+
+    pub fn dibujar(&self, lienzo: &mut Lienzo, escena: &Escena) {
+        let Some(cuadro) = lienzo.siguiente_cuadro() else {
+            return;
+        };
+        self.enviar_camara(lienzo, escena);
+        let mut codificador = lienzo
+            .dispositivo
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+        self.pintar_pase(&mut codificador, lienzo, &cuadro, escena);
+        lienzo.cola.submit([codificador.finish()]);
+        lienzo.cola.present(cuadro.textura);
+    }
+
+    fn enviar_camara(&self, lienzo: &Lienzo, escena: &Escena) {
+        let (ancho, alto) = lienzo.tamanio();
+        let ambiente = &escena.ambiente;
+        let datos = DatosDeCamara {
+            vista_proyeccion: escena
+                .camara
+                .vista_proyeccion(ancho / alto)
+                .to_cols_array_2d(),
+            posicion: escena.camara.posicion.extend(1.0).to_array(),
+            luz: ambiente.direccion_de_luz.extend(0.0).to_array(),
+            niebla: ambiente
+                .color_de_niebla
+                .extend(ambiente.distancia_de_niebla)
+                .to_array(),
+            pantalla: [ancho, alto, 0.0, 0.0],
+        };
+        lienzo
+            .cola
+            .write_buffer(&self.bufer_de_camara, 0, bytemuck::bytes_of(&datos));
+    }
+
+    fn pintar_pase(
+        &self,
+        codificador: &mut wgpu::CommandEncoder,
+        lienzo: &Lienzo,
+        cuadro: &Cuadro,
+        escena: &Escena,
+    ) {
+        let mut pase = codificador.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: None,
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view: &cuadro.color,
+                depth_slice: None,
+                resolve_target: None,
+                ops: wgpu::Operations {
+                    load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                    store: wgpu::StoreOp::Store,
+                },
+            })],
+            depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                view: lienzo.profundidad(),
+                depth_ops: Some(wgpu::Operations {
+                    load: wgpu::LoadOp::Clear(1.0),
+                    store: wgpu::StoreOp::Store,
+                }),
+                stencil_ops: None,
+            }),
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+        pase.set_bind_group(0, &self.grupo_de_camara, &[]);
+        pase.set_pipeline(&self.tuberia_de_cielo);
+        pase.draw(0..3, 0..1);
+        pase.set_pipeline(&self.tuberia_de_modelos);
+        for (indice, modelo) in self.modelos.iter().enumerate() {
+            let transformaciones = escena.transformaciones_de(IdModelo(indice));
+            modelo.dibujar(&lienzo.cola, &mut pase, &transformaciones);
+        }
+    }
+}

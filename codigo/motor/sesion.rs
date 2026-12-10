@@ -1,0 +1,89 @@
+use std::sync::Arc;
+
+use winit::dpi::LogicalSize;
+use winit::event::WindowEvent;
+use winit::event_loop::ActiveEventLoop;
+use winit::window::{Fullscreen, Window};
+
+use super::lienzo::Lienzo;
+use super::pintor::{Almacen, Pintor};
+use super::reloj::Reloj;
+use super::{Entrada, Escena, Juego, Tecla};
+use crate::utilidades::Resultado;
+
+const ANCHO_INICIAL: u32 = 1280;
+const ALTO_INICIAL: u32 = 720;
+
+pub struct Sesion<J: Juego> {
+    ventana: Arc<Window>,
+    lienzo: Lienzo,
+    pintor: Pintor,
+    juego: J,
+    escena: Escena,
+    entrada: Entrada,
+    reloj: Reloj,
+}
+
+impl<J: Juego> Sesion<J> {
+    pub fn crear(bucle: &ActiveEventLoop, titulo: &str) -> Resultado<Self> {
+        let atributos = Window::default_attributes()
+            .with_title(titulo)
+            .with_inner_size(LogicalSize::new(ANCHO_INICIAL, ALTO_INICIAL));
+        let ventana = Arc::new(bucle.create_window(atributos)?);
+        let lienzo = Lienzo::crear(ventana.clone())?;
+        let mut pintor = Pintor::crear(&lienzo);
+        let juego = J::crear(&mut Almacen {
+            lienzo: &lienzo,
+            pintor: &mut pintor,
+        })?;
+        Ok(Self {
+            ventana,
+            lienzo,
+            pintor,
+            juego,
+            escena: Escena::default(),
+            entrada: Entrada::default(),
+            reloj: Reloj::nuevo(),
+        })
+    }
+
+    pub fn atender(&mut self, bucle: &ActiveEventLoop, evento: WindowEvent) {
+        match evento {
+            WindowEvent::CloseRequested => bucle.exit(),
+            WindowEvent::Resized(tamanio) => {
+                self.lienzo.redimensionar(tamanio.width, tamanio.height);
+            }
+            WindowEvent::Focused(false) => self.entrada.soltar_todo(),
+            WindowEvent::KeyboardInput { event, .. } => self.entrada.registrar(&event),
+            WindowEvent::RedrawRequested => self.avanzar_cuadro(bucle),
+            _ => {}
+        }
+    }
+
+    pub fn pedir_cuadro(&self) {
+        self.ventana.request_redraw();
+    }
+
+    fn avanzar_cuadro(&mut self, bucle: &ActiveEventLoop) {
+        if self.entrada.fue_pulsada(Tecla::Escape) {
+            bucle.exit();
+        }
+        if self.entrada.fue_pulsada(Tecla::F11) {
+            self.alternar_pantalla_completa();
+        }
+        let delta = self.reloj.marcar_cuadro();
+        self.juego.actualizar(&self.entrada, delta);
+        self.entrada.cerrar_cuadro();
+        self.escena.vaciar();
+        self.juego.componer(&mut self.escena);
+        self.pintor.dibujar(&mut self.lienzo, &self.escena);
+    }
+
+    fn alternar_pantalla_completa(&self) {
+        let destino = match self.ventana.fullscreen() {
+            Some(_) => None,
+            None => Some(Fullscreen::Borderless(None)),
+        };
+        self.ventana.set_fullscreen(destino);
+    }
+}
