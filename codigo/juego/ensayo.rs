@@ -20,6 +20,8 @@ struct Resumen {
     silos_rotos: f32,
     semillas: f32,
     bidones: f32,
+    espantapajaros: f32,
+    fumigadores: f32,
     vieron_al_trillador: f32,
     derribaron_al_trillador: f32,
     segundos_contra_el_trillador: f32,
@@ -60,6 +62,8 @@ fn jugar_una_partida(destreza: Destreza, semilla: u32, resumen: &mut Resumen) {
         resumen.silos_rotos += contar(&sucesos, Suceso::SiloRoto);
         resumen.semillas += contar(&sucesos, Suceso::SemillaRecogida);
         resumen.bidones += contar(&sucesos, Suceso::BidonRecogido);
+        resumen.espantapajaros += contar(&sucesos, Suceso::EspantapajarosDerribado);
+        resumen.fumigadores += contar(&sucesos, Suceso::FumigadorDerribado);
         if sucesos.contains(&Suceso::JefeAparece) && llegada_del_trillador.is_none() {
             llegada_del_trillador = Some(tiempo);
             resumen.vieron_al_trillador += 1.0;
@@ -122,6 +126,11 @@ fn informar(destreza: Destreza, resumen: &Resumen) {
         promedio(resumen.silos_rotos, partidas),
         promedio(resumen.semillas, partidas),
         promedio(resumen.bidones, partidas),
+    );
+    println!(
+        "  derribados por partida: espantapajaros {:.1} | fumigadores {:.1}",
+        promedio(resumen.espantapajaros, partidas),
+        promedio(resumen.fumigadores, partidas),
     );
     println!(
         "  trillador: lo ven {:.0} % | lo derriban {:.0} % | tardan {:.0} s",

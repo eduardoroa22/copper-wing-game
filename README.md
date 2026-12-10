@@ -8,8 +8,8 @@ Godot, solo el lenguaje y librerías gráficas. Pilotas a **Ro**, una mecánica 
 Se construye en público, episodio a episodio, en el canal de YouTube
 [Eduardo Roa | Creo con IA](https://www.youtube.com/@EduaroRoaUpwork): un desarrollador + IA.
 
-> Estado: **prototipo 12**. El nivel 1 se juega de principio a fin, con pantalla de título, pausa,
-> reaparición al empezar el sector y el mejor puntaje guardado entre partidas.
+> Estado: **prototipo 13**. El nivel 1 se juega de principio a fin, con título, pausa y récord. Campos
+> en órbita tiene terrazas de cultivo con Espantapájaros que disparan y Fumigadores que tapan la vista.
 
 ## Plataformas
 
@@ -80,6 +80,7 @@ Cada hito queda marcado con una etiqueta de git para poder volver a ese punto y 
 | `prototipo-10` | Dificultad ajustada con un ensayo de pilotos automáticos sobre la simulación |
 | `prototipo-11` | Nivel 1 completo: tres sectores, tutorial de Brújula, túnel de Los Silos y final |
 | `prototipo-12` | Pantalla de título, pausa, reaparición por sector y mejor puntaje guardado |
+| `prototipo-13` | Terrazas de cultivo, Espantapájaros y Fumigadores; nivel más largo |
 
 ```sh
 git checkout prototipo-01

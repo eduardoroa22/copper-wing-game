@@ -4,6 +4,8 @@ const PUNTOS_POR_SEGADOR: u32 = 100;
 const PUNTOS_POR_SILO: u32 = 25;
 const PUNTOS_POR_JEFE: u32 = 1500;
 const PUNTOS_POR_SEMILLA: u32 = 50;
+const PUNTOS_POR_ESPANTAPAJAROS: u32 = 150;
+const PUNTOS_POR_FUMIGADOR: u32 = 250;
 const PUNTOS_POR_PUNTO_DEBIL: u32 = 500;
 const PUNTOS_POR_LA_COSECHADORA: u32 = 5000;
 
@@ -42,6 +44,8 @@ fn puntos_de(suceso: &Suceso) -> u32 {
         Suceso::SiloRoto => PUNTOS_POR_SILO,
         Suceso::JefeDerribado => PUNTOS_POR_JEFE,
         Suceso::SemillaRecogida => PUNTOS_POR_SEMILLA,
+        Suceso::EspantapajarosDerribado => PUNTOS_POR_ESPANTAPAJAROS,
+        Suceso::FumigadorDerribado => PUNTOS_POR_FUMIGADOR,
         Suceso::PuntoDebilRoto => PUNTOS_POR_PUNTO_DEBIL,
         Suceso::CosechadoraVencida => PUNTOS_POR_LA_COSECHADORA,
         _ => 0,

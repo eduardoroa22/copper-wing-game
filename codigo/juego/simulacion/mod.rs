@@ -140,6 +140,8 @@ impl Simulacion {
             sucesos: &mut self.sucesos,
         };
         self.nivel.actualizar(delta, mando);
+        self.amenazas
+            .disponer(self.nivel.hay_siembra(), self.nivel.hay_fumigadores());
         let acoso = Acoso {
             objetivo: self.nave.posicion(),
             velocidad_de_avance,

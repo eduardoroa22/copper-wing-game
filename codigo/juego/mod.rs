@@ -9,16 +9,19 @@ mod canion;
 mod chispas;
 mod cinematica;
 mod cosechadora;
+mod cultivos;
 mod derrape;
 mod efectos;
 mod enjambre;
 #[cfg(test)]
 mod ensayo;
+mod fumigadores;
 mod modelos;
 mod nave;
 mod nivel;
 mod partida;
 mod persecucion;
+mod piezas;
 #[cfg(test)]
 mod piloto_de_ensayo;
 mod portada;

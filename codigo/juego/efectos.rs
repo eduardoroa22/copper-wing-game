@@ -43,7 +43,7 @@ impl Efectos {
             Suceso::CascoBlindado => (2, 6.0),
             Suceso::ImpactoEnSilo => (5, 9.0),
             Suceso::ImpactoEnJefe => (5, 12.0),
-            Suceso::SiloRoto => (40, 28.0),
+            Suceso::SiloRoto | Suceso::FumigadorDerribado => (40, 28.0),
             Suceso::PuntoDebilRoto => (140, 45.0),
             Suceso::JefeDerribado => (220, 45.0),
             Suceso::CosechadoraVencida => (300, 65.0),

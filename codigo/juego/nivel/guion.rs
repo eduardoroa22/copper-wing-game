@@ -49,6 +49,19 @@ pub const TUTORIAL: [Frase; 7] = [
 
 pub const ENJAMBRE: [Frase; 1] = [ro(0.0, "Muchos. Bien.")];
 
+pub const CULTIVOS: [Frase; 1] = [brujula(
+    0.0,
+    "Esos espantapájaros eran de la cooperativa. Ahora disparan. Vuela bajo y apágalos.",
+)];
+
+pub const FUMIGADORES: [Frase; 2] = [
+    brujula(
+        0.0,
+        "Fumigador a la vista. Su nube no hace daño, pero no deja ver nada. Humedad: 100 %.",
+    ),
+    ro(6.0, "Por encima, entonces."),
+];
+
 pub const TRILLADOR: [Frase; 3] = [
     brujula(
         0.0,
@@ -64,7 +77,7 @@ pub const SILOS: [Frase; 2] = [
         "Entrando en Los Silos. Humedad interior: 11 %. Ideal para el grano, pésimo para chocar.",
     ),
     brujula(
-        31.0,
+        37.0,
         "Mitad del túnel. Velocidad: 1,2 veces la recomendada por el fabricante.",
     ),
 ];
@@ -99,11 +112,19 @@ pub const COBRE_DERRIBADA: &str = "COBRE DERRIBADA";
 
 #[cfg(test)]
 mod pruebas {
-    use super::{COSECHADORA, FINAL, Frase, SILOS, TRILLADOR, TUTORIAL};
+    use super::{COSECHADORA, CULTIVOS, FINAL, FUMIGADORES, Frase, SILOS, TRILLADOR, TUTORIAL};
     use crate::juego::transmisiones::Hablante;
 
-    fn bloques() -> [&'static [Frase]; 5] {
-        [&TUTORIAL, &TRILLADOR, &SILOS, &COSECHADORA, &FINAL]
+    fn bloques() -> [&'static [Frase]; 7] {
+        [
+            &TUTORIAL,
+            &CULTIVOS,
+            &FUMIGADORES,
+            &TRILLADOR,
+            &SILOS,
+            &COSECHADORA,
+            &FINAL,
+        ]
     }
 
     #[test]

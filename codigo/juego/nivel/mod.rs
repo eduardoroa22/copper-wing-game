@@ -1,40 +1,38 @@
 mod guion;
 #[cfg(test)]
 mod pruebas;
+mod rotulos;
 
 use glam::Vec2;
 
 use self::guion::{
-    AVISO_FINAL, AYUDA_PARA_REPETIR, COBRE_DERRIBADA, COSECHADORA, ENJAMBRE, FINAL, Frase,
-    NIVEL_COMPLETADO, SILOS, TITULO_DE_CAMPOS, TITULO_DE_COSECHADORA, TITULO_DE_SILOS, TRILLADOR,
-    TUTORIAL,
+    COSECHADORA, CULTIVOS, ENJAMBRE, FINAL, FUMIGADORES, Frase, SILOS, TRILLADOR, TUTORIAL,
 };
 use super::amenazas::Amenazas;
 use super::sucesos::Suceso;
 use super::transmisiones::Transmisiones;
 use super::tunel::Tunel;
-use crate::motor::{Entrada, Escena, Tecla, Texto};
+use crate::motor::{Entrada, Tecla};
 use crate::utilidades::avance_entre;
 
 const OLEADAS_CON_TUTORIAL: f32 = 10.0;
 const OLEADAS_SIN_TUTORIAL: f32 = 2.5;
 const ENJAMBRE_CON_TUTORIAL: f32 = 42.0;
 const ENJAMBRE_SIN_TUTORIAL: f32 = 5.0;
-const TRILLADOR_CON_TUTORIAL: f32 = 70.0;
-const TRILLADOR_SIN_TUTORIAL: f32 = 40.0;
+const CULTIVOS_CON_TUTORIAL: f32 = 48.0;
+const CULTIVOS_SIN_TUTORIAL: f32 = 12.0;
+const FUMIGADORES_CON_TUTORIAL: f32 = 60.0;
+const FUMIGADORES_SIN_TUTORIAL: f32 = 25.0;
+const FUMIGADORES_EN_LOS_SILOS: f32 = 10.0;
+const TRILLADOR_CON_TUTORIAL: f32 = 95.0;
+const TRILLADOR_SIN_TUTORIAL: f32 = 60.0;
 const ESPERA_TRAS_EL_TRILLADOR: f32 = 5.0;
-const DURACION_DE_LOS_SILOS: f32 = 60.0;
+const DURACION_DE_LOS_SILOS: f32 = 75.0;
 const LLEGADA_DE_LA_COSECHADORA: f32 = 6.0;
 const VELOCIDAD_EN_LOS_SILOS: f32 = 1.2;
 const CAMBIO_DE_VELOCIDAD: f32 = 3.0;
-const DURACION_DEL_TITULO: f32 = 4.0;
-const MOMENTO_DEL_AVISO: f32 = 10.0;
-const MOMENTO_DE_LOS_ROTULOS: f32 = 13.0;
+pub const MOMENTO_DE_LOS_ROTULOS: f32 = 13.0;
 const TECLA_PARA_REPETIR: Tecla = Tecla::Enter;
-const COLOR_DEL_TITULO: [f32; 3] = [0.95, 0.6, 0.3];
-const COLOR_DE_ALARMA: [f32; 4] = [1.0, 0.16, 0.1, 1.0];
-const COLOR_DE_VICTORIA: [f32; 4] = [1.0, 0.82, 0.3, 1.0];
-const COLOR_DE_AYUDA: [f32; 4] = [0.85, 0.85, 0.85, 1.0];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Sector {
@@ -132,6 +130,21 @@ impl Nivel {
         }
     }
 
+    pub fn hay_siembra(&self) -> bool {
+        self.sector == Sector::Campos
+    }
+
+    pub fn hay_fumigadores(&self) -> bool {
+        match self.sector {
+            Sector::Campos => {
+                self.tiempo
+                    >= self.segun_tutorial(FUMIGADORES_CON_TUTORIAL, FUMIGADORES_SIN_TUTORIAL)
+            }
+            Sector::Silos => self.tiempo >= FUMIGADORES_EN_LOS_SILOS,
+            _ => false,
+        }
+    }
+
     pub fn factor_de_velocidad(&self) -> f32 {
         let cambio = avance_entre(self.tiempo, 0.0, CAMBIO_DE_VELOCIDAD);
         let extra = VELOCIDAD_EN_LOS_SILOS - 1.0;
@@ -154,58 +167,6 @@ impl Nivel {
 
     pub fn sector(&self) -> Sector {
         self.sector
-    }
-
-    pub fn escribir(&self, escena: &mut Escena, puntos: u32, esta_derribada: bool) {
-        if let Some(titulo) = self.titulo()
-            && self.tiempo < DURACION_DEL_TITULO
-        {
-            let opacidad =
-                1.0 - avance_entre(self.tiempo, DURACION_DEL_TITULO - 1.0, DURACION_DEL_TITULO);
-            let [rojo, verde, azul] = COLOR_DEL_TITULO;
-            let color = [rojo, verde, azul, opacidad];
-            escena.escribir(Texto::centrado(titulo, Vec2::new(0.0, 0.55), 0.07, color));
-        }
-        if esta_derribada {
-            escena.escribir(Texto::centrado(
-                COBRE_DERRIBADA,
-                Vec2::new(0.0, 0.2),
-                0.11,
-                COLOR_DE_ALARMA,
-            ));
-        }
-        if !self.esta_terminado() {
-            return;
-        }
-        if self.tiempo >= MOMENTO_DEL_AVISO {
-            escena.escribir(Texto::centrado(
-                AVISO_FINAL,
-                Vec2::new(0.0, 0.62),
-                0.05,
-                COLOR_DE_ALARMA,
-            ));
-        }
-        if self.tiempo >= MOMENTO_DE_LOS_ROTULOS {
-            let marcador = format!("PUNTOS: {puntos}");
-            escena.escribir(Texto::centrado(
-                NIVEL_COMPLETADO,
-                Vec2::new(0.0, 0.2),
-                0.13,
-                COLOR_DE_VICTORIA,
-            ));
-            escena.escribir(Texto::centrado(
-                &marcador,
-                Vec2::new(0.0, 0.02),
-                0.06,
-                COLOR_DE_VICTORIA,
-            ));
-            escena.escribir(Texto::centrado(
-                AYUDA_PARA_REPETIR,
-                Vec2::new(0.0, -0.12),
-                0.04,
-                COLOR_DE_AYUDA,
-            ));
-        }
     }
 
     fn dirigir_los_campos(&mut self, delta: f32, mando: Mando) {
@@ -236,7 +197,12 @@ impl Nivel {
                 }
                 let enjambre = self.segun_tutorial(ENJAMBRE_CON_TUTORIAL, ENJAMBRE_SIN_TUTORIAL);
                 let trillador = self.segun_tutorial(TRILLADOR_CON_TUTORIAL, TRILLADOR_SIN_TUTORIAL);
+                let cultivos = self.segun_tutorial(CULTIVOS_CON_TUTORIAL, CULTIVOS_SIN_TUTORIAL);
+                let fumigadores =
+                    self.segun_tutorial(FUMIGADORES_CON_TUTORIAL, FUMIGADORES_SIN_TUTORIAL);
                 self.programar(enjambre, &ENJAMBRE);
+                self.programar(cultivos, &CULTIVOS);
+                self.programar(fumigadores, &FUMIGADORES);
                 self.programar(trillador, &TRILLADOR);
             }
             Sector::Silos => self.programar(0.0, &SILOS),
@@ -266,15 +232,6 @@ impl Nivel {
             con_tutorial
         } else {
             sin_tutorial
-        }
-    }
-
-    fn titulo(&self) -> Option<&'static str> {
-        match self.sector {
-            Sector::Campos => Some(TITULO_DE_CAMPOS),
-            Sector::Silos => Some(TITULO_DE_SILOS),
-            Sector::Cosechadora => Some(TITULO_DE_COSECHADORA),
-            Sector::Final => None,
         }
     }
 }
