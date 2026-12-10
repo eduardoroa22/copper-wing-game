@@ -5,6 +5,7 @@ use crate::utilidades::Resultado;
 pub enum Estado {
     Sigue,
     Termina,
+    PantallaCompleta(bool),
 }
 
 pub trait Juego: Sized {

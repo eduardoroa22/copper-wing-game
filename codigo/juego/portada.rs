@@ -6,7 +6,7 @@ use super::ambiente::ambiente_de_verdeluz;
 use super::campo_de_silos::CampoDeSilos;
 use super::cosechadora::Cosechadora;
 use super::modelos::Modelos;
-use crate::motor::{Camara, Escena, Interfaz, Texto};
+use crate::motor::{Camara, Entrada, Escena, Interfaz, Tecla, Texto};
 
 const VELOCIDAD_DEL_FONDO: f32 = 22.0;
 const TAMANIO_DE_COBRE: f32 = 2.8;
@@ -16,13 +16,24 @@ const COLOR_DE_LAS_OPCIONES: [f32; 3] = [0.95, 0.92, 0.82];
 const COLOR_DEL_RECORD: [f32; 4] = [1.0, 0.82, 0.3, 1.0];
 const TITULO: &str = "ALA DE COBRE";
 const SUBTITULO: &str = "COPPER WING";
-const JUGAR: &str = "ENTER: JUGAR";
-const SALIR: &str = "ESC: SALIR";
+const RENGLONES: [&str; 3] = ["JUGAR", "OPCIONES", "SALIR"];
+const TECLAS_ARRIBA: [Tecla; 2] = [Tecla::KeyW, Tecla::ArrowUp];
+const TECLAS_ABAJO: [Tecla; 2] = [Tecla::KeyS, Tecla::ArrowDown];
+const TECLAS_PARA_ACEPTAR: [Tecla; 2] = [Tecla::Enter, Tecla::Space];
+const COLOR_ELEGIDO: [f32; 3] = [1.0, 0.82, 0.3];
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Eleccion {
+    Jugar,
+    Opciones,
+    Salir,
+}
 
 pub struct Portada {
     tiempo: f32,
     silos: CampoDeSilos,
     cosechadora: Cosechadora,
+    seleccion: usize,
 }
 
 impl Portada {
@@ -31,6 +42,7 @@ impl Portada {
             tiempo: 0.0,
             silos: CampoDeSilos::nuevo(),
             cosechadora: Cosechadora::nueva(),
+            seleccion: 0,
         }
     }
 
@@ -39,7 +51,34 @@ impl Portada {
         self.silos.actualizar(VELOCIDAD_DEL_FONDO, delta);
     }
 
-    pub fn componer(&self, escena: &mut Escena, modelos: &Modelos, mejor_puntaje: u32) {
+    pub fn elegir(&mut self, entrada: &Entrada) -> Option<Eleccion> {
+        let pulsada = |teclas: &[Tecla]| teclas.iter().any(|tecla| entrada.fue_pulsada(*tecla));
+        if entrada.fue_pulsada(Tecla::Escape) {
+            return Some(Eleccion::Salir);
+        }
+        if pulsada(&TECLAS_ARRIBA) {
+            self.seleccion = (self.seleccion + RENGLONES.len() - 1) % RENGLONES.len();
+        }
+        if pulsada(&TECLAS_ABAJO) {
+            self.seleccion = (self.seleccion + 1) % RENGLONES.len();
+        }
+        if !pulsada(&TECLAS_PARA_ACEPTAR) {
+            return None;
+        }
+        Some(match self.seleccion {
+            0 => Eleccion::Jugar,
+            1 => Eleccion::Opciones,
+            _ => Eleccion::Salir,
+        })
+    }
+
+    pub fn componer(
+        &self,
+        escena: &mut Escena,
+        modelos: &Modelos,
+        mejor_puntaje: u32,
+        con_menu: bool,
+    ) {
         let tiempo = self.tiempo;
         let balanceo = (tiempo * 0.3).sin();
         escena.ambiente = ambiente_de_verdeluz();
@@ -64,11 +103,13 @@ impl Portada {
             self.cosechadora.transformacion(Vec2::ZERO),
         );
         escena.agregar_varios(modelos.silo, self.silos.transformaciones());
-        self.escribir(escena, mejor_puntaje);
+        if con_menu {
+            self.escribir(escena, mejor_puntaje);
+        }
     }
 
     fn escribir(&self, escena: &mut Escena, mejor_puntaje: u32) {
-        let pulso = 0.6 + 0.4 * (self.tiempo * 3.0).sin();
+        let pulso = 0.8 + 0.2 * (self.tiempo * 3.0).sin();
         let [rojo, verde, azul] = COLOR_DE_LAS_OPCIONES;
         escena.escribir(Texto::centrado(
             TITULO,
@@ -82,18 +123,21 @@ impl Portada {
             0.06,
             COLOR_DEL_SUBTITULO,
         ));
-        escena.escribir(Texto::centrado(
-            JUGAR,
-            Vec2::new(0.0, -0.55),
-            0.06,
-            [rojo, verde, azul, pulso],
-        ));
-        escena.escribir(Texto::centrado(
-            SALIR,
-            Vec2::new(0.0, -0.67),
-            0.04,
-            [rojo, verde, azul, 0.8],
-        ));
+        for (numero, renglon) in RENGLONES.iter().enumerate() {
+            let altura = -0.42 - numero as f32 * 0.11;
+            let color = if numero == self.seleccion {
+                let [rojo, verde, azul] = COLOR_ELEGIDO;
+                [rojo, verde, azul, pulso]
+            } else {
+                [rojo, verde, azul, 0.75]
+            };
+            escena.escribir(Texto::centrado(
+                renglon,
+                Vec2::new(0.0, altura),
+                0.055,
+                color,
+            ));
+        }
         if mejor_puntaje > 0 {
             let record = format!("MEJOR PUNTAJE: {mejor_puntaje}");
             escena.escribir(Texto::centrado(
