@@ -2,6 +2,7 @@ mod ala_de_cobre;
 mod ambiente;
 mod amenazas;
 mod arsenal;
+mod bitacora;
 mod bomba_semilla;
 mod campo_de_silos;
 mod canion;
@@ -20,6 +21,7 @@ mod partida;
 mod persecucion;
 #[cfg(test)]
 mod piloto_de_ensayo;
+mod portada;
 mod proyectiles;
 #[cfg(test)]
 mod pruebas_de_cosechadora;

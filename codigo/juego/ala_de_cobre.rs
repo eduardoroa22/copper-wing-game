@@ -1,11 +1,93 @@
+use glam::Vec2;
+
 use super::cinematica::Cinematica;
 use super::partida::Partida;
-use crate::motor::{Almacen, Altavoz, Entrada, Escena, Juego};
+use super::portada::Portada;
+use crate::motor::{Almacen, Altavoz, Entrada, Escena, Estado, Juego, Tecla, Texto};
 use crate::utilidades::Resultado;
 
+const TECLAS_PARA_EMPEZAR: [Tecla; 2] = [Tecla::Enter, Tecla::Space];
+const TECLA_PARA_SEGUIR: Tecla = Tecla::Enter;
+const TECLA_PARA_SALIR: Tecla = Tecla::Escape;
+const VELO_DE_PAUSA: [f32; 4] = [0.02, 0.02, 0.07, 0.62];
+const COLOR_DE_PAUSA: [f32; 4] = [0.95, 0.6, 0.3, 1.0];
+const COLOR_DE_LAS_OPCIONES: [f32; 4] = [0.95, 0.92, 0.82, 1.0];
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Momento {
+    Portada,
+    Cinematica,
+    Partida,
+    Pausa,
+}
+
 pub struct AlaDeCobre {
-    cinematica: Option<Cinematica>,
+    momento: Momento,
+    portada: Portada,
+    cinematica: Cinematica,
     partida: Partida,
+    suena_la_musica: bool,
+}
+
+impl AlaDeCobre {
+    fn actualizar_portada(&mut self, entrada: &Entrada, delta: f32) -> Estado {
+        self.portada.actualizar(delta);
+        if entrada.fue_pulsada(TECLA_PARA_SALIR) {
+            return Estado::Termina;
+        }
+        if TECLAS_PARA_EMPEZAR
+            .iter()
+            .any(|tecla| entrada.fue_pulsada(*tecla))
+        {
+            self.cinematica.reiniciar();
+            self.momento = Momento::Cinematica;
+        }
+        Estado::Sigue
+    }
+
+    fn actualizar_cinematica(&mut self, entrada: &Entrada, altavoz: &mut Altavoz, delta: f32) {
+        if entrada.fue_pulsada(TECLA_PARA_SALIR) {
+            self.momento = Momento::Portada;
+            return;
+        }
+        let pistas = self.cinematica.actualizar(entrada, delta);
+        self.partida.sonidos().anunciar(&pistas, altavoz);
+        if self.cinematica.termino() {
+            self.momento = Momento::Partida;
+            if !self.suena_la_musica {
+                self.suena_la_musica = true;
+                self.partida.sonidos().empezar_musica(altavoz);
+            }
+        }
+    }
+
+    fn actualizar_pausa(&mut self, entrada: &Entrada) {
+        if entrada.fue_pulsada(TECLA_PARA_SEGUIR) {
+            self.momento = Momento::Partida;
+        } else if entrada.fue_pulsada(TECLA_PARA_SALIR) {
+            self.partida.volver_a_empezar();
+            self.momento = Momento::Portada;
+        }
+    }
+
+    fn componer_pausa(&self, escena: &mut Escena) {
+        self.partida.componer(escena);
+        escena.interfaz.velo = VELO_DE_PAUSA;
+        escena.interfaz.oculta_indicadores = true;
+        let opciones = [
+            ("PAUSA", 0.25, 0.14, COLOR_DE_PAUSA),
+            ("ENTER: SEGUIR", 0.0, 0.05, COLOR_DE_LAS_OPCIONES),
+            ("ESC: VOLVER AL TÍTULO", -0.12, 0.04, COLOR_DE_LAS_OPCIONES),
+        ];
+        for (contenido, altura, alto, color) in opciones {
+            escena.escribir(Texto::centrado(
+                contenido,
+                Vec2::new(0.0, altura),
+                alto,
+                color,
+            ));
+        }
+    }
 }
 
 impl Juego for AlaDeCobre {
@@ -13,28 +95,37 @@ impl Juego for AlaDeCobre {
         let partida = Partida::crear(almacen)?;
         let cinematica = Cinematica::crear(almacen, partida.modelos())?;
         Ok(Self {
-            cinematica: Some(cinematica),
+            momento: Momento::Portada,
+            portada: Portada::nueva(),
+            cinematica,
             partida,
+            suena_la_musica: false,
         })
     }
 
-    fn actualizar(&mut self, entrada: &Entrada, altavoz: &mut Altavoz, delta: f32) {
-        let Some(cinematica) = &mut self.cinematica else {
-            self.partida.actualizar(entrada, altavoz, delta);
-            return;
-        };
-        let pistas = cinematica.actualizar(entrada, delta);
-        self.partida.sonidos().anunciar(&pistas, altavoz);
-        if cinematica.termino() {
-            self.cinematica = None;
-            self.partida.sonidos().empezar_musica(altavoz);
+    fn actualizar(&mut self, entrada: &Entrada, altavoz: &mut Altavoz, delta: f32) -> Estado {
+        match self.momento {
+            Momento::Portada => return self.actualizar_portada(entrada, delta),
+            Momento::Cinematica => self.actualizar_cinematica(entrada, altavoz, delta),
+            Momento::Pausa => self.actualizar_pausa(entrada),
+            Momento::Partida if entrada.fue_pulsada(TECLA_PARA_SALIR) => {
+                self.momento = Momento::Pausa;
+            }
+            Momento::Partida => self.partida.actualizar(entrada, altavoz, delta),
         }
+        Estado::Sigue
     }
 
     fn componer(&self, escena: &mut Escena) {
-        match &self.cinematica {
-            Some(cinematica) => cinematica.componer(escena),
-            None => self.partida.componer(escena),
+        match self.momento {
+            Momento::Portada => {
+                let modelos = self.partida.modelos();
+                self.portada
+                    .componer(escena, &modelos, self.partida.mejor_puntaje());
+            }
+            Momento::Cinematica => self.cinematica.componer(escena),
+            Momento::Partida => self.partida.componer(escena),
+            Momento::Pausa => self.componer_pausa(escena),
         }
     }
 }

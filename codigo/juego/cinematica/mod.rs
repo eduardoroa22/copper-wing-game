@@ -68,6 +68,10 @@ impl Cinematica {
         pistas_entre(antes, self.tiempo)
     }
 
+    pub fn reiniciar(&mut self) {
+        self.tiempo = TIEMPO_INICIAL;
+    }
+
     pub fn termino(&self) -> bool {
         self.tiempo >= DURACION_TOTAL
     }

@@ -3,19 +3,23 @@ use glam::{Mat4, Vec3};
 use super::ambiente::ambiente_de_verdeluz;
 use super::modelos::Modelos;
 use super::nave::CASCO_COMPLETO;
+use super::puntaje::Puntaje;
 use super::simulacion::Simulacion;
 use super::sonidos::Sonidos;
-use crate::motor::{Almacen, Altavoz, Entrada, Escena, Interfaz, Juego};
+use super::sucesos::Suceso;
+use crate::motor::{Almacen, Altavoz, Entrada, Escena, Interfaz, guardar_numero, leer_numero};
 use crate::utilidades::Resultado;
 
 const DISTANCIA_DE_LA_MIRA: f32 = 75.0;
 const FORMA_DE_LA_MIRA: Vec3 = Vec3::new(1.6, 1.6, 0.15);
 const GIRO_DE_LA_MIRA: f32 = std::f32::consts::FRAC_PI_4;
+const ARCHIVO_DEL_RECORD: &str = "mejor_puntaje.txt";
 
 pub struct Partida {
     simulacion: Simulacion,
     sonidos: Sonidos,
     modelos: Modelos,
+    mejor_guardado: u32,
 }
 
 impl Partida {
@@ -25,6 +29,22 @@ impl Partida {
 
     pub fn sonidos(&self) -> &Sonidos {
         &self.sonidos
+    }
+
+    pub fn mejor_puntaje(&self) -> u32 {
+        self.simulacion.puntaje.mejor()
+    }
+
+    pub fn volver_a_empezar(&mut self) {
+        self.guardar_el_record();
+        self.simulacion.volver_a_empezar();
+    }
+
+    fn guardar_el_record(&mut self) {
+        let mejor = self.mejor_puntaje();
+        if mejor > self.mejor_guardado && guardar_numero(ARCHIVO_DEL_RECORD, mejor).is_ok() {
+            self.mejor_guardado = mejor;
+        }
     }
 
     fn interfaz(&self) -> Interfaz {
@@ -55,21 +75,31 @@ impl Partida {
     }
 }
 
-impl Juego for Partida {
-    fn crear(almacen: &mut Almacen) -> Resultado<Self> {
+impl Partida {
+    pub fn crear(almacen: &mut Almacen) -> Resultado<Self> {
+        let mejor_guardado = leer_numero(ARCHIVO_DEL_RECORD).unwrap_or(0);
+        let mut simulacion = Simulacion::nueva();
+        simulacion.puntaje = Puntaje::con_mejor(mejor_guardado);
         Ok(Self {
-            simulacion: Simulacion::nueva(),
+            simulacion,
+            mejor_guardado,
             sonidos: Sonidos::crear(almacen.altavoz),
             modelos: Modelos::cargar(almacen)?,
         })
     }
 
-    fn actualizar(&mut self, entrada: &Entrada, altavoz: &mut Altavoz, delta: f32) {
+    pub fn actualizar(&mut self, entrada: &Entrada, altavoz: &mut Altavoz, delta: f32) {
         let sucesos = self.simulacion.avanzar(entrada, delta);
         self.sonidos.anunciar(&sucesos, altavoz);
+        let termino_un_intento = sucesos
+            .iter()
+            .any(|suceso| matches!(suceso, Suceso::NaveDerribada | Suceso::CosechadoraVencida));
+        if termino_un_intento {
+            self.guardar_el_record();
+        }
     }
 
-    fn componer(&self, escena: &mut Escena) {
+    pub fn componer(&self, escena: &mut Escena) {
         let modelos = &self.modelos;
         let simulacion = &self.simulacion;
         let amenazas = &simulacion.amenazas;

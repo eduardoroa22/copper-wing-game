@@ -19,8 +19,12 @@ impl Puntaje {
         self.mejor = self.mejor.max(self.actual);
     }
 
-    pub fn reiniciar(&mut self) {
-        self.actual = 0;
+    pub fn con_mejor(mejor: u32) -> Self {
+        Self { actual: 0, mejor }
+    }
+
+    pub fn volver_a(&mut self, puntos: u32) {
+        self.actual = puntos;
     }
 
     pub fn actual(&self) -> u32 {
@@ -62,10 +66,10 @@ mod pruebas {
     }
 
     #[test]
-    fn el_mejor_puntaje_sobrevive_al_reinicio() {
-        let mut puntaje = Puntaje::default();
+    fn el_mejor_puntaje_sobrevive_al_volver_atras() {
+        let mut puntaje = Puntaje::con_mejor(30);
         puntaje.anotar(&[Suceso::SegadorDerribado]);
-        puntaje.reiniciar();
+        puntaje.volver_a(0);
         assert_eq!(puntaje.actual(), 0);
         assert_eq!(puntaje.mejor(), PUNTOS_POR_SEGADOR);
     }
