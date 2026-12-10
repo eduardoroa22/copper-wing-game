@@ -12,8 +12,10 @@ const LINEA_DE_SEMILLA: &str = "¡Semilla dorada! Germinación estimada: 98 %.";
 const LINEA_DE_SOBRECALENTAMIENTO: &str =
     "Temperatura del cañón: como el verano del 19. Suelta el gatillo.";
 const LINEA_DE_BIDON: &str = "Combustible de tractor. Octanaje dudoso, pero el cañón lo agradece.";
-const COLOR_DE_BRUJULA: [f32; 4] = [1.0, 0.75, 0.25, 1.0];
-const COLOR_DE_RO: [f32; 4] = [0.35, 0.9, 0.82, 1.0];
+const COLOR_DE_BRUJULA: [f32; 3] = [1.0, 0.75, 0.25];
+const COLOR_DE_BRUJULA_CONTENTA: [f32; 3] = [0.4, 1.0, 0.45];
+const COLOR_DE_BRUJULA_EN_ALARMA: [f32; 3] = [1.0, 0.2, 0.12];
+const COLOR_DE_RO: [f32; 3] = [0.35, 0.9, 0.82];
 const COLOR_DE_LA_LINEA: [f32; 4] = [0.95, 0.92, 0.82, 1.0];
 const LUGAR_DEL_NOMBRE: Vec2 = Vec2::new(0.0, -0.6);
 const LUGAR_DE_LA_LINEA: Vec2 = Vec2::new(0.0, -0.67);
@@ -27,6 +29,7 @@ pub enum Hablante {
 #[derive(Default)]
 pub struct Transmisiones {
     linea: Option<(Hablante, &'static str)>,
+    color: [f32; 3],
     duracion: f32,
     tiempo_en_pantalla: f32,
     descanso: f32,
@@ -34,6 +37,15 @@ pub struct Transmisiones {
 
 impl Transmisiones {
     pub fn decir(&mut self, hablante: Hablante, texto: &'static str) {
+        let color = match hablante {
+            Hablante::Brujula => COLOR_DE_BRUJULA,
+            Hablante::Ro => COLOR_DE_RO,
+        };
+        self.decir_con_color(hablante, texto, color);
+    }
+
+    fn decir_con_color(&mut self, hablante: Hablante, texto: &'static str, color: [f32; 3]) {
+        self.color = color;
         self.linea = Some((hablante, texto));
         self.tiempo_en_pantalla = 0.0;
         let letras = texto.chars().count() as f32;
@@ -45,8 +57,8 @@ impl Transmisiones {
         if self.linea.is_some() || self.descanso > 0.0 {
             return;
         }
-        if let Some(texto) = sucesos.iter().find_map(linea_para) {
-            self.decir(Hablante::Brujula, texto);
+        if let Some((texto, color)) = sucesos.iter().find_map(linea_para) {
+            self.decir_con_color(Hablante::Brujula, texto, color);
         }
     }
 
@@ -62,14 +74,21 @@ impl Transmisiones {
         }
     }
 
+    pub fn hablante_en_pantalla(&self) -> Option<(Hablante, f32, [f32; 3])> {
+        self.linea
+            .map(|(hablante, _)| (hablante, self.tiempo_en_pantalla, self.color))
+    }
+
     pub fn escribir(&self, escena: &mut Escena) {
         let Some((hablante, texto)) = self.linea else {
             return;
         };
-        let (nombre, color) = match hablante {
-            Hablante::Brujula => ("BRÚJULA", COLOR_DE_BRUJULA),
-            Hablante::Ro => ("RO", COLOR_DE_RO),
+        let nombre = match hablante {
+            Hablante::Brujula => "BRÚJULA",
+            Hablante::Ro => "RO",
         };
+        let [rojo, verde, azul] = self.color;
+        let color = [rojo, verde, azul, 1.0];
         escena.escribir(Texto::centrado(nombre, LUGAR_DEL_NOMBRE, 0.036, color));
         escena.escribir(Texto::centrado(
             texto,
@@ -80,11 +99,13 @@ impl Transmisiones {
     }
 }
 
-fn linea_para(suceso: &Suceso) -> Option<&'static str> {
+fn linea_para(suceso: &Suceso) -> Option<(&'static str, [f32; 3])> {
     match suceso {
-        Suceso::SemillaRecogida => Some(LINEA_DE_SEMILLA),
-        Suceso::Sobrecalentamiento => Some(LINEA_DE_SOBRECALENTAMIENTO),
-        Suceso::BidonRecogido => Some(LINEA_DE_BIDON),
+        Suceso::SemillaRecogida => Some((LINEA_DE_SEMILLA, COLOR_DE_BRUJULA_CONTENTA)),
+        Suceso::Sobrecalentamiento => {
+            Some((LINEA_DE_SOBRECALENTAMIENTO, COLOR_DE_BRUJULA_EN_ALARMA))
+        }
+        Suceso::BidonRecogido => Some((LINEA_DE_BIDON, COLOR_DE_BRUJULA_CONTENTA)),
         _ => None,
     }
 }

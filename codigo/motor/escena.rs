@@ -35,7 +35,15 @@ pub struct Interfaz {
     pub marcador_secundario: u32,
     pub oculta_indicadores: bool,
     pub velo: [f32; 4],
+    pub marco_de_retrato: Option<([f32; 4], [f32; 3])>,
     pub franjas_de_cine: f32,
+}
+
+pub struct Retrato {
+    pub modelo: IdModelo,
+    pub transformacion: Mat4,
+    pub camara: Camara,
+    pub marco: [f32; 4],
 }
 
 #[derive(Default)]
@@ -43,6 +51,7 @@ pub struct Escena {
     pub camara: Camara,
     pub ambiente: Ambiente,
     pub interfaz: Interfaz,
+    pub retrato: Option<Retrato>,
     textos: Vec<Texto>,
     instancias: Vec<(IdModelo, Mat4)>,
 }
@@ -51,6 +60,7 @@ impl Escena {
     pub fn vaciar(&mut self) {
         self.instancias.clear();
         self.textos.clear();
+        self.retrato = None;
     }
 
     pub fn escribir(&mut self, texto: Texto) {

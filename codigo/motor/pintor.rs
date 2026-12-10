@@ -1,9 +1,11 @@
-use bytemuck::{Pod, Zeroable};
+use bytemuck::Zeroable;
 use wgpu::util::{BufferInitDescriptor, DeviceExt};
 
 use super::altavoz::Altavoz;
 use super::capa_de_interfaz::CapaDeInterfaz;
+use super::capa_de_retrato::{CapaDeRetrato, Pincel};
 use super::capa_de_texto::CapaDeTexto;
+use super::datos_de_camara::DatosDeCamara;
 use super::escena::{Escena, IdModelo};
 use super::formas;
 use super::lienzo::{Cuadro, Lienzo};
@@ -13,16 +15,6 @@ use super::recursos::ruta_de_modelo;
 use super::textura::crear_muestreador;
 use super::tuberias;
 use crate::utilidades::{ImagenColor, Resultado};
-
-#[repr(C)]
-#[derive(Clone, Copy, Pod, Zeroable)]
-struct DatosDeCamara {
-    vista_proyeccion: [[f32; 4]; 4],
-    posicion: [f32; 4],
-    luz: [f32; 4],
-    niebla: [f32; 4],
-    pantalla: [f32; 4],
-}
 
 pub struct Pintor {
     tuberia_de_cielo: wgpu::RenderPipeline,
@@ -34,6 +26,7 @@ pub struct Pintor {
     modelos: Vec<ModeloGpu>,
     capa_de_interfaz: CapaDeInterfaz,
     capa_de_texto: CapaDeTexto,
+    capa_de_retrato: CapaDeRetrato,
 }
 
 pub struct Almacen<'a> {
@@ -105,6 +98,7 @@ impl Pintor {
             modelos: Vec::new(),
             capa_de_interfaz: CapaDeInterfaz::crear(dispositivo, lienzo.formato()),
             capa_de_texto: CapaDeTexto::crear(dispositivo, lienzo.formato()),
+            capa_de_retrato: CapaDeRetrato::crear(dispositivo, &disposicion_de_camara),
         }
     }
 
@@ -117,26 +111,23 @@ impl Pintor {
             .dispositivo
             .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
         self.pintar_pase(&mut codificador, lienzo, &cuadro, escena);
+        if let Some(retrato) = &escena.retrato
+            && let Some(modelo) = self.modelos.get(retrato.modelo.0)
+        {
+            let pincel = Pincel {
+                tuberia: &self.tuberia_de_modelos,
+                modelo,
+            };
+            self.capa_de_retrato
+                .pintar(&mut codificador, lienzo, &cuadro, retrato, pincel);
+        }
         lienzo.cola.submit([codificador.finish()]);
         lienzo.cola.present(cuadro.textura);
     }
 
     fn enviar_camara(&self, lienzo: &Lienzo, escena: &Escena) {
         let (ancho, alto) = lienzo.tamanio();
-        let ambiente = &escena.ambiente;
-        let datos = DatosDeCamara {
-            vista_proyeccion: escena
-                .camara
-                .vista_proyeccion(ancho / alto)
-                .to_cols_array_2d(),
-            posicion: escena.camara.posicion.extend(1.0).to_array(),
-            luz: ambiente.direccion_de_luz.extend(0.0).to_array(),
-            niebla: ambiente
-                .color_de_niebla
-                .extend(ambiente.distancia_de_niebla)
-                .to_array(),
-            pantalla: [ancho, alto, 0.0, 0.0],
-        };
+        let datos = DatosDeCamara::desde(&escena.camara, &escena.ambiente, ancho, alto);
         lienzo
             .cola
             .write_buffer(&self.bufer_de_camara, 0, bytemuck::bytes_of(&datos));

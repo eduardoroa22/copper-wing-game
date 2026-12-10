@@ -7,6 +7,7 @@ use winit::window::{Fullscreen, Window};
 
 use super::altavoz::Altavoz;
 use super::lienzo::Lienzo;
+use super::mandos::Mandos;
 use super::pintor::{Almacen, Pintor};
 use super::reloj::Reloj;
 use super::{Entrada, Escena, Estado, Juego, Tecla};
@@ -24,6 +25,7 @@ pub struct Sesion<J: Juego> {
     juego: J,
     escena: Escena,
     entrada: Entrada,
+    mandos: Mandos,
     reloj: Reloj,
 }
 
@@ -50,6 +52,7 @@ impl<J: Juego> Sesion<J> {
             juego,
             escena: Escena::default(),
             entrada: Entrada::default(),
+            mandos: Mandos::abrir(),
             reloj: Reloj::nuevo(),
         })
     }
@@ -75,6 +78,7 @@ impl<J: Juego> Sesion<J> {
         if self.entrada.fue_pulsada(Tecla::F11) {
             self.alternar_pantalla_completa();
         }
+        self.mandos.leer(&mut self.entrada);
         let delta = self.reloj.marcar_cuadro();
         let estado = self
             .juego

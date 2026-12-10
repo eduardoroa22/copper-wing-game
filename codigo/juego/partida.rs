@@ -5,6 +5,7 @@ use super::modelos::Modelos;
 use super::nave::CASCO_COMPLETO;
 use super::piezas::TODAS_LAS_PIEZAS;
 use super::puntaje::Puntaje;
+use super::retratos::{MARCO_DEL_RETRATO, retrato_de};
 use super::simulacion::Simulacion;
 use super::sonidos::Sonidos;
 use super::sucesos::Suceso;
@@ -145,6 +146,10 @@ impl Partida {
         escena.agregar_varios(modelos.laser, recolectables.halos());
         escena.agregar_varios(modelos.semilla, recolectables.semillas());
         simulacion.transmisiones.escribir(escena);
+        if let Some((hablante, tiempo, color)) = simulacion.transmisiones.hablante_en_pantalla() {
+            escena.retrato = Some(retrato_de(hablante, tiempo, modelos));
+            escena.interfaz.marco_de_retrato = Some((MARCO_DEL_RETRATO, color));
+        }
         let puntos = simulacion.puntaje.actual();
         let esta_derribada = simulacion.nave.esta_derribada();
         simulacion.nivel.escribir(escena, puntos, esta_derribada);

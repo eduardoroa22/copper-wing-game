@@ -30,6 +30,7 @@ mod proyectiles;
 mod pruebas_de_cosechadora;
 mod puntaje;
 mod recolectables;
+mod retratos;
 mod simulacion;
 mod sonidos;
 mod sucesos;
