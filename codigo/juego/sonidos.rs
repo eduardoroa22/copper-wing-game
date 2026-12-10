@@ -22,6 +22,8 @@ pub struct Sonidos {
     derrape: IdSonido,
     bomba_lanzada: IdSonido,
     bomba_florece: IdSonido,
+    bidon: IdSonido,
+    semilla: IdSonido,
 }
 
 impl Sonidos {
@@ -75,6 +77,14 @@ impl Sonidos {
                 &estallido(0.9, 0.12, 0.3, &mut azar),
                 &barrido(140.0, 560.0, 0.7, 0.28),
             )),
+            bidon: altavoz.registrar(&mezclar(
+                &barrido(220.0, 520.0, 0.3, 0.3),
+                &barrido(330.0, 780.0, 0.45, 0.2),
+            )),
+            semilla: altavoz.registrar(&mezclar(
+                &barrido(1250.0, 1900.0, 0.14, 0.13),
+                &barrido(1880.0, 2500.0, 0.22, 0.08),
+            )),
             bocina: altavoz.registrar(&mezclar(
                 &barrido(55.0, 82.0, 3.0, 0.55),
                 &barrido(110.0, 123.0, 3.0, 0.3),
@@ -118,6 +128,8 @@ impl Sonidos {
             Suceso::Derrape => self.derrape,
             Suceso::BombaLanzada => self.bomba_lanzada,
             Suceso::BombaFlorece => self.bomba_florece,
+            Suceso::BidonRecogido => self.bidon,
+            Suceso::SemillaRecogida => self.semilla,
         }
     }
 }

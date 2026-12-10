@@ -18,4 +18,6 @@ pub enum Suceso {
     Derrape,
     BombaLanzada,
     BombaFlorece,
+    BidonRecogido,
+    SemillaRecogida,
 }

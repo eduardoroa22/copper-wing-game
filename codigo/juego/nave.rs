@@ -97,6 +97,12 @@ impl Nave {
         }
     }
 
+    pub fn curar(&mut self) {
+        if !self.esta_derribada() {
+            self.casco = (self.casco + 1).min(CASCO_COMPLETO);
+        }
+    }
+
     pub fn posicion(&self) -> Vec2 {
         self.posicion
     }
@@ -210,6 +216,16 @@ mod pruebas {
         assert!(nave.posicion().x > 6.0);
         assert!(!nave.esta_derrapando());
         assert!(nave.recibir_golpe(Vec2::X));
+    }
+
+    #[test]
+    fn curar_devuelve_un_punto_sin_pasar_del_maximo() {
+        let mut nave = Nave::default();
+        nave.curar();
+        assert_eq!(nave.casco, CASCO_COMPLETO);
+        assert!(nave.recibir_golpe(Vec2::X));
+        nave.curar();
+        assert_eq!(nave.casco, CASCO_COMPLETO);
     }
 
     #[test]

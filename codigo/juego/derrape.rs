@@ -27,6 +27,10 @@ impl Derrape {
         hay_carga
     }
 
+    pub fn llenar(&mut self) {
+        self.cargas = CARGAS_MAXIMAS as f32;
+    }
+
     pub fn llenado(&self) -> f32 {
         self.cargas / CARGAS_MAXIMAS as f32
     }

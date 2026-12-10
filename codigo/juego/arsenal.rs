@@ -67,6 +67,10 @@ impl Arsenal {
             match suceso {
                 Suceso::JefeDerribado => self.bombas.reponer(BOMBAS_POR_JEFE),
                 Suceso::CosechadoraVencida => self.bombas.reponer(BOMBAS_MAXIMAS),
+                Suceso::BidonRecogido => {
+                    self.derrape.llenar();
+                    self.canion.enfriar();
+                }
                 _ => {}
             }
         }

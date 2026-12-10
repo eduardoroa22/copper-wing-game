@@ -38,6 +38,11 @@ impl Canion {
         Some(self.lado)
     }
 
+    pub fn enfriar(&mut self) {
+        self.calor = 0.0;
+        self.esta_sobrecalentado = false;
+    }
+
     pub fn calor(&self) -> f32 {
         self.calor
     }

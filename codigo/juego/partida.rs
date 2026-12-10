@@ -11,9 +11,11 @@ use super::nave::{CASCO_COMPLETO, Nave, RADIO_DE_CHOQUE};
 use super::persecucion::Persecucion;
 use super::proyectiles::Proyectiles;
 use super::puntaje::Puntaje;
+use super::recolectables::Recolectables;
 use super::sonidos::Sonidos;
 use super::sucesos::Suceso;
 use super::trampa::atrapa;
+use super::transmisiones::Transmisiones;
 use super::turbo::Turbo;
 use crate::motor::{Almacen, Altavoz, Entrada, Escena, Interfaz, Juego, Tecla};
 use crate::utilidades::Resultado;
@@ -23,6 +25,7 @@ const RADIO_DEL_LASER: f32 = 0.7;
 const DISTANCIA_DE_LA_MIRA: f32 = 75.0;
 const FORMA_DE_LA_MIRA: Vec3 = Vec3::new(1.6, 1.6, 0.15);
 const GIRO_DE_LA_MIRA: f32 = std::f32::consts::FRAC_PI_4;
+const SEMILLAS_POR_REPARACION: u32 = 4;
 
 pub struct Partida {
     nave: Nave,
@@ -31,6 +34,9 @@ pub struct Partida {
     silos: CampoDeSilos,
     amenazas: Amenazas,
     tiros_enemigos: Proyectiles,
+    recolectables: Recolectables,
+    semillas_recogidas: u32,
+    transmisiones: Transmisiones,
     efectos: Efectos,
     persecucion: Persecucion,
     puntaje: Puntaje,
@@ -55,6 +61,8 @@ impl Partida {
         self.silos = CampoDeSilos::nuevo();
         self.amenazas = Amenazas::nuevas();
         self.tiros_enemigos.vaciar();
+        self.recolectables = Recolectables::nuevos();
+        self.semillas_recogidas = 0;
         self.persecucion = Persecucion::default();
         self.puntaje.reiniciar();
     }
@@ -82,6 +90,9 @@ impl Partida {
         self.tiros_enemigos.actualizar(delta);
         self.tiros_enemigos
             .retirar_si(|punto| atrapa(trampa, punto));
+        self.recolectables
+            .actualizar(velocidad_de_avance, self.nave.posicion(), delta);
+        self.transmisiones.actualizar(delta);
         self.efectos.actualizar(velocidad_de_avance, delta);
         if self.nave.esta_derrapando() {
             self.efectos.chispear(self.nave.posicion().extend(0.0));
@@ -94,6 +105,7 @@ impl Partida {
             amenazas,
             silos,
             efectos,
+            recolectables,
             sucesos,
             ..
         } = self;
@@ -113,6 +125,9 @@ impl Partida {
             let Some((suceso, lugar)) = impacto else {
                 return false;
             };
+            if suceso == Suceso::SiloRoto {
+                recolectables.soltar_semillas(lugar);
+            }
             efectos.estallar_por(suceso, lugar);
             sucesos.push(suceso);
             true
@@ -124,6 +139,7 @@ impl Partida {
             return;
         }
         let lugar = self.nave.posicion().extend(0.0);
+        self.recolectables.recoger(lugar, &mut self.sucesos);
         let mut golpes = Vec::new();
         if let Some(alejamiento) = self.silos.chocar_con(lugar, RADIO_DE_CHOQUE) {
             golpes.push(alejamiento);
@@ -156,6 +172,20 @@ impl Partida {
             self.nave.reparar();
             self.tiros_enemigos.vaciar();
         }
+        for _ in self
+            .sucesos
+            .iter()
+            .filter(|suceso| **suceso == Suceso::SemillaRecogida)
+        {
+            self.semillas_recogidas += 1;
+            if self
+                .semillas_recogidas
+                .is_multiple_of(SEMILLAS_POR_REPARACION)
+            {
+                self.nave.curar();
+            }
+        }
+        self.transmisiones.reaccionar(&self.sucesos);
         self.arsenal.reabastecer_por(&self.sucesos);
         self.sonidos.anunciar(&self.sucesos, altavoz);
         self.puntaje.anotar(&self.sucesos);
@@ -194,6 +224,9 @@ impl Juego for Partida {
             silos: CampoDeSilos::nuevo(),
             amenazas: Amenazas::nuevas(),
             tiros_enemigos: Proyectiles::nuevos(0.45, 2.6, 5.0),
+            recolectables: Recolectables::nuevos(),
+            semillas_recogidas: 0,
+            transmisiones: Transmisiones::default(),
             efectos: Efectos::nuevos(),
             persecucion: Persecucion::default(),
             puntaje: Puntaje::default(),
@@ -242,5 +275,9 @@ impl Juego for Partida {
         escena.agregar_varios(modelos.tiro_enemigo, self.tiros_enemigos.transformaciones());
         escena.agregar_varios(modelos.chispa, self.efectos.chispas());
         escena.agregar_varios(modelos.semilla, self.efectos.semillas());
+        escena.agregar_varios(modelos.bidon, self.recolectables.bidones());
+        escena.agregar_varios(modelos.laser, self.recolectables.halos());
+        escena.agregar_varios(modelos.semilla, self.recolectables.semillas());
+        self.transmisiones.escribir(escena);
     }
 }
