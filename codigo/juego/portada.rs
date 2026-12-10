@@ -6,7 +6,7 @@ use super::ambiente::ambiente_de_verdeluz;
 use super::campo_de_silos::CampoDeSilos;
 use super::cosechadora::Cosechadora;
 use super::modelos::Modelos;
-use crate::motor::{Camara, Entrada, Escena, Interfaz, Tecla, Texto};
+use crate::motor::{Camara, Entrada, Escena, Interfaz, Panel, Tecla, Texto};
 
 const VELOCIDAD_DEL_FONDO: f32 = 22.0;
 const TAMANIO_DE_COBRE: f32 = 2.8;
@@ -21,6 +21,19 @@ const TECLAS_ARRIBA: [Tecla; 2] = [Tecla::KeyW, Tecla::ArrowUp];
 const TECLAS_ABAJO: [Tecla; 2] = [Tecla::KeyS, Tecla::ArrowDown];
 const TECLAS_PARA_ACEPTAR: [Tecla; 2] = [Tecla::Enter, Tecla::Space];
 const COLOR_ELEGIDO: [f32; 3] = [1.0, 0.82, 0.3];
+const ALTURA_DEL_MENU: f32 = -0.42;
+const SEPARACION_DEL_MENU: f32 = 0.11;
+const ALTO_DEL_MENU: f32 = 0.055;
+const PANEL_DEL_MENU: Panel = Panel {
+    centro: Vec2::new(0.0, -0.555),
+    medio_tamanio: Vec2::new(0.42, 0.205),
+    resaltado: None,
+};
+const PANEL_CON_RECORD: Panel = Panel {
+    centro: Vec2::new(0.0, -0.615),
+    medio_tamanio: Vec2::new(0.42, 0.265),
+    resaltado: None,
+};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Eleccion {
@@ -111,6 +124,12 @@ impl Portada {
     fn escribir(&self, escena: &mut Escena, mejor_puntaje: u32) {
         let pulso = 0.8 + 0.2 * (self.tiempo * 3.0).sin();
         let [rojo, verde, azul] = COLOR_DE_LAS_OPCIONES;
+        let panel = if mejor_puntaje > 0 {
+            PANEL_CON_RECORD
+        } else {
+            PANEL_DEL_MENU
+        };
+        escena.interfaz.panel = Some(panel);
         escena.escribir(Texto::centrado(
             TITULO,
             Vec2::new(0.0, 0.62),
@@ -124,8 +143,9 @@ impl Portada {
             COLOR_DEL_SUBTITULO,
         ));
         for (numero, renglon) in RENGLONES.iter().enumerate() {
-            let altura = -0.42 - numero as f32 * 0.11;
+            let altura = ALTURA_DEL_MENU - numero as f32 * SEPARACION_DEL_MENU;
             let color = if numero == self.seleccion {
+                escena.interfaz.resaltar_renglon(altura, ALTO_DEL_MENU);
                 let [rojo, verde, azul] = COLOR_ELEGIDO;
                 [rojo, verde, azul, pulso]
             } else {
@@ -134,7 +154,7 @@ impl Portada {
             escena.escribir(Texto::centrado(
                 renglon,
                 Vec2::new(0.0, altura),
-                0.055,
+                ALTO_DEL_MENU,
                 color,
             ));
         }

@@ -31,11 +31,13 @@ mod proyectiles;
 #[cfg(test)]
 mod pruebas_de_cosechadora;
 mod puntaje;
+mod radio;
 mod recolectables;
 mod retratos;
 mod simulacion;
 mod sonidos;
 mod sucesos;
+mod tablero;
 mod trampa;
 mod transmisiones;
 mod trillador;

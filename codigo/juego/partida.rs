@@ -5,10 +5,12 @@ use super::modelos::Modelos;
 use super::nave::CASCO_COMPLETO;
 use super::piezas::TODAS_LAS_PIEZAS;
 use super::puntaje::Puntaje;
-use super::retratos::{MARCO_DEL_RETRATO, retrato_de};
+use super::radio::transmision;
+use super::retratos::retrato_de;
 use super::simulacion::Simulacion;
 use super::sonidos::Sonidos;
 use super::sucesos::Suceso;
+use super::tablero::escribir_nombre_del_jefe;
 use crate::motor::{Almacen, Altavoz, Entrada, Escena, Interfaz, guardar_numero, leer_numero};
 use crate::utilidades::Resultado;
 
@@ -161,7 +163,10 @@ impl Partida {
         simulacion.transmisiones.escribir(escena);
         if let Some((hablante, tiempo, color)) = simulacion.transmisiones.hablante_en_pantalla() {
             escena.retrato = Some(retrato_de(hablante, tiempo, modelos));
-            escena.interfaz.marco_de_retrato = Some((MARCO_DEL_RETRATO, color));
+            escena.interfaz.transmision = Some(transmision(color, tiempo));
+        }
+        if simulacion.amenazas.vida_del_jefe() > 0.0 {
+            escribir_nombre_del_jefe(escena, simulacion.amenazas.hay_trillador());
         }
         let puntos = simulacion.puntaje.actual();
         let esta_derribada = simulacion.nave.esta_derribada();

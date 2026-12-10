@@ -1,7 +1,6 @@
-use glam::Vec2;
-
+use super::radio::escribir_transmision;
 use super::sucesos::Suceso;
-use crate::motor::{Escena, Texto};
+use crate::motor::Escena;
 
 const DESCANSO_ENTRE_LINEAS: f32 = 9.0;
 const DURACION_MINIMA: f32 = 2.0;
@@ -16,9 +15,6 @@ const COLOR_DE_BRUJULA: [f32; 3] = [1.0, 0.75, 0.25];
 const COLOR_DE_BRUJULA_CONTENTA: [f32; 3] = [0.4, 1.0, 0.45];
 const COLOR_DE_BRUJULA_EN_ALARMA: [f32; 3] = [1.0, 0.2, 0.12];
 const COLOR_DE_RO: [f32; 3] = [0.35, 0.9, 0.82];
-const COLOR_DE_LA_LINEA: [f32; 4] = [0.95, 0.92, 0.82, 1.0];
-const LUGAR_DEL_NOMBRE: Vec2 = Vec2::new(0.0, -0.6);
-const LUGAR_DE_LA_LINEA: Vec2 = Vec2::new(0.0, -0.67);
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Hablante {
@@ -87,15 +83,7 @@ impl Transmisiones {
             Hablante::Brujula => "BRÚJULA",
             Hablante::Ro => "RO",
         };
-        let [rojo, verde, azul] = self.color;
-        let color = [rojo, verde, azul, 1.0];
-        escena.escribir(Texto::centrado(nombre, LUGAR_DEL_NOMBRE, 0.036, color));
-        escena.escribir(Texto::centrado(
-            texto,
-            LUGAR_DE_LA_LINEA,
-            0.044,
-            COLOR_DE_LA_LINEA,
-        ));
+        escribir_transmision(escena, nombre, texto);
     }
 }
 

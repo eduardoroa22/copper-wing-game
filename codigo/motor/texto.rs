@@ -2,6 +2,7 @@ use bytemuck::{Pod, Zeroable};
 use glam::Vec2;
 
 use super::fuente::{COLUMNAS, FILAS_DE_ACENTO, FILAS_DE_LETRA, trazado_de};
+use super::tablero::{escala_del_tablero, punto_del_tablero};
 
 const AVANCE_POR_LETRA: f32 = 6.0;
 const FILAS_POR_LETRA: f32 = (FILAS_DE_ACENTO + FILAS_DE_LETRA) as f32;
@@ -23,6 +24,13 @@ pub struct Texto {
     pub ancho_maximo: f32,
     pub color: [f32; 4],
     pub alineacion: Alineacion,
+    pub ancla: Option<Vec2>,
+}
+
+struct Medidas {
+    posicion: Vec2,
+    alto: f32,
+    ancho_maximo: f32,
 }
 
 impl Texto {
@@ -34,6 +42,38 @@ impl Texto {
             ancho_maximo: ANCHO_HABITUAL,
             color,
             alineacion: Alineacion::Centro,
+            ancla: None,
+        }
+    }
+
+    pub fn anclado(self, ancla: Vec2) -> Self {
+        Self {
+            ancla: Some(ancla),
+            ..self
+        }
+    }
+
+    pub fn alineado(self, alineacion: Alineacion, ancho_maximo: f32) -> Self {
+        Self {
+            alineacion,
+            ancho_maximo,
+            ..self
+        }
+    }
+
+    fn medidas(&self, aspecto: f32) -> Medidas {
+        let Some(ancla) = self.ancla else {
+            return Medidas {
+                posicion: self.posicion,
+                alto: self.alto,
+                ancho_maximo: self.ancho_maximo,
+            };
+        };
+        let escala = escala_del_tablero(aspecto);
+        Medidas {
+            posicion: punto_del_tablero(ancla, self.posicion, aspecto),
+            alto: self.alto * escala,
+            ancho_maximo: self.ancho_maximo * escala / aspecto,
         }
     }
 }
@@ -67,9 +107,10 @@ pub fn partir_en_lineas(contenido: &str, letras_por_linea: usize) -> Vec<String>
 pub fn trazar_textos(textos: &[Texto], aspecto: f32) -> Vec<VerticeDeTexto> {
     let mut vertices = Vec::new();
     for texto in textos {
+        let medidas = texto.medidas(aspecto);
         let pixel = Vec2::new(
-            texto.alto / FILAS_POR_LETRA / aspecto,
-            texto.alto / FILAS_POR_LETRA,
+            medidas.alto / FILAS_POR_LETRA / aspecto,
+            medidas.alto / FILAS_POR_LETRA,
         );
         let sombra = [
             COLOR_DE_SOMBRA[0],
@@ -78,29 +119,38 @@ pub fn trazar_textos(textos: &[Texto], aspecto: f32) -> Vec<VerticeDeTexto> {
             texto.color[3] * OPACIDAD_DE_SOMBRA,
         ];
         let corrida = Vec2::new(pixel.x, -pixel.y);
-        trazar_texto(&mut vertices, texto, pixel, corrida, sombra);
-        trazar_texto(&mut vertices, texto, pixel, Vec2::ZERO, texto.color);
+        let trazo = Trazo {
+            contenido: &texto.contenido,
+            alineacion: texto.alineacion,
+            medidas: &medidas,
+            pixel,
+        };
+        trazar_texto(&mut vertices, &trazo, corrida, sombra);
+        trazar_texto(&mut vertices, &trazo, Vec2::ZERO, texto.color);
     }
     vertices
 }
 
-fn trazar_texto(
-    vertices: &mut Vec<VerticeDeTexto>,
-    texto: &Texto,
+struct Trazo<'a> {
+    contenido: &'a str,
+    alineacion: Alineacion,
+    medidas: &'a Medidas,
     pixel: Vec2,
-    corrida: Vec2,
-    color: [f32; 4],
-) {
+}
+
+fn trazar_texto(vertices: &mut Vec<VerticeDeTexto>, trazo: &Trazo, corrida: Vec2, color: [f32; 4]) {
+    let pixel = trazo.pixel;
+    let posicion = trazo.medidas.posicion;
     let ancho_de_letra = AVANCE_POR_LETRA * pixel.x;
-    let letras_por_linea = ((texto.ancho_maximo / ancho_de_letra) as usize).max(1);
-    let lineas = partir_en_lineas(&texto.contenido, letras_por_linea);
+    let letras_por_linea = ((trazo.medidas.ancho_maximo / ancho_de_letra) as usize).max(1);
+    let lineas = partir_en_lineas(trazo.contenido, letras_por_linea);
     for (numero, linea) in lineas.iter().enumerate() {
-        let ancho = linea.chars().count() as f32 * ancho_de_letra;
-        let inicio = match texto.alineacion {
-            Alineacion::Izquierda => texto.posicion.x,
-            Alineacion::Centro => texto.posicion.x - ancho * 0.5,
+        let ancho = (linea.chars().count() as f32 * AVANCE_POR_LETRA - 1.0) * pixel.x;
+        let inicio = match trazo.alineacion {
+            Alineacion::Izquierda => posicion.x,
+            Alineacion::Centro => posicion.x - ancho * 0.5,
         };
-        let techo = texto.posicion.y - numero as f32 * FILAS_POR_LINEA * pixel.y;
+        let techo = posicion.y - numero as f32 * FILAS_POR_LINEA * pixel.y;
         for (puesto, caracter) in linea.chars().enumerate() {
             let esquina = Vec2::new(inicio + puesto as f32 * ancho_de_letra, techo) + corrida;
             trazar_letra(vertices, caracter, esquina, pixel, color);
@@ -163,6 +213,16 @@ mod pruebas {
     }
 
     #[test]
+    fn un_texto_anclado_se_mide_desde_su_borde() {
+        let texto =
+            Texto::centrado("A", Vec2::new(0.5, 0.25), 0.1, [1.0; 4]).anclado(Vec2::NEG_ONE);
+        let medidas = texto.medidas(4.0 / 3.0);
+        assert!((medidas.posicion.x - (-1.0 + 0.5 * 0.75 * 0.75)).abs() < 1e-5);
+        assert!((medidas.posicion.y - (-1.0 + 0.25 * 0.75)).abs() < 1e-5);
+        assert!((medidas.alto - 0.075).abs() < 1e-5);
+    }
+
+    #[test]
     fn un_punto_dibuja_cuatro_pixeles_con_su_sombra() {
         let texto = Texto {
             contenido: ".".to_string(),
@@ -171,6 +231,7 @@ mod pruebas {
             ancho_maximo: 1.0,
             color: [1.0; 4],
             alineacion: Alineacion::Centro,
+            ancla: None,
         };
         assert_eq!(trazar_textos(&[texto], 1.5).len(), 4 * 6 * 2);
     }

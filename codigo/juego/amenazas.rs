@@ -154,6 +154,10 @@ impl Amenazas {
             .map_or(self.cosechadora.vida_restante(), Trillador::vida_restante)
     }
 
+    pub fn hay_trillador(&self) -> bool {
+        self.jefe.is_some()
+    }
+
     pub fn segadores(&self) -> impl Iterator<Item = Mat4> + '_ {
         self.enjambre.transformaciones()
     }
