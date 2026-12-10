@@ -4,6 +4,7 @@ struct Interfaz {
     secundaria: vec4<f32>,
     marcadores: vec4<f32>,
     velo: vec4<f32>,
+    reservas: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> interfaz: Interfaz;
@@ -26,6 +27,12 @@ const HUECO_ENTRE_SEGMENTOS: f32 = 0.12;
 const CALOR_ABAJO: f32 = -0.865;
 const CALOR_ARRIBA: f32 = -0.845;
 const COLOR_DE_CALOR: vec3<f32> = vec3<f32>(1.0, 0.62, 0.12);
+const COLOR_DE_DERRAPE: vec3<f32> = vec3<f32>(0.85, 0.42, 0.18);
+const COLOR_DE_BOMBAS: vec3<f32> = vec3<f32>(1.0, 0.82, 0.22);
+const RESERVA_DERECHA: f32 = -0.79;
+const ALTO_DE_RESERVA: f32 = 0.024;
+const DERRAPE_ABAJO: f32 = -0.828;
+const BOMBAS_ABAJO: f32 = -0.79;
 const COLOR_DEL_MARCADOR: vec3<f32> = vec3<f32>(0.93, 0.90, 0.78);
 const CIFRAS_DEL_MARCADOR: i32 = 6;
 const GROSOR_DE_TRAZO: f32 = 0.11;
@@ -147,6 +154,22 @@ fn color_de_barra_superior(punto: vec2<f32>) -> vec4<f32> {
     return vec4<f32>(mix(COLOR_DE_PELIGRO, COLOR_DE_CALOR, recorrido * 0.5), 0.95);
 }
 
+fn color_de_reserva(punto: vec2<f32>, abajo: f32, reserva: vec2<f32>, color: vec3<f32>) -> vec4<f32> {
+    let dentro = punto.x >= BARRA_IZQUIERDA && punto.x <= RESERVA_DERECHA
+        && punto.y >= abajo && punto.y <= abajo + ALTO_DE_RESERVA;
+    if (!dentro || reserva.y < 1.0) {
+        return vec4<f32>(0.0);
+    }
+    let recorrido = (punto.x - BARRA_IZQUIERDA) / (RESERVA_DERECHA - BARRA_IZQUIERDA) * reserva.y;
+    if (fract(recorrido) > 1.0 - HUECO_ENTRE_SEGMENTOS) {
+        return vec4<f32>(0.0);
+    }
+    if ((floor(recorrido) + 1.0) / reserva.y > reserva.x + 0.001) {
+        return vec4<f32>(COLOR_VACIO, 0.45);
+    }
+    return vec4<f32>(color, 0.95);
+}
+
 fn color_de_calor(punto: vec2<f32>) -> vec4<f32> {
     let dentro = punto.x >= BARRA_IZQUIERDA && punto.x <= BARRA_DERECHA
         && punto.y >= CALOR_ABAJO && punto.y <= CALOR_ARRIBA;
@@ -171,7 +194,11 @@ fn fragmento(entrada: SalidaVertice) -> @location(0) vec4<f32> {
     let casco = color_de_barra(entrada.pantalla);
     let calor = color_de_calor(entrada.pantalla);
     let marcadores = color_de_marcadores(entrada.pantalla);
-    let barras = mix(casco, calor, step(0.001, calor.a));
+    let derrape = color_de_reserva(entrada.pantalla, DERRAPE_ABAJO, interfaz.reservas.xy, COLOR_DE_DERRAPE);
+    let bombas = color_de_reserva(entrada.pantalla, BOMBAS_ABAJO, interfaz.reservas.zw, COLOR_DE_BOMBAS);
+    let reservas = mix(derrape, bombas, step(0.001, bombas.a));
+    let medidores = mix(casco, calor, step(0.001, calor.a));
+    let barras = mix(medidores, reservas, step(0.001, reservas.a));
     let superior = color_de_barra_superior(entrada.pantalla);
     let textos = mix(marcadores, superior, step(0.001, superior.a));
     let barra = mix(barras, textos, step(0.001, textos.a));

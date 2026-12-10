@@ -1,11 +1,14 @@
 mod ala_de_cobre;
 mod ambiente;
 mod amenazas;
+mod arsenal;
+mod bomba_semilla;
 mod campo_de_silos;
 mod canion;
 mod chispas;
 mod cinematica;
 mod cosechadora;
+mod derrape;
 mod efectos;
 mod enjambre;
 mod modelos;
@@ -18,6 +21,7 @@ mod pruebas_de_cosechadora;
 mod puntaje;
 mod sonidos;
 mod sucesos;
+mod trampa;
 mod trillador;
 mod turbo;
 

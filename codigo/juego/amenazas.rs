@@ -3,6 +3,7 @@ use glam::{Mat4, Vec2, Vec3};
 use super::cosechadora::{Cosechadora, Etapa};
 use super::enjambre::{Acoso, Enjambre};
 use super::sucesos::Suceso;
+use super::trampa::atrapa;
 use super::trillador::Trillador;
 
 const ESPERA_DEL_PRIMER_JEFE: f32 = 28.0;
@@ -44,12 +45,14 @@ impl Amenazas {
 
     pub fn actualizar(&mut self, delta: f32, mut acoso: Acoso, sucesos: &mut Vec<Suceso>) {
         let objetivo = acoso.objetivo;
+        let trampa = acoso.trampa;
         self.cosechadora
             .actualizar(delta, objetivo, &mut *acoso.disparos);
         acoso.hay_tregua = self.jefe.is_some() || self.cosechadora_pide_tregua();
         self.enjambre.actualizar(delta, acoso);
         if let Some(jefe) = &mut self.jefe {
-            if jefe.actualizar(delta, objetivo) {
+            let esta_atrapado = atrapa(trampa, jefe.posicion());
+            if !esta_atrapado && jefe.actualizar(delta, objetivo) {
                 sucesos.push(Suceso::JefeEmbiste);
             }
         } else if let Some(espera) = &mut self.espera_de_la_cosechadora {
@@ -164,6 +167,7 @@ mod pruebas {
                 velocidad_de_avance: 70.0,
                 disparos: &mut disparos,
                 hay_tregua: false,
+                trampa: None,
             };
             amenazas.actualizar(1.0 / 60.0, acoso, &mut sucesos);
         }

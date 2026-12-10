@@ -15,4 +15,7 @@ pub enum Suceso {
     CascoBlindado,
     PuntoDebilRoto,
     CosechadoraVencida,
+    Derrape,
+    BombaLanzada,
+    BombaFlorece,
 }

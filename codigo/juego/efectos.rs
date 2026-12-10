@@ -6,6 +6,7 @@ use crate::utilidades::{Azar, factor_de_suavizado};
 
 const RAPIDEZ_DE_CALMA: f32 = 3.5;
 const CHISPAS_POR_GOLPE: usize = 10;
+const CHISPAS_POR_DERRAPE: usize = 3;
 const DURACION_DE_LA_LLUVIA: f32 = 9.0;
 const SEMILLAS_POR_SEGUNDO: f32 = 45.0;
 const ZONA_DE_LLUVIA_MINIMA: Vec3 = Vec3::new(-55.0, 26.0, -170.0);
@@ -57,6 +58,10 @@ impl Efectos {
     pub fn golpear_a_la_nave(&mut self, lugar: Vec3) {
         self.destello = 1.0;
         self.chispas.estallar(lugar, CHISPAS_POR_GOLPE, 12.0);
+    }
+
+    pub fn chispear(&mut self, lugar: Vec3) {
+        self.chispas.estallar(lugar, CHISPAS_POR_DERRAPE, 7.0);
     }
 
     pub fn actualizar(&mut self, velocidad_de_avance: f32, delta: f32) {

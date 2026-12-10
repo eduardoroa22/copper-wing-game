@@ -6,6 +6,7 @@ const COLOR_DEL_TIRO_ENEMIGO: [u8; 3] = [255, 45, 25];
 const COLOR_DE_CHISPA: [u8; 3] = [255, 175, 60];
 const COLOR_DE_SEMILLA: [u8; 3] = [255, 215, 70];
 const COLOR_DE_PUNTO_DEBIL: [u8; 3] = [255, 240, 120];
+const COLOR_DE_ENREDADERA: [u8; 3] = [70, 215, 90];
 
 #[derive(Clone, Copy)]
 pub struct Modelos {
@@ -19,6 +20,7 @@ pub struct Modelos {
     pub chispa: IdModelo,
     pub semilla: IdModelo,
     pub punto_debil: IdModelo,
+    pub enredadera: IdModelo,
 }
 
 impl Modelos {
@@ -34,6 +36,7 @@ impl Modelos {
             chispa: almacen.crear_caja_luminosa(COLOR_DE_CHISPA),
             semilla: almacen.crear_caja_luminosa(COLOR_DE_SEMILLA),
             punto_debil: almacen.crear_caja_luminosa(COLOR_DE_PUNTO_DEBIL),
+            enredadera: almacen.crear_caja_luminosa(COLOR_DE_ENREDADERA),
         })
     }
 }

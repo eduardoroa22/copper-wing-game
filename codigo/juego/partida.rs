@@ -2,8 +2,8 @@ use glam::{Mat4, Vec3};
 
 use super::ambiente::ambiente_de_verdeluz;
 use super::amenazas::Amenazas;
+use super::arsenal::Arsenal;
 use super::campo_de_silos::CampoDeSilos;
-use super::canion::Canion;
 use super::efectos::Efectos;
 use super::enjambre::Acoso;
 use super::modelos::Modelos;
@@ -13,14 +13,12 @@ use super::proyectiles::Proyectiles;
 use super::puntaje::Puntaje;
 use super::sonidos::Sonidos;
 use super::sucesos::Suceso;
+use super::trampa::atrapa;
 use super::turbo::Turbo;
 use crate::motor::{Almacen, Altavoz, Entrada, Escena, Interfaz, Juego, Tecla};
 use crate::utilidades::Resultado;
 
 const TECLAS_DE_TURBO: [Tecla; 2] = [Tecla::ShiftLeft, Tecla::ShiftRight];
-const TECLA_DE_DISPARO: Tecla = Tecla::Space;
-const VELOCIDAD_DEL_LASER: f32 = 240.0;
-const SALIDA_DEL_LASER: Vec3 = Vec3::new(1.05, -0.1, -1.6);
 const RADIO_DEL_LASER: f32 = 0.7;
 const DISTANCIA_DE_LA_MIRA: f32 = 75.0;
 const FORMA_DE_LA_MIRA: Vec3 = Vec3::new(1.6, 1.6, 0.15);
@@ -28,11 +26,10 @@ const GIRO_DE_LA_MIRA: f32 = std::f32::consts::FRAC_PI_4;
 
 pub struct Partida {
     nave: Nave,
-    canion: Canion,
+    arsenal: Arsenal,
     turbo: Turbo,
     silos: CampoDeSilos,
     amenazas: Amenazas,
-    laseres: Proyectiles,
     tiros_enemigos: Proyectiles,
     efectos: Efectos,
     persecucion: Persecucion,
@@ -53,11 +50,10 @@ impl Partida {
 
     fn reiniciar(&mut self) {
         self.nave = Nave::default();
-        self.canion = Canion::default();
+        self.arsenal = Arsenal::nuevo();
         self.turbo = Turbo::default();
         self.silos = CampoDeSilos::nuevo();
         self.amenazas = Amenazas::nuevas();
-        self.laseres.vaciar();
         self.tiros_enemigos.vaciar();
         self.persecucion = Persecucion::default();
         self.puntaje.reiniciar();
@@ -71,50 +67,37 @@ impl Partida {
             .actualizar(pide_turbo && !self.nave.esta_derribada(), delta);
     }
 
-    fn disparar(&mut self, entrada: &Entrada, delta: f32) {
-        let gatillo = entrada.esta_pulsada(TECLA_DE_DISPARO) && !self.nave.esta_derribada();
-        let estaba_sobrecalentado = self.canion.esta_sobrecalentado();
-        if let Some(lado) = self.canion.actualizar(gatillo, delta) {
-            let salida = Vec3::new(
-                SALIDA_DEL_LASER.x * lado,
-                SALIDA_DEL_LASER.y,
-                SALIDA_DEL_LASER.z,
-            );
-            let origen = self.nave.posicion().extend(0.0) + salida;
-            self.laseres
-                .lanzar(origen, Vec3::NEG_Z * VELOCIDAD_DEL_LASER);
-            self.sucesos.push(Suceso::Disparo);
-        }
-        if self.canion.esta_sobrecalentado() && !estaba_sobrecalentado {
-            self.sucesos.push(Suceso::Sobrecalentamiento);
-        }
-    }
-
     fn mover_el_mundo(&mut self, delta: f32) {
         let velocidad_de_avance = self.turbo.velocidad_de_avance();
+        let trampa = self.arsenal.trampa();
         self.silos.actualizar(velocidad_de_avance, delta);
         let acoso = Acoso {
             objetivo: self.nave.posicion(),
             velocidad_de_avance,
             disparos: &mut self.tiros_enemigos,
             hay_tregua: false,
+            trampa,
         };
         self.amenazas.actualizar(delta, acoso, &mut self.sucesos);
-        self.laseres.actualizar(delta);
         self.tiros_enemigos.actualizar(delta);
+        self.tiros_enemigos
+            .retirar_si(|punto| atrapa(trampa, punto));
         self.efectos.actualizar(velocidad_de_avance, delta);
+        if self.nave.esta_derrapando() {
+            self.efectos.chispear(self.nave.posicion().extend(0.0));
+        }
     }
 
     fn resolver_laseres(&mut self) {
         let Self {
-            laseres,
+            arsenal,
             amenazas,
             silos,
             efectos,
             sucesos,
             ..
         } = self;
-        laseres.retirar_si(|punto| {
+        arsenal.laseres().retirar_si(|punto| {
             let impacto = amenazas
                 .recibir_disparo(punto, RADIO_DEL_LASER)
                 .map(|baja| (baja.suceso, baja.lugar))
@@ -173,24 +156,25 @@ impl Partida {
             self.nave.reparar();
             self.tiros_enemigos.vaciar();
         }
+        self.arsenal.reabastecer_por(&self.sucesos);
         self.sonidos.anunciar(&self.sucesos, altavoz);
         self.puntaje.anotar(&self.sucesos);
         self.sucesos.clear();
     }
 
     fn interfaz(&self) -> Interfaz {
-        Interfaz {
+        let mut interfaz = Interfaz {
             avisos_de_borde: self.nave.avisos_de_borde(),
             destello: self.efectos.destello(),
             barra: self.nave.casco_restante(),
             segmentos_de_barra: CASCO_COMPLETO,
-            barra_secundaria: self.canion.calor(),
-            alerta_secundaria: self.canion.esta_sobrecalentado(),
             barra_superior: self.amenazas.vida_del_jefe(),
             marcador: self.puntaje.actual(),
             marcador_secundario: self.puntaje.mejor(),
             ..Interfaz::default()
-        }
+        };
+        self.arsenal.anotar_en(&mut interfaz);
+        interfaz
     }
 
     fn transformacion_de_la_mira(&self) -> Mat4 {
@@ -205,11 +189,10 @@ impl Juego for Partida {
     fn crear(almacen: &mut Almacen) -> Resultado<Self> {
         Ok(Self {
             nave: Nave::default(),
-            canion: Canion::default(),
+            arsenal: Arsenal::nuevo(),
             turbo: Turbo::default(),
             silos: CampoDeSilos::nuevo(),
             amenazas: Amenazas::nuevas(),
-            laseres: Proyectiles::nuevos(0.5, 8.0, 1.7),
             tiros_enemigos: Proyectiles::nuevos(0.45, 2.6, 5.0),
             efectos: Efectos::nuevos(),
             persecucion: Persecucion::default(),
@@ -223,7 +206,8 @@ impl Juego for Partida {
     fn actualizar(&mut self, entrada: &Entrada, altavoz: &mut Altavoz, delta: f32) {
         self.regular_turbo(entrada, delta);
         self.nave.actualizar(entrada.direccion(), delta);
-        self.disparar(entrada, delta);
+        self.arsenal
+            .actualizar(entrada, &mut self.nave, delta, &mut self.sucesos);
         self.mover_el_mundo(delta);
         self.resolver_laseres();
         self.resolver_golpes_a_la_nave();
@@ -252,7 +236,9 @@ impl Juego for Partida {
         escena.agregar_varios(modelos.silo, self.silos.transformaciones());
         escena.agregar_varios(modelos.segador, amenazas.segadores());
         escena.agregar_varios(modelos.trillador, amenazas.jefes());
-        escena.agregar_varios(modelos.laser, self.laseres.transformaciones());
+        escena.agregar_varios(modelos.laser, self.arsenal.rayos());
+        escena.agregar_varios(modelos.semilla, self.arsenal.semillas_en_vuelo());
+        escena.agregar_varios(modelos.enredadera, self.arsenal.enredaderas().into_iter());
         escena.agregar_varios(modelos.tiro_enemigo, self.tiros_enemigos.transformaciones());
         escena.agregar_varios(modelos.chispa, self.efectos.chispas());
         escena.agregar_varios(modelos.semilla, self.efectos.semillas());

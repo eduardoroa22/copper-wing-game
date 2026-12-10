@@ -21,6 +21,9 @@ const RITMO_DE_FLOTACION: f32 = 2.0;
 const ALTURA_DE_FLOTACION: f32 = 0.08;
 const IMPULSO_DE_CHOQUE: f32 = 20.0;
 const TIEMPO_INVULNERABLE: f32 = 1.6;
+const VELOCIDAD_DE_DERRAPE: f32 = 58.0;
+const DURACION_DEL_DERRAPE: f32 = 0.35;
+const ALABEO_DEL_DERRAPE: f32 = 0.55;
 const RITMO_DE_PARPADEO: f32 = 14.0;
 const GRAVEDAD_DE_CAIDA: f32 = 26.0;
 const GIRO_DE_CAIDA: f32 = 7.0;
@@ -33,6 +36,8 @@ pub struct Nave {
     casco: u32,
     tiempo_invulnerable: f32,
     tiempo_de_caida: f32,
+    tiempo_de_derrape: f32,
+    sentido_del_derrape: f32,
 }
 
 impl Default for Nave {
@@ -44,6 +49,8 @@ impl Default for Nave {
             casco: CASCO_COMPLETO,
             tiempo_invulnerable: 0.0,
             tiempo_de_caida: 0.0,
+            tiempo_de_derrape: 0.0,
+            sentido_del_derrape: 0.0,
         }
     }
 }
@@ -60,10 +67,22 @@ impl Nave {
         self.velocidad = self.velocidad.lerp(velocidad_deseada, avance);
         self.posicion += self.velocidad * delta;
         self.tiempo_invulnerable = (self.tiempo_invulnerable - delta).max(0.0);
+        self.tiempo_de_derrape = (self.tiempo_de_derrape - delta).max(0.0);
+    }
+
+    pub fn derrapar(&mut self, sentido: f32) {
+        self.velocidad.x = sentido * VELOCIDAD_DE_DERRAPE;
+        self.sentido_del_derrape = sentido;
+        self.tiempo_de_derrape = DURACION_DEL_DERRAPE;
+    }
+
+    pub fn esta_derrapando(&self) -> bool {
+        self.tiempo_de_derrape > 0.0
     }
 
     pub fn recibir_golpe(&mut self, alejamiento: Vec2) -> bool {
-        if self.esta_derribada() || self.tiempo_invulnerable > 0.0 {
+        let esta_protegida = self.tiempo_invulnerable > 0.0 || self.esta_derrapando();
+        if self.esta_derribada() || esta_protegida {
             return false;
         }
         self.casco -= 1;
@@ -112,11 +131,13 @@ impl Nave {
         let empuje = (self.velocidad / VELOCIDAD_MAXIMA).clamp_length_max(1.5);
         let flotacion = (self.tiempo_de_vuelo * RITMO_DE_FLOTACION).sin() * ALTURA_DE_FLOTACION;
         let lugar = Vec3::new(self.posicion.x, self.posicion.y + flotacion, 0.0);
+        let fuerza_del_derrape = self.tiempo_de_derrape / DURACION_DEL_DERRAPE;
+        let inclinacion_extra = self.sentido_del_derrape * ALABEO_DEL_DERRAPE * fuerza_del_derrape;
         let actitud = Mat4::from_euler(
             EulerRot::YXZ,
             -empuje.x * GUINIADA_MAXIMA,
             empuje.y * CABECEO_MAXIMO,
-            -empuje.x * ALABEO_MAXIMO + self.tiempo_de_caida * GIRO_DE_CAIDA,
+            -empuje.x * ALABEO_MAXIMO + self.tiempo_de_caida * GIRO_DE_CAIDA - inclinacion_extra,
         );
         Mat4::from_translation(lugar)
             * actitud
@@ -177,6 +198,18 @@ mod pruebas {
         assert!(nave.recibir_golpe(Vec2::X));
         assert!(!nave.recibir_golpe(Vec2::X));
         assert_eq!(nave.casco, CASCO_COMPLETO - 1);
+    }
+
+    #[test]
+    fn el_derrape_desplaza_de_golpe_y_protege_mientras_dura() {
+        let mut nave = Nave::default();
+        nave.derrapar(1.0);
+        assert!(nave.esta_derrapando());
+        assert!(!nave.recibir_golpe(Vec2::X));
+        volar(&mut nave, Vec2::ZERO, 30);
+        assert!(nave.posicion().x > 6.0);
+        assert!(!nave.esta_derrapando());
+        assert!(nave.recibir_golpe(Vec2::X));
     }
 
     #[test]

@@ -19,6 +19,9 @@ pub struct Sonidos {
     jefe_derribado: IdSonido,
     bocina: IdSonido,
     victoria: IdSonido,
+    derrape: IdSonido,
+    bomba_lanzada: IdSonido,
+    bomba_florece: IdSonido,
 }
 
 impl Sonidos {
@@ -63,6 +66,15 @@ impl Sonidos {
                 &estallido(1.8, 0.05, 0.55, &mut azar),
                 &barrido(260.0, 30.0, 1.6, 0.4),
             )),
+            derrape: altavoz.registrar(&mezclar(
+                &estallido(0.28, 0.7, 0.16, &mut azar),
+                &barrido(420.0, 980.0, 0.22, 0.12),
+            )),
+            bomba_lanzada: altavoz.registrar(&barrido(320.0, 150.0, 0.25, 0.3)),
+            bomba_florece: altavoz.registrar(&mezclar(
+                &estallido(0.9, 0.12, 0.3, &mut azar),
+                &barrido(140.0, 560.0, 0.7, 0.28),
+            )),
             bocina: altavoz.registrar(&mezclar(
                 &barrido(55.0, 82.0, 3.0, 0.55),
                 &barrido(110.0, 123.0, 3.0, 0.3),
@@ -103,6 +115,9 @@ impl Sonidos {
             Suceso::CascoBlindado => self.impacto,
             Suceso::CosechadoraLlega => self.bocina,
             Suceso::CosechadoraVencida => self.victoria,
+            Suceso::Derrape => self.derrape,
+            Suceso::BombaLanzada => self.bomba_lanzada,
+            Suceso::BombaFlorece => self.bomba_florece,
         }
     }
 }

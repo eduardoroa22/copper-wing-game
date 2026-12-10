@@ -3,6 +3,7 @@ use std::f32::consts::PI;
 use glam::{Mat4, Vec2, Vec3};
 
 use super::proyectiles::Proyectiles;
+use super::trampa::{Trampa, atrapa};
 use crate::utilidades::Azar;
 
 const SEGADORES_POR_OLEADA: usize = 5;
@@ -63,6 +64,7 @@ pub struct Acoso<'a> {
     pub velocidad_de_avance: f32,
     pub disparos: &'a mut Proyectiles,
     pub hay_tregua: bool,
+    pub trampa: Option<Trampa>,
 }
 
 pub struct Enjambre {
@@ -88,6 +90,9 @@ impl Enjambre {
         }
         let blanco = acoso.objetivo.extend(0.0);
         for segador in &mut self.segadores {
+            if atrapa(acoso.trampa, segador.posicion()) {
+                continue;
+            }
             segador.tiempo += delta;
             segador.ancla.z += acoso.velocidad_de_avance * segador.fraccion_del_avance() * delta;
             segador.espera_de_tiro -= delta;
@@ -190,6 +195,7 @@ mod pruebas {
                 velocidad_de_avance: 70.0,
                 disparos: &mut *disparos,
                 hay_tregua: false,
+                trampa: None,
             };
             enjambre.actualizar(1.0 / 60.0, acoso);
         }
