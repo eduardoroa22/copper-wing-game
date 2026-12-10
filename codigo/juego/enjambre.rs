@@ -31,6 +31,7 @@ const FORMACIONES: [[Vec3; SEGADORES_POR_OLEADA]; 3] = [
     ],
 ];
 const PRIMERA_OLEADA: f32 = 2.5;
+const OLEADAS_SIN_DISPAROS: u32 = 1;
 const INTERVALO_DE_OLEADAS: f32 = 5.0;
 const PROFUNDIDAD_DE_ENTRADA: f32 = -430.0;
 const LIMITE_TRASERO: f32 = 18.0;
@@ -57,6 +58,7 @@ struct Segador {
     fase: f32,
     tiempo: f32,
     espera_de_tiro: f32,
+    va_armado: bool,
 }
 
 pub struct Acoso<'a> {
@@ -71,6 +73,7 @@ pub struct Enjambre {
     segadores: Vec<Segador>,
     azar: Azar,
     espera_de_oleada: f32,
+    oleadas_lanzadas: u32,
 }
 
 impl Enjambre {
@@ -79,6 +82,7 @@ impl Enjambre {
             segadores: Vec::new(),
             azar: Azar::nuevo(SEMILLA),
             espera_de_oleada: PRIMERA_OLEADA,
+            oleadas_lanzadas: 0,
         }
     }
 
@@ -134,6 +138,8 @@ impl Enjambre {
             .extend(PROFUNDIDAD_DE_ENTRADA);
         let formacion = FORMACIONES[self.azar.indice(FORMACIONES.len())];
         let fase = self.azar.entre(0.0, PI * 2.0);
+        let va_armado = self.oleadas_lanzadas >= OLEADAS_SIN_DISPAROS;
+        self.oleadas_lanzadas += 1;
         for puesto in formacion {
             let espera_de_tiro = self.azar.entre(0.0, ESPERA_DE_TIRO_MAXIMA);
             self.segadores.push(Segador {
@@ -141,6 +147,7 @@ impl Enjambre {
                 fase,
                 tiempo: 0.0,
                 espera_de_tiro,
+                va_armado,
             });
         }
     }
@@ -169,7 +176,7 @@ impl Segador {
     fn puede_tirar(&self) -> bool {
         let esta_a_tiro =
             self.ancla.z > DISTANCIA_DE_TIRO_LEJANA && self.ancla.z < DISTANCIA_DE_TIRO_CERCANA;
-        esta_a_tiro && self.espera_de_tiro <= 0.0
+        self.va_armado && esta_a_tiro && self.espera_de_tiro <= 0.0
     }
 
     fn transformacion(&self) -> Mat4 {
@@ -202,12 +209,14 @@ mod pruebas {
     }
 
     #[test]
-    fn la_primera_oleada_llega_completa_y_dispara() {
+    fn la_primera_oleada_llega_completa_y_no_dispara_pero_la_segunda_si() {
         let mut enjambre = Enjambre::nuevo();
         let mut disparos = Proyectiles::nuevos(0.3, 2.0, 60.0);
         avanzar(&mut enjambre, &mut disparos, PRIMERA_OLEADA + 0.1);
         assert_eq!(enjambre.transformaciones().count(), SEGADORES_POR_OLEADA);
         avanzar(&mut enjambre, &mut disparos, 4.5);
+        assert_eq!(disparos.transformaciones().count(), 0);
+        avanzar(&mut enjambre, &mut disparos, 10.0);
         assert!(disparos.transformaciones().count() > 0);
     }
 

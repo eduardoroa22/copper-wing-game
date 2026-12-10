@@ -23,15 +23,19 @@ impl Entrada {
             return;
         };
         match evento.state {
-            ElementState::Pressed => {
-                if self.pulsadas.insert(tecla) {
-                    self.recien_pulsadas.insert(tecla);
-                }
-            }
-            ElementState::Released => {
-                self.pulsadas.remove(&tecla);
-            }
+            ElementState::Pressed => self.pulsar(tecla),
+            ElementState::Released => self.soltar(tecla),
         }
+    }
+
+    pub fn pulsar(&mut self, tecla: Tecla) {
+        if self.pulsadas.insert(tecla) {
+            self.recien_pulsadas.insert(tecla);
+        }
+    }
+
+    pub fn soltar(&mut self, tecla: Tecla) {
+        self.pulsadas.remove(&tecla);
     }
 
     pub fn soltar_todo(&mut self) {

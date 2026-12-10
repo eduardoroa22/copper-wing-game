@@ -9,7 +9,7 @@ use super::trillador::Trillador;
 const ESPERA_DEL_PRIMER_JEFE: f32 = 28.0;
 const ESPERA_ENTRE_JEFES: f32 = 40.0;
 const ESPERA_DE_LA_COSECHADORA: f32 = 12.0;
-const VIDA_DEL_PRIMER_JEFE: u32 = 45;
+const VIDA_DEL_PRIMER_JEFE: u32 = 95;
 const VIDA_EXTRA_POR_DERROTA: u32 = 15;
 const GROSOR_DE_LA_SENIAL: f32 = 0.5;
 const TAMANIO_DE_LA_SENIAL: f32 = 0.55;
