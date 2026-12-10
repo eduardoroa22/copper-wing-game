@@ -1,0 +1,17 @@
+/target/
+.claude/
+.agent/
+.agents/
+*.md
+!/README.md
+.vscode/
+.idea/
+*.blend1
+*.tmp
+.DS_Store
+Thumbs.db
+/recursos/referencias/
+/material_canal/
+/recursos/modelos/originales/
+__pycache__/
+*.pyc

@@ -1,0 +1,26 @@
+[workspace]
+members = [".", "herramientas/verificador"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+authors = ["Eduardo Roa"]
+repository = "https://github.com/eduardoroa22/copper-wing-game"
+
+[package]
+name = "copper-wing"
+description = "Juego de naves 3D de codigo abierto hecho en Rust sin motor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "copper-wing"
+path = "codigo/principal.rs"
+
+[dependencies]
