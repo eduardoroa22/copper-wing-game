@@ -93,8 +93,8 @@ impl Arsenal {
         ];
     }
 
-    pub fn rayos(&self) -> impl Iterator<Item = Mat4> + '_ {
-        self.laseres.transformaciones()
+    pub fn rayos(&self) -> impl Iterator<Item = (Vec3, Vec3)> + '_ {
+        self.laseres.trazos()
     }
 
     pub fn semillas_en_vuelo(&self) -> impl Iterator<Item = Mat4> + '_ {

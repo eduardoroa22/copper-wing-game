@@ -1,5 +1,8 @@
 use glam::{Mat4, Vec3};
 
+use super::malla::Instancia;
+use super::resalte::Resalte;
+use super::resplandor::Resplandor;
 use super::{Camara, Texto};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -53,12 +56,14 @@ pub struct Escena {
     pub interfaz: Interfaz,
     pub retrato: Option<Retrato>,
     textos: Vec<Texto>,
-    instancias: Vec<(IdModelo, Mat4)>,
+    instancias: Vec<(IdModelo, Instancia)>,
+    resplandores: Vec<Resplandor>,
 }
 
 impl Escena {
     pub fn vaciar(&mut self) {
         self.instancias.clear();
+        self.resplandores.clear();
         self.textos.clear();
         self.retrato = None;
     }
@@ -72,7 +77,12 @@ impl Escena {
     }
 
     pub fn agregar(&mut self, modelo: IdModelo, transformacion: Mat4) {
-        self.instancias.push((modelo, transformacion));
+        self.agregar_resaltado(modelo, transformacion, Resalte::NEUTRO);
+    }
+
+    pub fn agregar_resaltado(&mut self, modelo: IdModelo, transformacion: Mat4, resalte: Resalte) {
+        self.instancias
+            .push((modelo, Instancia::nueva(transformacion, resalte)));
     }
 
     pub fn agregar_varios(
@@ -80,15 +90,38 @@ impl Escena {
         modelo: IdModelo,
         transformaciones: impl Iterator<Item = Mat4>,
     ) {
-        self.instancias
-            .extend(transformaciones.map(|transformacion| (modelo, transformacion)));
+        self.agregar_varios_resaltados(modelo, transformaciones, Resalte::NEUTRO);
     }
 
-    pub fn transformaciones_de(&self, modelo: IdModelo) -> Vec<[[f32; 4]; 4]> {
+    pub fn agregar_varios_resaltados(
+        &mut self,
+        modelo: IdModelo,
+        transformaciones: impl Iterator<Item = Mat4>,
+        resalte: Resalte,
+    ) {
+        self.instancias.extend(
+            transformaciones
+                .map(|transformacion| (modelo, Instancia::nueva(transformacion, resalte))),
+        );
+    }
+
+    pub fn agregar_resplandor(&mut self, resplandor: Resplandor) {
+        self.resplandores.push(resplandor);
+    }
+
+    pub fn agregar_resplandores(&mut self, resplandores: impl Iterator<Item = Resplandor>) {
+        self.resplandores.extend(resplandores);
+    }
+
+    pub fn resplandores(&self) -> &[Resplandor] {
+        &self.resplandores
+    }
+
+    pub fn instancias_de(&self, modelo: IdModelo) -> Vec<Instancia> {
         self.instancias
             .iter()
             .filter(|(id, _)| *id == modelo)
-            .map(|(_, transformacion)| transformacion.to_cols_array_2d())
+            .map(|(_, instancia)| *instancia)
             .collect()
     }
 }

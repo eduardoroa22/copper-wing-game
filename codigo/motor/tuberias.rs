@@ -1,10 +1,12 @@
 use super::malla::{disposicion_de_instancias, disposicion_de_vertices};
+use super::resplandor::disposicion_de_resplandores;
 use super::textura::{FORMATO_DE_PROFUNDIDAD, MUESTRAS_POR_PIXEL};
 
 const SOMBREADOR_DE_MODELOS: &str = include_str!("../../sombreadores/modelo.wgsl");
 const SOMBREADOR_DE_CIELO: &str = include_str!("../../sombreadores/cielo.wgsl");
 const SOMBREADOR_DE_INTERFAZ: &str = include_str!("../../sombreadores/interfaz.wgsl");
 const SOMBREADOR_DE_TEXTO: &str = include_str!("../../sombreadores/texto.wgsl");
+const SOMBREADOR_DE_RESPLANDOR: &str = include_str!("../../sombreadores/resplandor.wgsl");
 
 pub fn crear_disposicion_de_uniforme(dispositivo: &wgpu::Device) -> wgpu::BindGroupLayout {
     dispositivo.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
@@ -64,6 +66,24 @@ pub fn crear_tuberia_de_modelos(
         escribe_profundidad: true,
         comparacion: wgpu::CompareFunction::Less,
         mezcla: None,
+    };
+    plano.construir(dispositivo)
+}
+
+pub fn crear_tuberia_de_resplandor(
+    dispositivo: &wgpu::Device,
+    formato: wgpu::TextureFormat,
+    disposiciones: &[Option<&wgpu::BindGroupLayout>],
+) -> wgpu::RenderPipeline {
+    let plano = Plano {
+        codigo: SOMBREADOR_DE_RESPLANDOR,
+        formato,
+        disposiciones,
+        bufers: &[Some(disposicion_de_resplandores())],
+        caras_ocultas: None,
+        escribe_profundidad: false,
+        comparacion: wgpu::CompareFunction::Less,
+        mezcla: Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING),
     };
     plano.construir(dispositivo)
 }

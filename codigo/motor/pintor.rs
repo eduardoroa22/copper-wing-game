@@ -3,6 +3,7 @@ use wgpu::util::{BufferInitDescriptor, DeviceExt};
 
 use super::altavoz::Altavoz;
 use super::capa_de_interfaz::CapaDeInterfaz;
+use super::capa_de_resplandor::CapaDeResplandor;
 use super::capa_de_retrato::{CapaDeRetrato, Pincel};
 use super::capa_de_texto::CapaDeTexto;
 use super::datos_de_camara::DatosDeCamara;
@@ -24,6 +25,7 @@ pub struct Pintor {
     disposicion_de_textura: wgpu::BindGroupLayout,
     muestreador: wgpu::Sampler,
     modelos: Vec<ModeloGpu>,
+    capa_de_resplandor: CapaDeResplandor,
     capa_de_interfaz: CapaDeInterfaz,
     capa_de_texto: CapaDeTexto,
     capa_de_retrato: CapaDeRetrato,
@@ -96,6 +98,11 @@ impl Pintor {
             disposicion_de_textura,
             muestreador: crear_muestreador(dispositivo),
             modelos: Vec::new(),
+            capa_de_resplandor: CapaDeResplandor::crear(
+                dispositivo,
+                lienzo.formato(),
+                &disposicion_de_camara,
+            ),
             capa_de_interfaz: CapaDeInterfaz::crear(dispositivo, lienzo.formato()),
             capa_de_texto: CapaDeTexto::crear(dispositivo, lienzo.formato()),
             capa_de_retrato: CapaDeRetrato::crear(dispositivo, &disposicion_de_camara),
@@ -168,9 +175,11 @@ impl Pintor {
         pase.draw(0..3, 0..1);
         pase.set_pipeline(&self.tuberia_de_modelos);
         for (indice, modelo) in self.modelos.iter().enumerate() {
-            let transformaciones = escena.transformaciones_de(IdModelo(indice));
-            modelo.dibujar(&lienzo.cola, &mut pase, &transformaciones);
+            let instancias = escena.instancias_de(IdModelo(indice));
+            modelo.dibujar(&lienzo.cola, &mut pase, &instancias);
         }
+        self.capa_de_resplandor
+            .dibujar(&lienzo.cola, &mut pase, escena.resplandores());
         let (ancho, alto) = lienzo.tamanio();
         self.capa_de_interfaz
             .dibujar(&lienzo.cola, &mut pase, &escena.interfaz, ancho / alto);

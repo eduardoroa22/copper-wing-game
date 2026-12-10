@@ -18,6 +18,8 @@ struct EntradaVertice {
     @location(4) columna_b: vec4<f32>,
     @location(5) columna_c: vec4<f32>,
     @location(6) columna_d: vec4<f32>,
+    @location(7) borde: vec4<f32>,
+    @location(8) destello: vec4<f32>,
 };
 
 struct SalidaVertice {
@@ -25,11 +27,15 @@ struct SalidaVertice {
     @location(0) normal: vec3<f32>,
     @location(1) coordenada: vec2<f32>,
     @location(2) mundo: vec3<f32>,
+    @location(3) @interpolate(flat) borde: vec4<f32>,
+    @location(4) @interpolate(flat) destello: vec4<f32>,
 };
 
 const LUZ_AMBIENTE: f32 = 0.72;
 const LUZ_DIRECTA: f32 = 0.45;
 const BRILLO_LUMINOSO: f32 = 1.7;
+const AGUDEZA_DEL_BORDE: f32 = 2.6;
+const BORDE_DEL_DESTELLO: f32 = 0.6;
 
 @vertex
 fn vertice(entrada: EntradaVertice) -> SalidaVertice {
@@ -45,6 +51,8 @@ fn vertice(entrada: EntradaVertice) -> SalidaVertice {
     salida.normal = (transformacion * vec4<f32>(entrada.normal, 0.0)).xyz;
     salida.coordenada = entrada.coordenada;
     salida.mundo = mundo.xyz;
+    salida.borde = entrada.borde;
+    salida.destello = entrada.destello;
     return salida;
 }
 
@@ -54,7 +62,13 @@ fn fragmento(entrada: SalidaVertice) -> @location(0) vec4<f32> {
     let color = muestra.rgb;
     let normal = normalize(entrada.normal);
     let difusa = max(dot(normal, normalize(camara.luz.xyz)), 0.0);
-    let iluminado = color * (LUZ_AMBIENTE + LUZ_DIRECTA * difusa);
+    let hacia_camara = normalize(camara.posicion.xyz - entrada.mundo);
+    let rasante = 1.0 - clamp(dot(normal, hacia_camara), 0.0, 1.0);
+    let silueta = pow(rasante, AGUDEZA_DEL_BORDE);
+    let con_borde = color * (LUZ_AMBIENTE + LUZ_DIRECTA * difusa)
+        + entrada.borde.rgb * entrada.borde.a * silueta;
+    let fuerza_del_destello = entrada.destello.a * (1.0 - BORDE_DEL_DESTELLO + BORDE_DEL_DESTELLO * silueta);
+    let iluminado = mix(con_borde, entrada.destello.rgb, clamp(fuerza_del_destello, 0.0, 1.0));
     let distancia = distance(entrada.mundo, camara.posicion.xyz);
     let lejania = clamp(distancia / camara.niebla.w, 0.0, 1.0);
     let mezcla = lejania * lejania;

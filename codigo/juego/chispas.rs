@@ -1,5 +1,6 @@
 use glam::{Mat4, Quat, Vec3};
 
+use super::persecucion::FONDO_VISIBLE;
 use crate::utilidades::Azar;
 
 const CHISPAS_MAXIMAS: usize = 400;
@@ -67,16 +68,29 @@ impl Chispas {
             chispa.posicion += (chispa.velocidad + arrastre) * delta;
             chispa.vida -= delta;
         }
-        self.lista.retain(|chispa| chispa.vida > 0.0);
+        self.lista
+            .retain(|chispa| chispa.vida > 0.0 && chispa.posicion.z <= FONDO_VISIBLE);
+    }
+
+    pub fn puntos(&self) -> impl Iterator<Item = (Vec3, f32)> + '_ {
+        self.lista
+            .iter()
+            .map(|chispa| (chispa.posicion, chispa.tamanio_actual()))
     }
 
     pub fn transformaciones(&self) -> impl Iterator<Item = Mat4> + '_ {
         self.lista.iter().map(|chispa| {
-            let tamanio = chispa.tamanio * chispa.vida / chispa.duracion;
+            let tamanio = chispa.tamanio_actual();
             let giro = Quat::from_rotation_z(chispa.vida * RITMO_DE_GIRO)
                 * Quat::from_rotation_x(chispa.vida * RITMO_DE_GIRO);
             Mat4::from_scale_rotation_translation(Vec3::splat(tamanio), giro, chispa.posicion)
         })
+    }
+}
+
+impl Chispa {
+    fn tamanio_actual(&self) -> f32 {
+        self.tamanio * self.vida / self.duracion
     }
 }
 
@@ -92,6 +106,16 @@ mod pruebas {
         assert_eq!(chispas.transformaciones().count(), 20);
         chispas.actualizar(0.0, DURACION_MAXIMA + 0.1);
         assert_eq!(chispas.transformaciones().count(), 0);
+    }
+
+    #[test]
+    fn las_chispas_que_vuelan_hacia_la_camara_se_retiran() {
+        let mut chispas = Chispas::nuevas(1);
+        chispas.soltar(Vec3::ZERO, Vec3::Z * 40.0, 5.0, 0.3);
+        chispas.actualizar(0.0, 0.05);
+        assert_eq!(chispas.puntos().count(), 1);
+        chispas.actualizar(0.0, 0.1);
+        assert_eq!(chispas.puntos().count(), 0);
     }
 
     #[test]

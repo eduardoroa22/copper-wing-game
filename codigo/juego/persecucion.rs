@@ -3,6 +3,8 @@ use glam::{Vec2, Vec3};
 use crate::motor::Camara;
 use crate::utilidades::factor_de_suavizado;
 
+pub const FONDO_VISIBLE: f32 = 3.0;
+
 const SEGUIMIENTO: f32 = 0.88;
 const RAPIDEZ_DE_SEGUIMIENTO: f32 = 3.2;
 const DISTANCIA: f32 = 9.0;

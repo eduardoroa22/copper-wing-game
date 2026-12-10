@@ -1,12 +1,12 @@
 use glam::{Mat4, Quat, Vec2, Vec3};
 
+use super::persecucion::FONDO_VISIBLE;
 use super::sucesos::Suceso;
 use crate::utilidades::Azar;
 
 const PRIMER_BIDON: f32 = 8.0;
 const ESPERA_ENTRE_BIDONES: f32 = 11.0;
 const PROFUNDIDAD_DE_ENTRADA: f32 = -420.0;
-const LIMITE_TRASERO: f32 = 18.0;
 const ZONA_DE_BIDONES: Vec2 = Vec2::new(26.0, 14.0);
 const SEMILLAS_POR_SILO: usize = 4;
 const DISPERSION_DE_SEMILLAS: f32 = 3.5;
@@ -83,7 +83,7 @@ impl Recolectables {
             }
         }
         self.lista
-            .retain(|recolectable| recolectable.posicion.z <= LIMITE_TRASERO);
+            .retain(|recolectable| recolectable.posicion.z <= FONDO_VISIBLE);
     }
 
     pub fn recoger(&mut self, lugar: Vec3, sucesos: &mut Vec<Suceso>) {
