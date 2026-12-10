@@ -1,26 +1,6 @@
 use crate::motor::Tinte;
 
-pub const PASTO: Tinte = Tinte::mate([92, 146, 72]);
-pub const PASTO_OSCURO: Tinte = Tinte::mate([70, 118, 60]);
-pub const TRIGO: Tinte = Tinte::mate([222, 176, 78]);
-pub const TRIGO_MADURO: Tinte = Tinte::mate([196, 142, 58]);
-pub const SURCO: Tinte = Tinte::mate([92, 62, 42]);
-pub const TIERRA: Tinte = Tinte::mate([128, 90, 60]);
-pub const ROCA: Tinte = Tinte::mate([132, 112, 98]);
-pub const ROCA_OSCURA: Tinte = Tinte::mate([94, 80, 74]);
-pub const ROCA_DEL_FONDO: Tinte = Tinte::mate([66, 56, 58]);
-pub const HOJA: Tinte = Tinte::mate([52, 112, 62]);
-pub const HOJA_CLARA: Tinte = Tinte::mate([108, 168, 74]);
-pub const TRONCO: Tinte = Tinte::mate([92, 62, 40]);
 pub const HUESO: Tinte = Tinte::mate([228, 214, 188]);
 pub const COBRE: Tinte = Tinte::mate([184, 108, 62]);
 pub const COBRE_OSCURO: Tinte = Tinte::mate([128, 70, 42]);
-pub const TEAL_PINTADO: Tinte = Tinte::mate([52, 140, 132]);
 pub const LUZ_TEAL: Tinte = Tinte::luminoso([60, 230, 210]);
-pub const ACERO: Tinte = Tinte::mate([58, 60, 66]);
-pub const ACERO_CLARO: Tinte = Tinte::mate([96, 100, 108]);
-pub const PELIGRO: Tinte = Tinte::mate([232, 112, 30]);
-pub const LUZ_ROJA: Tinte = Tinte::luminoso([255, 45, 25]);
-pub const LUZ_TOXICA: Tinte = Tinte::luminoso([150, 255, 70]);
-pub const MADERA: Tinte = Tinte::mate([118, 80, 48]);
-pub const TRAPO: Tinte = Tinte::mate([168, 150, 116]);

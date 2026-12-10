@@ -8,7 +8,8 @@ use super::piezas::TODAS_LAS_PIEZAS;
 use super::puntaje::Puntaje;
 use super::radio::transmision;
 use super::resaltes::{
-    RESALTE_DE_SILO, RESALTE_DEL_CAMPO, RESALTE_ENEMIGO, resalte_de_cobre, resalte_de_pieza,
+    RESALTE_DE_SEMILLA, RESALTE_DE_SILO, RESALTE_DEL_CAMPO, RESALTE_ENEMIGO, resalte_de_cobre,
+    resalte_de_pieza,
 };
 use super::retratos::retrato_de;
 use super::simulacion::Simulacion;
@@ -184,10 +185,13 @@ impl Partida {
         escena.agregar_varios(modelos.enredadera, arsenal.enredaderas().into_iter());
         escena.agregar_varios(modelos.chispa, simulacion.efectos.chispas());
         escena.agregar_varios(modelos.estela, simulacion.efectos.estela());
-        escena.agregar_varios(modelos.semilla, simulacion.efectos.semillas());
         escena.agregar_varios(modelos.bidon, recolectables.bidones());
-        escena.agregar_varios(modelos.laser, recolectables.halos());
-        escena.agregar_varios(modelos.semilla, recolectables.semillas());
+        let semillas = recolectables
+            .semillas()
+            .chain(simulacion.efectos.semillas());
+        escena.agregar_varios_resaltados(modelos.semilla_dorada, semillas, RESALTE_DE_SEMILLA);
+        escena.agregar_resplandores(recolectables.brillos());
+        escena.agregar_resplandores(amenazas.balizas());
         escena.agregar_resplandores(brillos::de_laseres(arsenal.rayos()));
         escena.agregar_resplandores(brillos::de_tiros_enemigos(
             simulacion.tiros_enemigos.trazos(),

@@ -43,7 +43,7 @@ pub use escena::{Ambiente, Escena, IdModelo, Interfaz, Panel, Retrato, Transmisi
 pub use guardado::{guardar_numero, guardar_texto, leer_numero, leer_texto};
 pub use juego::{Estado, Juego};
 pub use modelo::DatosModelo;
-pub use moldeador::{Moldeador, Tinte, contorno};
+pub use moldeador::{Moldeador, Tinte};
 pub use pintor::Almacen;
 pub use resalte::Resalte;
 pub use resplandor::Resplandor;

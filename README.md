@@ -8,8 +8,12 @@ Godot, solo el lenguaje y librerías gráficas. Pilotas a **Ro**, una mecánica 
 Se construye en público, episodio a episodio, en el canal de YouTube
 [Eduardo Roa | Creo con IA](https://www.youtube.com/@EduaroRoaUpwork): un desarrollador + IA.
 
-> Estado: **prototipo 16**. El nivel 1 se juega de principio a fin, con título, opciones de volumen y
-> pantalla completa, pausa, récord, mando y retratos de Ro y Brújula.
+> Estado: **corte vertical en curso**. El prototipado terminó con el prototipo 16 y ahora el nivel 1 se
+> lleva a calidad final. Ya se juega de principio a fin, con cinemática, título con menú, opciones de
+> volumen, pantalla completa y calidad gráfica, pausa, récord y soporte de mando. Tiene tablero de
+> cabina, radio con los retratos de Ro y Brújula, siluetas con borde y resplandores para leer el combate,
+> y un escenario con modelos pintados a mano: terrazas flotantes, silos, Espantapájaros, Fumigadores,
+> semillas doradas, el Trillador y La Cosechadora.
 
 ## Plataformas
 
@@ -45,8 +49,26 @@ cargo run --release
 | Q / E | Botones superiores | Derrape lateral a izquierda o derecha |
 | F | B | Bomba semilla |
 | Enter | A | Empezar, seguir y volver a volar |
+| W / S o flechas | Cruceta | Elegir en los menús |
+| A / D o flechas | Cruceta | Cambiar volumen y calidad en las opciones |
 | Esc | Start / Select | Pausa; en el título, salir (Select) |
 | F11 | | Pantalla completa |
+
+### Calidad gráfica
+
+El juego elige solo un nivel según la tarjeta gráfica (**automática**) y se puede fijar otro en las
+opciones; la elección se guarda.
+
+| Nivel | Resolución interna | Antialiasing | Detalle |
+|---|---|---|---|
+| Bajo | 70 % | No | Menos silos, chispas y niebla más cercana |
+| Medio | 85 % | 4 muestras | Algo menos de silos y chispas |
+| Alto | 100 % | 4 muestras | Completo |
+| Ultra | Hasta 4K, como máximo el doble | 4 muestras | Completo |
+
+La automática da Alto a las tarjetas dedicadas (Medio si solo hay OpenGL), Medio a las integradas (Bajo
+con OpenGL) y Bajo a las virtuales o por software. Para probar, `COPPER_WING_CALIDAD` (`bajo`,
+`medio`, `alto` o `ultra`) fuerza un nivel y `COPPER_WING_ADAPTADOR=software` usa la tarjeta por software.
 
 ### Música
 

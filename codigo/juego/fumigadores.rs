@@ -1,8 +1,7 @@
-use std::f32::consts::PI;
-
-use glam::{Mat4, Quat, Vec3};
+use glam::{Quat, Vec3};
 
 use super::amenazas::Baja;
+use super::escenario::{RADIO_DEL_FUMIGADOR, boquillas_del_fumigador, forma_del_fumigador};
 use super::piezas::{Pieza, Piezas, caja_girada};
 use super::sucesos::Suceso;
 use super::trampa::{Trampa, atrapa};
@@ -19,7 +18,6 @@ const VELOCIDAD_LATERAL: f32 = 20.0;
 const FRACCION_DEL_AVANCE: f32 = 0.3;
 const LIMITE_TRASERO: f32 = 25.0;
 const VIDA: u32 = 4;
-const RADIO: f32 = 3.4;
 const RITMO_DE_NUBES: f32 = 0.4;
 const TAMANIO_INICIAL_DE_NUBE: f32 = 2.5;
 const TAMANIO_FINAL_DE_NUBE: f32 = 7.5;
@@ -84,7 +82,7 @@ impl Fumigadores {
             if fumigador.espera_de_nube <= 0.0 {
                 fumigador.espera_de_nube = RITMO_DE_NUBES;
                 self.nubes.push(Nube {
-                    posicion: fumigador.posicion - Vec3::Y,
+                    posicion: boquillas_del_fumigador(fumigador.posicion, fumigador.sentido),
                     edad: 0.0,
                 });
             }
@@ -125,9 +123,7 @@ impl Fumigadores {
 
     pub fn agregar_piezas(&self, piezas: &mut Piezas) {
         for fumigador in &self.fumigadores {
-            let giro = if fumigador.sentido > 0.0 { 0.0 } else { PI };
-            let forma =
-                Mat4::from_rotation_translation(Quat::from_rotation_y(giro), fumigador.posicion);
+            let forma = forma_del_fumigador(fumigador.posicion, fumigador.sentido);
             piezas.push((Pieza::Fumigador, forma));
         }
         for nube in &self.nubes {
@@ -152,7 +148,7 @@ impl Fumigadores {
     }
 
     fn indice_del_que_toca(&self, punto: Vec3, radio: f32) -> Option<usize> {
-        let alcance = RADIO + radio;
+        let alcance = RADIO_DEL_FUMIGADOR + radio;
         self.fumigadores
             .iter()
             .position(|fumigador| fumigador.posicion.distance_squared(punto) <= alcance * alcance)

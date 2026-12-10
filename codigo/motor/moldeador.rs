@@ -93,20 +93,6 @@ impl Moldeador {
         self.poligono(tinte, arriba, interior);
     }
 
-    pub fn piramide(&mut self, tinte: Tinte, base: &[Vec3], punta: Vec3) {
-        let interior = centro_de(base).lerp(punta, 0.25);
-        self.abanico(tinte, base, punta, interior);
-        self.poligono(tinte, base, interior);
-    }
-
-    pub fn abanico(&mut self, tinte: Tinte, base: &[Vec3], punta: Vec3, interior: Vec3) {
-        let lados = base.len();
-        for lado in 0..lados {
-            let cara = [base[lado], base[(lado + 1) % lados], punta];
-            self.triangulo(tinte, cara, interior);
-        }
-    }
-
     pub fn caja(&mut self, tinte: Tinte, centro: Vec3, tamanio: Vec3, giro: Quat) {
         let esquinas = ESQUINAS_DE_LA_CAJA.map(|esquina| centro + giro * (esquina * tamanio));
         self.prisma(tinte, &esquinas[..4], &esquinas[4..]);
@@ -142,19 +128,6 @@ impl Moldeador {
         self.tintes.push(tinte);
         self.tintes.len() - 1
     }
-}
-
-pub fn contorno(centro: Vec3, radios: impl IntoIterator<Item = (f32, f32)>) -> Vec<Vec3> {
-    let radios: Vec<(f32, f32)> = radios.into_iter().collect();
-    let lados = radios.len().max(1) as f32;
-    radios
-        .iter()
-        .enumerate()
-        .map(|(lado, (radio_x, radio_z))| {
-            let angulo = lado as f32 / lados * std::f32::consts::TAU;
-            centro + Vec3::new(angulo.cos() * radio_x, 0.0, -angulo.sin() * radio_z)
-        })
-        .collect()
 }
 
 fn centro_de(puntos: &[Vec3]) -> Vec3 {

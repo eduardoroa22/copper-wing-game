@@ -8,6 +8,7 @@ use super::piezas::Piezas;
 use super::sucesos::Suceso;
 use super::trampa::atrapa;
 use super::trillador::Trillador;
+use crate::motor::Resplandor;
 
 const VIDA_DEL_TRILLADOR: u32 = 95;
 const GROSOR_DE_LA_SENIAL: f32 = 0.5;
@@ -136,6 +137,10 @@ impl Amenazas {
         self.cultivos.agregar_piezas(&mut piezas);
         self.fumigadores.agregar_piezas(&mut piezas);
         piezas
+    }
+
+    pub fn balizas(&self) -> impl Iterator<Item = Resplandor> + '_ {
+        self.cultivos.balizas()
     }
 
     #[cfg(test)]
