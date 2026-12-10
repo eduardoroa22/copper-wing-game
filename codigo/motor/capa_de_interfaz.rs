@@ -24,7 +24,7 @@ pub struct CapaDeInterfaz {
 }
 
 impl CapaDeInterfaz {
-    pub fn crear(dispositivo: &wgpu::Device, formato: wgpu::TextureFormat) -> Self {
+    pub fn crear(dispositivo: &wgpu::Device, formato: wgpu::TextureFormat, muestras: u32) -> Self {
         let disposicion = tuberias::crear_disposicion_de_uniforme(dispositivo);
         let bufer = dispositivo.create_buffer_init(&BufferInitDescriptor {
             label: None,
@@ -43,6 +43,7 @@ impl CapaDeInterfaz {
             tuberia: tuberias::crear_tuberia_de_interfaz(
                 dispositivo,
                 formato,
+                muestras,
                 &[Some(&disposicion)],
             ),
             bufer,

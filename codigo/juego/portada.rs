@@ -6,7 +6,7 @@ use super::ambiente::ambiente_de_verdeluz;
 use super::campo_de_silos::CampoDeSilos;
 use super::cosechadora::Cosechadora;
 use super::modelos::Modelos;
-use crate::motor::{Camara, Entrada, Escena, Interfaz, Tecla, Texto};
+use crate::motor::{Camara, Entrada, Escena, Interfaz, Presupuesto, Tecla, Texto};
 
 const VELOCIDAD_DEL_FONDO: f32 = 22.0;
 const TAMANIO_DE_COBRE: f32 = 2.8;
@@ -44,6 +44,10 @@ impl Portada {
             cosechadora: Cosechadora::nueva(),
             seleccion: 0,
         }
+    }
+
+    pub fn aplicar_presupuesto(&mut self, presupuesto: Presupuesto) {
+        self.silos.ajustar_densidad(presupuesto.densidad_de_silos);
     }
 
     pub fn actualizar(&mut self, delta: f32) {

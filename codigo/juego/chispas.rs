@@ -22,6 +22,7 @@ struct Chispa {
 pub struct Chispas {
     lista: Vec<Chispa>,
     azar: Azar,
+    densidad: f32,
 }
 
 impl Chispas {
@@ -29,11 +30,23 @@ impl Chispas {
         Self {
             lista: Vec::new(),
             azar: Azar::nuevo(semilla),
+            densidad: 1.0,
         }
     }
 
+    pub fn ajustar_densidad(&mut self, densidad: f32) {
+        self.densidad = densidad.clamp(0.0, 1.0);
+        let maximo = self.maximo();
+        self.lista.truncate(maximo);
+    }
+
+    fn maximo(&self) -> usize {
+        (CHISPAS_MAXIMAS as f32 * self.densidad).round() as usize
+    }
+
     pub fn estallar(&mut self, lugar: Vec3, cantidad: usize, fuerza: f32) {
-        let libres = CHISPAS_MAXIMAS.saturating_sub(self.lista.len());
+        let libres = self.maximo().saturating_sub(self.lista.len());
+        let cantidad = (cantidad as f32 * self.densidad).ceil() as usize;
         for _ in 0..cantidad.min(libres) {
             let rumbo = Vec3::new(
                 self.azar.entre(-1.0, 1.0),
@@ -48,7 +61,7 @@ impl Chispas {
     }
 
     pub fn soltar(&mut self, lugar: Vec3, velocidad: Vec3, duracion: f32, tamanio: f32) {
-        if self.lista.len() >= CHISPAS_MAXIMAS {
+        if self.lista.len() >= self.maximo() {
             return;
         }
         self.lista.push(Chispa {
@@ -99,5 +112,15 @@ mod pruebas {
         let mut chispas = Chispas::nuevas(1);
         chispas.estallar(Vec3::ZERO, CHISPAS_MAXIMAS * 2, 10.0);
         assert_eq!(chispas.transformaciones().count(), CHISPAS_MAXIMAS);
+    }
+
+    #[test]
+    fn con_menos_densidad_salen_menos_chispas() {
+        let mut chispas = Chispas::nuevas(1);
+        chispas.ajustar_densidad(0.5);
+        chispas.estallar(Vec3::ZERO, 20, 10.0);
+        assert_eq!(chispas.transformaciones().count(), 10);
+        chispas.estallar(Vec3::ZERO, CHISPAS_MAXIMAS * 2, 10.0);
+        assert_eq!(chispas.transformaciones().count(), CHISPAS_MAXIMAS / 2);
     }
 }

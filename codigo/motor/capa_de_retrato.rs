@@ -66,29 +66,7 @@ impl CapaDeRetrato {
         lienzo
             .cola
             .write_buffer(&self.bufer, 0, bytemuck::bytes_of(&datos));
-        let mut pase = codificador.begin_render_pass(&wgpu::RenderPassDescriptor {
-            label: None,
-            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                view: lienzo.multimuestra(),
-                depth_slice: None,
-                resolve_target: Some(&cuadro.color),
-                ops: wgpu::Operations {
-                    load: wgpu::LoadOp::Load,
-                    store: wgpu::StoreOp::Store,
-                },
-            })],
-            depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
-                view: lienzo.profundidad(),
-                depth_ops: Some(wgpu::Operations {
-                    load: wgpu::LoadOp::Clear(1.0),
-                    store: wgpu::StoreOp::Store,
-                }),
-                stencil_ops: None,
-            }),
-            timestamp_writes: None,
-            occlusion_query_set: None,
-            multiview_mask: None,
-        });
+        let mut pase = lienzo.abrir_pase_final(codificador, cuadro, wgpu::LoadOp::Load);
         pase.set_viewport(ventana[0], ventana[1], ventana[2], ventana[3], 0.0, 1.0);
         pase.set_scissor_rect(
             ventana[0] as u32,

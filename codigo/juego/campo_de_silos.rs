@@ -39,12 +39,17 @@ impl CampoDeSilos {
     pub fn nuevo() -> Self {
         let mut azar = Azar::nuevo(SEMILLA);
         let silos = (0..CANTIDAD_DE_SILOS)
-            .map(|_| {
-                let profundidad = -ZONA_DESPEJADA_AL_INICIO - azar.entre(0.0, LARGO_DEL_CAMPO);
-                Silo::al_azar(&mut azar, profundidad)
-            })
+            .map(|_| Silo::en_el_campo(&mut azar))
             .collect();
         Self { silos, azar }
+    }
+
+    pub fn ajustar_densidad(&mut self, densidad: f32) {
+        let cantidad = (CANTIDAD_DE_SILOS as f32 * densidad.clamp(0.0, 1.0)).round() as usize;
+        self.silos.truncate(cantidad);
+        while self.silos.len() < cantidad {
+            self.silos.push(Silo::en_el_campo(&mut self.azar));
+        }
     }
 
     pub fn actualizar(&mut self, velocidad_de_avance: f32, delta: f32) {
@@ -88,6 +93,11 @@ impl CampoDeSilos {
 }
 
 impl Silo {
+    fn en_el_campo(azar: &mut Azar) -> Self {
+        let profundidad = -ZONA_DESPEJADA_AL_INICIO - azar.entre(0.0, LARGO_DEL_CAMPO);
+        Self::al_azar(azar, profundidad)
+    }
+
     fn al_azar(azar: &mut Azar, profundidad: f32) -> Self {
         Self {
             posicion: Vec3::new(
@@ -134,7 +144,7 @@ impl Silo {
 
 #[cfg(test)]
 mod pruebas {
-    use super::{CampoDeSilos, LIMITE_TRASERO, ZONA_DESPEJADA_AL_INICIO};
+    use super::{CANTIDAD_DE_SILOS, CampoDeSilos, LIMITE_TRASERO, ZONA_DESPEJADA_AL_INICIO};
     use glam::Vec3;
 
     #[test]
@@ -184,6 +194,18 @@ mod pruebas {
             (Some(false), Some(false), Some(true))
         );
         assert_ne!(campo.silos[0].posicion, lugar);
+    }
+
+    #[test]
+    fn la_densidad_quita_y_devuelve_silos() {
+        let mut campo = CampoDeSilos::nuevo();
+        campo.ajustar_densidad(0.5);
+        assert_eq!(campo.silos.len(), CANTIDAD_DE_SILOS / 2);
+        campo.ajustar_densidad(1.0);
+        assert_eq!(campo.silos.len(), CANTIDAD_DE_SILOS);
+        for silo in &campo.silos {
+            assert!(silo.posicion.z <= -ZONA_DESPEJADA_AL_INICIO);
+        }
     }
 
     #[test]

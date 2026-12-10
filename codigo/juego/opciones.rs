@@ -1,11 +1,11 @@
 use glam::Vec2;
 
-use crate::motor::{Entrada, Escena, Tecla, Texto, guardar_texto, leer_texto};
+use crate::motor::{Calidad, Entrada, Escena, Tecla, Texto, guardar_texto, leer_texto};
 
 const ARCHIVO_DE_OPCIONES: &str = "opciones.txt";
 const NIVEL_MAXIMO: u32 = 10;
 const NIVEL_INICIAL: u32 = 8;
-const RENGLONES: usize = 4;
+const RENGLONES: usize = 5;
 const TECLAS_ARRIBA: [Tecla; 2] = [Tecla::KeyW, Tecla::ArrowUp];
 const TECLAS_ABAJO: [Tecla; 2] = [Tecla::KeyS, Tecla::ArrowDown];
 const TECLAS_IZQUIERDA: [Tecla; 2] = [Tecla::KeyA, Tecla::ArrowLeft];
@@ -15,6 +15,14 @@ const COLOR_DEL_TITULO: [f32; 4] = [0.95, 0.6, 0.3, 1.0];
 const COLOR_ELEGIDO: [f32; 4] = [1.0, 0.82, 0.3, 1.0];
 const COLOR_NORMAL: [f32; 4] = [0.95, 0.92, 0.82, 0.8];
 const COLOR_DE_AYUDA: [f32; 4] = [0.85, 0.85, 0.85, 0.8];
+const CALIDAD_AUTOMATICA: &str = "automatica";
+const PREFERENCIAS_DE_CALIDAD: [Option<Calidad>; 5] = [
+    None,
+    Some(Calidad::Bajo),
+    Some(Calidad::Medio),
+    Some(Calidad::Alto),
+    Some(Calidad::Ultra),
+];
 const AYUDA: &str = "W / S: ELEGIR · A / D: CAMBIAR · ESC: VOLVER";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -22,6 +30,7 @@ pub enum Cambio {
     Nada,
     Volumenes,
     PantallaCompleta(bool),
+    Calidad(Option<Calidad>),
     Volver,
 }
 
@@ -30,6 +39,8 @@ pub struct Opciones {
     pub musica: u32,
     pub efectos: u32,
     pub pantalla_completa: bool,
+    pub calidad: Option<Calidad>,
+    pub calidad_en_uso: Option<Calidad>,
     seleccion: usize,
 }
 
@@ -73,8 +84,8 @@ impl Opciones {
         }
         if alguna(entrada, &TECLAS_PARA_ACEPTAR) {
             return match self.seleccion {
-                2 => self.cambiar(1),
-                3 => Cambio::Volver,
+                2 | 3 => self.cambiar(1),
+                4 => Cambio::Volver,
                 _ => Cambio::Nada,
             };
         }
@@ -87,6 +98,10 @@ impl Opciones {
             format!("MÚSICA   < {:>2} >", self.musica),
             format!("EFECTOS  < {:>2} >", self.efectos),
             format!("PANTALLA COMPLETA  < {pantalla} >"),
+            format!(
+                "CALIDAD  < {} >",
+                nombre_de_calidad(self.calidad, self.calidad_en_uso)
+            ),
             "VOLVER".to_string(),
         ];
         escena.escribir(Texto::centrado(
@@ -101,7 +116,7 @@ impl Opciones {
             } else {
                 COLOR_NORMAL
             };
-            let altura = 0.08 - numero as f32 * 0.12;
+            let altura = 0.12 - numero as f32 * 0.11;
             escena.escribir(Texto::centrado(
                 renglon,
                 Vec2::new(0.0, altura),
@@ -122,6 +137,8 @@ impl Opciones {
             musica: NIVEL_INICIAL,
             efectos: NIVEL_INICIAL,
             pantalla_completa: false,
+            calidad: None,
+            calidad_en_uso: None,
             seleccion: 0,
         }
     }
@@ -134,6 +151,7 @@ impl Opciones {
                 "musica" => opciones.musica = leer_nivel(valor, opciones.musica),
                 "efectos" => opciones.efectos = leer_nivel(valor, opciones.efectos),
                 "pantalla_completa" => opciones.pantalla_completa = valor == "si",
+                "calidad" => opciones.calidad = Calidad::desde_clave(valor),
                 _ => {}
             }
         }
@@ -142,8 +160,9 @@ impl Opciones {
 
     fn a_texto(&self) -> String {
         let pantalla = if self.pantalla_completa { "si" } else { "no" };
+        let calidad = self.calidad.map_or(CALIDAD_AUTOMATICA, Calidad::clave);
         format!(
-            "musica={}\nefectos={}\npantalla_completa={pantalla}\n",
+            "musica={}\nefectos={}\npantalla_completa={pantalla}\ncalidad={calidad}\n",
             self.musica, self.efectos
         )
     }
@@ -157,10 +176,31 @@ impl Opciones {
                 self.pantalla_completa = !self.pantalla_completa;
                 return Cambio::PantallaCompleta(self.pantalla_completa);
             }
+            3 => {
+                self.calidad = calidad_vecina(self.calidad, paso);
+                return Cambio::Calidad(self.calidad);
+            }
             _ => return Cambio::Nada,
         }
         Cambio::Volumenes
     }
+}
+
+fn nombre_de_calidad(calidad: Option<Calidad>, en_uso: Option<Calidad>) -> String {
+    match (calidad, en_uso) {
+        (Some(calidad), _) => calidad.nombre().to_string(),
+        (None, Some(en_uso)) => format!("AUTOMÁTICA ({})", en_uso.nombre()),
+        (None, None) => "AUTOMÁTICA".to_string(),
+    }
+}
+
+fn calidad_vecina(calidad: Option<Calidad>, paso: i32) -> Option<Calidad> {
+    let total = PREFERENCIAS_DE_CALIDAD.len() as i32;
+    let actual = PREFERENCIAS_DE_CALIDAD
+        .iter()
+        .position(|preferencia| *preferencia == calidad)
+        .unwrap_or(0) as i32;
+    PREFERENCIAS_DE_CALIDAD[(actual + paso).rem_euclid(total) as usize]
 }
 
 fn leer_nivel(valor: &str, respaldo: u32) -> u32 {
@@ -172,7 +212,7 @@ fn leer_nivel(valor: &str, respaldo: u32) -> u32 {
 #[cfg(test)]
 mod pruebas {
     use super::{Cambio, NIVEL_INICIAL, NIVEL_MAXIMO, Opciones};
-    use crate::motor::{Entrada, Tecla};
+    use crate::motor::{Calidad, Entrada, Tecla};
 
     fn pulsar(opciones: &mut Opciones, tecla: Tecla) -> Cambio {
         let mut entrada = Entrada::default();
@@ -185,6 +225,8 @@ mod pruebas {
         let mut opciones = Opciones::por_defecto();
         opciones.musica = 3;
         opciones.pantalla_completa = true;
+        assert_eq!(Opciones::desde_texto(&opciones.a_texto()), opciones);
+        opciones.calidad = Some(Calidad::Medio);
         assert_eq!(Opciones::desde_texto(&opciones.a_texto()), opciones);
     }
 
@@ -209,6 +251,16 @@ mod pruebas {
         assert_eq!(
             pulsar(&mut opciones, Tecla::Enter),
             Cambio::PantallaCompleta(true)
+        );
+        pulsar(&mut opciones, Tecla::ArrowDown);
+        assert_eq!(
+            pulsar(&mut opciones, Tecla::KeyA),
+            Cambio::Calidad(Some(Calidad::Ultra))
+        );
+        assert_eq!(pulsar(&mut opciones, Tecla::KeyD), Cambio::Calidad(None));
+        assert_eq!(
+            pulsar(&mut opciones, Tecla::Enter),
+            Cambio::Calidad(Some(Calidad::Bajo))
         );
         pulsar(&mut opciones, Tecla::ArrowDown);
         assert_eq!(pulsar(&mut opciones, Tecla::Enter), Cambio::Volver);

@@ -1,10 +1,11 @@
 use super::malla::{disposicion_de_instancias, disposicion_de_vertices};
-use super::textura::{FORMATO_DE_PROFUNDIDAD, MUESTRAS_POR_PIXEL};
+use super::textura::FORMATO_DE_PROFUNDIDAD;
 
 const SOMBREADOR_DE_MODELOS: &str = include_str!("../../sombreadores/modelo.wgsl");
 const SOMBREADOR_DE_CIELO: &str = include_str!("../../sombreadores/cielo.wgsl");
 const SOMBREADOR_DE_INTERFAZ: &str = include_str!("../../sombreadores/interfaz.wgsl");
 const SOMBREADOR_DE_TEXTO: &str = include_str!("../../sombreadores/texto.wgsl");
+const SOMBREADOR_DE_REESCALADO: &str = include_str!("../../sombreadores/reescalado.wgsl");
 
 pub fn crear_disposicion_de_uniforme(dispositivo: &wgpu::Device) -> wgpu::BindGroupLayout {
     dispositivo.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
@@ -49,6 +50,7 @@ pub fn crear_disposicion_de_textura(dispositivo: &wgpu::Device) -> wgpu::BindGro
 pub fn crear_tuberia_de_modelos(
     dispositivo: &wgpu::Device,
     formato: wgpu::TextureFormat,
+    muestras: u32,
     disposiciones: &[Option<&wgpu::BindGroupLayout>],
 ) -> wgpu::RenderPipeline {
     let bufers = [
@@ -56,6 +58,7 @@ pub fn crear_tuberia_de_modelos(
         Some(disposicion_de_instancias()),
     ];
     let plano = Plano {
+        muestras,
         codigo: SOMBREADOR_DE_MODELOS,
         formato,
         disposiciones,
@@ -71,9 +74,11 @@ pub fn crear_tuberia_de_modelos(
 pub fn crear_tuberia_de_cielo(
     dispositivo: &wgpu::Device,
     formato: wgpu::TextureFormat,
+    muestras: u32,
     disposiciones: &[Option<&wgpu::BindGroupLayout>],
 ) -> wgpu::RenderPipeline {
     let plano = Plano {
+        muestras,
         codigo: SOMBREADOR_DE_CIELO,
         formato,
         disposiciones,
@@ -89,9 +94,11 @@ pub fn crear_tuberia_de_cielo(
 pub fn crear_tuberia_de_interfaz(
     dispositivo: &wgpu::Device,
     formato: wgpu::TextureFormat,
+    muestras: u32,
     disposiciones: &[Option<&wgpu::BindGroupLayout>],
 ) -> wgpu::RenderPipeline {
     let plano = Plano {
+        muestras,
         codigo: SOMBREADOR_DE_INTERFAZ,
         formato,
         disposiciones,
@@ -107,9 +114,11 @@ pub fn crear_tuberia_de_interfaz(
 pub fn crear_tuberia_de_texto(
     dispositivo: &wgpu::Device,
     formato: wgpu::TextureFormat,
+    muestras: u32,
     bufers: &[Option<wgpu::VertexBufferLayout>],
 ) -> wgpu::RenderPipeline {
     let plano = Plano {
+        muestras,
         codigo: SOMBREADOR_DE_TEXTO,
         formato,
         disposiciones: &[],
@@ -122,7 +131,28 @@ pub fn crear_tuberia_de_texto(
     plano.construir(dispositivo)
 }
 
+pub fn crear_tuberia_de_reescalado(
+    dispositivo: &wgpu::Device,
+    formato: wgpu::TextureFormat,
+    muestras: u32,
+    disposiciones: &[Option<&wgpu::BindGroupLayout>],
+) -> wgpu::RenderPipeline {
+    let plano = Plano {
+        muestras,
+        codigo: SOMBREADOR_DE_REESCALADO,
+        formato,
+        disposiciones,
+        bufers: &[],
+        caras_ocultas: None,
+        escribe_profundidad: false,
+        comparacion: wgpu::CompareFunction::Always,
+        mezcla: None,
+    };
+    plano.construir(dispositivo)
+}
+
 struct Plano<'a> {
+    muestras: u32,
     codigo: &'a str,
     formato: wgpu::TextureFormat,
     disposiciones: &'a [Option<&'a wgpu::BindGroupLayout>],
@@ -165,7 +195,7 @@ impl Plano<'_> {
                 bias: Default::default(),
             }),
             multisample: wgpu::MultisampleState {
-                count: MUESTRAS_POR_PIXEL,
+                count: self.muestras,
                 ..Default::default()
             },
             fragment: Some(wgpu::FragmentState {

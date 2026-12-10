@@ -2,14 +2,21 @@ use std::sync::Arc;
 
 use winit::window::Window;
 
-use super::textura::{crear_vista_de_profundidad, crear_vista_multimuestra};
+use super::adaptador::{Eleccion, elegir, pedir_adaptador, pedir_dispositivo};
+use super::calidad::Calidad;
+use super::lamina::{Intermedia, Lamina, Medidas, Muestreo};
+use super::textura::crear_muestreador_de_reescalado;
+use super::tuberias::crear_disposicion_de_textura;
 use crate::utilidades::Resultado;
 
 pub struct Lienzo {
     superficie: wgpu::Surface<'static>,
     configuracion: wgpu::SurfaceConfiguration,
-    profundidad: wgpu::TextureView,
-    multimuestra: wgpu::TextureView,
+    eleccion: Eleccion,
+    calidad: Calidad,
+    muestreo: Muestreo,
+    lamina: Lamina,
+    intermedia: Option<Intermedia>,
     pub dispositivo: wgpu::Device,
     pub cola: wgpu::Queue,
 }
@@ -24,36 +31,40 @@ impl Lienzo {
         let tamanio = ventana.inner_size();
         let instancia = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
         let superficie = instancia.create_surface(ventana)?;
-        let adaptador =
-            pollster::block_on(instancia.request_adapter(&wgpu::RequestAdapterOptions {
-                power_preference: wgpu::PowerPreference::HighPerformance,
-                compatible_surface: Some(&superficie),
-                ..Default::default()
-            }))?;
-        let (dispositivo, cola) =
-            pollster::block_on(adaptador.request_device(&wgpu::DeviceDescriptor::default()))?;
+        let adaptador = pedir_adaptador(&instancia, &superficie)?;
+        let (dispositivo, cola) = pedir_dispositivo(&adaptador)?;
         let mut configuracion = superficie
             .get_default_config(&adaptador, tamanio.width.max(1), tamanio.height.max(1))
             .ok_or("la tarjeta grafica no puede dibujar en esta ventana")?;
         configuracion.format = elegir_formato(&superficie.get_capabilities(&adaptador))
             .unwrap_or(configuracion.format);
         superficie.configure(&dispositivo, &configuracion);
-        let profundidad =
-            crear_vista_de_profundidad(&dispositivo, configuracion.width, configuracion.height);
-        let multimuestra = crear_vista_multimuestra(
-            &dispositivo,
-            configuracion.format,
-            configuracion.width,
-            configuracion.height,
-        );
-        Ok(Self {
+        let eleccion = elegir(&adaptador, configuracion.format);
+        let calidad = eleccion.resolver(None);
+        let muestreo = Muestreo {
+            disposicion: crear_disposicion_de_textura(&dispositivo),
+            muestreador: crear_muestreador_de_reescalado(&dispositivo),
+        };
+        let medidas = Medidas {
+            formato: configuracion.format,
+            muestras: eleccion.muestras_de(calidad),
+            ancho: configuracion.width,
+            alto: configuracion.height,
+        };
+        let mut lienzo = Self {
+            lamina: Lamina::crear(&dispositivo, medidas),
             superficie,
             configuracion,
-            profundidad,
-            multimuestra,
+            eleccion,
+            calidad,
+            muestreo,
+            intermedia: None,
             dispositivo,
             cola,
-        })
+        };
+        lienzo.rehacer_laminas();
+        lienzo.anunciar();
+        Ok(lienzo)
     }
 
     pub fn redimensionar(&mut self, ancho: u32, alto: u32) {
@@ -68,16 +79,56 @@ impl Lienzo {
     pub fn reconfigurar(&mut self) {
         self.superficie
             .configure(&self.dispositivo, &self.configuracion);
-        self.profundidad = crear_vista_de_profundidad(
-            &self.dispositivo,
+        self.rehacer_laminas();
+    }
+
+    pub fn fijar_calidad(&mut self, preferencia: Option<Calidad>) -> Calidad {
+        let calidad = self.eleccion.resolver(preferencia);
+        if calidad != self.calidad {
+            self.calidad = calidad;
+            self.rehacer_laminas();
+            self.anunciar();
+        }
+        calidad
+    }
+
+    fn rehacer_laminas(&mut self) {
+        let medidas = Medidas {
+            formato: self.configuracion.format,
+            muestras: self.muestras(),
+            ancho: self.configuracion.width,
+            alto: self.configuracion.height,
+        };
+        self.lamina = Lamina::crear(&self.dispositivo, medidas);
+        let (ancho, alto) = self.tamanio_interno();
+        let reescala = (ancho, alto) != (medidas.ancho, medidas.alto);
+        self.intermedia = reescala.then(|| {
+            let interna = Medidas {
+                ancho,
+                alto,
+                ..medidas
+            };
+            Intermedia::crear(&self.dispositivo, &self.muestreo, interna)
+        });
+    }
+
+    fn tamanio_interno(&self) -> (u32, u32) {
+        let lado_maximo = self.dispositivo.limits().max_texture_dimension_2d;
+        self.calidad.tamanio_interno(
             self.configuracion.width,
             self.configuracion.height,
-        );
-        self.multimuestra = crear_vista_multimuestra(
-            &self.dispositivo,
-            self.configuracion.format,
+            lado_maximo,
+        )
+    }
+
+    fn anunciar(&self) {
+        let (ancho, alto) = self.tamanio_interno();
+        eprintln!(
+            "copper-wing: calidad {} a {ancho}x{alto} para {}x{} con {} muestras",
+            self.calidad.nombre(),
             self.configuracion.width,
             self.configuracion.height,
+            self.muestras(),
         );
     }
 
@@ -101,6 +152,18 @@ impl Lienzo {
         self.configuracion.format
     }
 
+    pub fn muestras(&self) -> u32 {
+        self.eleccion.muestras_de(self.calidad)
+    }
+
+    pub fn calidad(&self) -> Calidad {
+        self.calidad
+    }
+
+    pub fn disposicion_de_reescalado(&self) -> &wgpu::BindGroupLayout {
+        &self.muestreo.disposicion
+    }
+
     pub fn tamanio(&self) -> (f32, f32) {
         (
             self.configuracion.width as f32,
@@ -108,12 +171,30 @@ impl Lienzo {
         )
     }
 
-    pub fn multimuestra(&self) -> &wgpu::TextureView {
-        &self.multimuestra
+    pub fn abrir_pase_final<'a>(
+        &self,
+        codificador: &'a mut wgpu::CommandEncoder,
+        cuadro: &Cuadro,
+        carga: wgpu::LoadOp<wgpu::Color>,
+    ) -> wgpu::RenderPass<'a> {
+        self.lamina.abrir_pase(codificador, &cuadro.color, carga)
     }
 
-    pub fn profundidad(&self) -> &wgpu::TextureView {
-        &self.profundidad
+    pub fn abrir_pase_del_mundo<'a>(
+        &self,
+        codificador: &'a mut wgpu::CommandEncoder,
+        cuadro: &Cuadro,
+    ) -> wgpu::RenderPass<'a> {
+        match &self.intermedia {
+            Some(intermedia) => intermedia.abrir_pase(codificador),
+            None => {
+                self.abrir_pase_final(codificador, cuadro, wgpu::LoadOp::Clear(wgpu::Color::BLACK))
+            }
+        }
+    }
+
+    pub fn grupo_intermedio(&self) -> Option<&wgpu::BindGroup> {
+        self.intermedia.as_ref().map(|intermedia| &intermedia.grupo)
     }
 }
 

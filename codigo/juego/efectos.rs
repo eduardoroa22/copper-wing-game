@@ -58,6 +58,11 @@ impl Efectos {
         }
     }
 
+    pub fn ajustar_densidad(&mut self, densidad: f32) {
+        self.chispas.ajustar_densidad(densidad);
+        self.semillas.ajustar_densidad(densidad);
+    }
+
     pub fn golpear_a_la_nave(&mut self, lugar: Vec3) {
         self.destello = 1.0;
         self.chispas.estallar(lugar, CHISPAS_POR_GOLPE, 12.0);
