@@ -1,3 +1,4 @@
+use super::piezas::Pieza;
 use crate::motor::{Almacen, IdModelo};
 use crate::utilidades::Resultado;
 
@@ -10,6 +11,13 @@ const COLOR_DE_ENREDADERA: [u8; 3] = [70, 215, 90];
 const COLOR_DE_PANEL_CLARO: [u8; 3] = [176, 104, 62];
 const COLOR_DE_PANEL_OSCURO: [u8; 3] = [70, 78, 74];
 const COLOR_DE_LUZ_DE_RIEGO: [u8; 3] = [60, 230, 210];
+const COLOR_DE_ACERO: [u8; 3] = [58, 60, 66];
+const COLOR_DE_PELIGRO: [u8; 3] = [230, 110, 30];
+const COLOR_DE_MADERA: [u8; 3] = [110, 74, 44];
+const COLOR_TOXICO: [u8; 3] = [150, 255, 70];
+const COLOR_DE_NUBE: [u8; 3] = [176, 182, 140];
+const COLOR_DE_PASTO: [u8; 3] = [86, 140, 70];
+const COLOR_DE_TIERRA: [u8; 3] = [104, 76, 52];
 
 #[derive(Clone, Copy)]
 pub struct Modelos {
@@ -28,6 +36,13 @@ pub struct Modelos {
     pub panel_claro: IdModelo,
     pub panel_oscuro: IdModelo,
     pub luz_de_riego: IdModelo,
+    acero: IdModelo,
+    peligro: IdModelo,
+    madera: IdModelo,
+    toxico: IdModelo,
+    nube: IdModelo,
+    pasto: IdModelo,
+    tierra: IdModelo,
 }
 
 impl Modelos {
@@ -48,6 +63,26 @@ impl Modelos {
             panel_claro: almacen.crear_caja(COLOR_DE_PANEL_CLARO),
             panel_oscuro: almacen.crear_caja(COLOR_DE_PANEL_OSCURO),
             luz_de_riego: almacen.crear_caja_luminosa(COLOR_DE_LUZ_DE_RIEGO),
+            acero: almacen.crear_caja(COLOR_DE_ACERO),
+            peligro: almacen.crear_caja(COLOR_DE_PELIGRO),
+            madera: almacen.crear_caja(COLOR_DE_MADERA),
+            toxico: almacen.crear_caja_luminosa(COLOR_TOXICO),
+            nube: almacen.crear_caja(COLOR_DE_NUBE),
+            pasto: almacen.crear_caja(COLOR_DE_PASTO),
+            tierra: almacen.crear_caja(COLOR_DE_TIERRA),
         })
+    }
+
+    pub fn de_pieza(&self, pieza: Pieza) -> IdModelo {
+        match pieza {
+            Pieza::Acero => self.acero,
+            Pieza::Naranja => self.peligro,
+            Pieza::Madera => self.madera,
+            Pieza::Toxico => self.toxico,
+            Pieza::Nube => self.nube,
+            Pieza::Ojo => self.tiro_enemigo,
+            Pieza::Pasto => self.pasto,
+            Pieza::Tierra => self.tierra,
+        }
     }
 }

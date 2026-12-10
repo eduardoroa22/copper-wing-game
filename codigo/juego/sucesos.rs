@@ -20,4 +20,6 @@ pub enum Suceso {
     BombaFlorece,
     BidonRecogido,
     SemillaRecogida,
+    EspantapajarosDerribado,
+    FumigadorDerribado,
 }

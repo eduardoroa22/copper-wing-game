@@ -3,6 +3,7 @@ use glam::{Mat4, Vec3};
 use super::ambiente::ambiente_de_verdeluz;
 use super::modelos::Modelos;
 use super::nave::CASCO_COMPLETO;
+use super::piezas::TODAS_LAS_PIEZAS;
 use super::puntaje::Puntaje;
 use super::simulacion::Simulacion;
 use super::sonidos::Sonidos;
@@ -118,6 +119,14 @@ impl Partida {
         escena.agregar(modelos.cosechadora, amenazas.cosechadora(centro_de_camara));
         escena.agregar_varios(modelos.punto_debil, amenazas.seniales_de_puntos_debiles());
         escena.agregar_varios(modelos.silo, simulacion.silos.transformaciones());
+        let piezas = amenazas.piezas();
+        for pieza in TODAS_LAS_PIEZAS {
+            let de_esta_pieza = piezas
+                .iter()
+                .filter(|(otra, _)| *otra == pieza)
+                .map(|(_, transformacion)| *transformacion);
+            escena.agregar_varios(modelos.de_pieza(pieza), de_esta_pieza);
+        }
         escena.agregar_varios(modelos.panel_claro, simulacion.tunel.paneles(true));
         escena.agregar_varios(modelos.panel_oscuro, simulacion.tunel.paneles(false));
         escena.agregar_varios(modelos.luz_de_riego, simulacion.tunel.luces());

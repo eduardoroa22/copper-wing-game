@@ -52,7 +52,7 @@ fn el_tutorial_retrasa_las_oleadas_y_al_trillador() {
     assert!(!mundo.sucesos.contains(&Suceso::JefeAparece));
     let mut sin_tutorial = Nivel::nuevo(false);
     let mut otro_mundo = Mundo::nuevo();
-    otro_mundo.avanzar(&mut sin_tutorial, 41.0);
+    otro_mundo.avanzar(&mut sin_tutorial, 61.0);
     assert!(otro_mundo.sucesos.contains(&Suceso::JefeAparece));
 }
 
@@ -68,7 +68,7 @@ fn el_nivel_recorre_los_tres_sectores_hasta_el_final() {
     mundo.avanzar(&mut nivel, 10.0);
     assert!(nivel.factor_de_velocidad() > 1.15);
     assert!(mundo.tunel.luces().count() > 0);
-    mundo.avanzar(&mut nivel, 52.0);
+    mundo.avanzar(&mut nivel, 67.0);
     assert_eq!(nivel.sector(), Sector::Cosechadora);
     assert!(!mundo.sucesos.contains(&Suceso::CosechadoraLlega));
     mundo.avanzar(&mut nivel, 12.0);

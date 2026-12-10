@@ -112,6 +112,16 @@ impl Piloto {
                 empuje += huida(yo, jefe.truncate(), 13.0) * 4.0;
             }
         }
+        for fumigador in simulacion.amenazas.fumigadores() {
+            if fumigador.z > -40.0 {
+                empuje += huida(yo, fumigador.truncate(), 7.0) * 3.0;
+            }
+        }
+        for vigia in simulacion.amenazas.espantapajaros() {
+            if vigia.z > -30.0 {
+                empuje += huida(yo, vigia.truncate(), 4.0) * 3.0;
+            }
+        }
         for segador in simulacion.amenazas.segadores().map(lugar) {
             if segador.z > -25.0 {
                 empuje += huida(yo, segador.truncate(), 4.5) * 3.0;
@@ -136,10 +146,14 @@ impl Piloto {
             .chain(recolectables.semillas())
             .map(lugar)
             .filter(|premio| premio.z > -90.0 && premio.z < -3.0);
+        let fumigadores = amenazas
+            .fumigadores()
+            .filter(|fumigador| fumigador.z > -200.0 && fumigador.z < -40.0);
         debiles
             .chain(jefes)
             .chain(premios)
             .chain(segadores)
+            .chain(fumigadores)
             .next()
             .map_or(Vec2::ZERO, Vec3::truncate)
     }

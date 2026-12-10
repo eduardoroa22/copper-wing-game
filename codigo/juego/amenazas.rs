@@ -1,7 +1,10 @@
 use glam::{Mat4, Vec2, Vec3};
 
 use super::cosechadora::{Cosechadora, Etapa};
+use super::cultivos::{Cultivos, Siembra};
 use super::enjambre::{Acoso, Enjambre};
+use super::fumigadores::Fumigadores;
+use super::piezas::Piezas;
 use super::sucesos::Suceso;
 use super::trampa::atrapa;
 use super::trillador::Trillador;
@@ -20,6 +23,10 @@ pub struct Amenazas {
     enjambre: Enjambre,
     jefe: Option<Trillador>,
     cosechadora: Cosechadora,
+    cultivos: Cultivos,
+    fumigadores: Fumigadores,
+    hay_siembra: bool,
+    hay_fumigadores: bool,
 }
 
 impl Amenazas {
@@ -28,7 +35,16 @@ impl Amenazas {
             enjambre: Enjambre::nuevo(),
             jefe: None,
             cosechadora: Cosechadora::nueva(),
+            cultivos: Cultivos::nuevos(),
+            fumigadores: Fumigadores::nuevos(),
+            hay_siembra: false,
+            hay_fumigadores: false,
         }
+    }
+
+    pub fn disponer(&mut self, hay_siembra: bool, hay_fumigadores: bool) {
+        self.hay_siembra = hay_siembra;
+        self.hay_fumigadores = hay_fumigadores;
     }
 
     pub fn convocar_trillador(&mut self, objetivo: Vec2, sucesos: &mut Vec<Suceso>) {
@@ -50,6 +66,18 @@ impl Amenazas {
         let trampa = acoso.trampa;
         self.cosechadora
             .actualizar(delta, objetivo, &mut *acoso.disparos);
+        let siembra = Siembra {
+            velocidad_de_avance: acoso.velocidad_de_avance,
+            hay_siembra: self.hay_siembra,
+            estan_armados: !acoso.hay_tregua,
+            objetivo,
+            disparos: &mut *acoso.disparos,
+            trampa,
+        };
+        self.cultivos.actualizar(delta, siembra);
+        let llegan_fumigadores = self.hay_fumigadores && self.jefe.is_none();
+        self.fumigadores
+            .actualizar(delta, acoso.velocidad_de_avance, llegan_fumigadores, trampa);
         acoso.hay_tregua =
             acoso.hay_tregua || self.jefe.is_some() || self.cosechadora_pide_tregua();
         self.enjambre.actualizar(delta, acoso);
@@ -68,8 +96,11 @@ impl Amenazas {
                 suceso: Suceso::SegadorDerribado,
             });
         }
-        if let Some(jefe) = &mut self.jefe {
-            let impacto = jefe.recibir_disparo(punto, radio)?;
+        let impacto_en_el_jefe = self
+            .jefe
+            .as_mut()
+            .and_then(|jefe| jefe.recibir_disparo(punto, radio));
+        if let Some(impacto) = impacto_en_el_jefe {
             let suceso = if impacto.fue_destruido {
                 self.jefe = None;
                 Suceso::JefeDerribado
@@ -81,15 +112,40 @@ impl Amenazas {
                 suceso,
             });
         }
-        self.cosechadora.recibir_disparo(punto, radio)
+        self.cultivos
+            .recibir_disparo(punto, radio)
+            .or_else(|| self.fumigadores.recibir_disparo(punto, radio))
+            .or_else(|| self.cosechadora.recibir_disparo(punto, radio))
     }
 
     pub fn embestir(&mut self, lugar: Vec3, radio: f32) -> Option<Vec3> {
         if let Some(segador) = self.enjambre.derribar_en(lugar, radio) {
             return Some(segador);
         }
-        let jefe = self.jefe.as_ref()?;
-        jefe.toca(lugar, radio).then(|| jefe.posicion())
+        let jefe = self
+            .jefe
+            .as_ref()
+            .filter(|jefe| jefe.toca(lugar, radio))
+            .map(Trillador::posicion);
+        jefe.or_else(|| self.cultivos.choca_con(lugar, radio))
+            .or_else(|| self.fumigadores.choca_con(lugar, radio))
+    }
+
+    pub fn piezas(&self) -> Piezas {
+        let mut piezas = Piezas::new();
+        self.cultivos.agregar_piezas(&mut piezas);
+        self.fumigadores.agregar_piezas(&mut piezas);
+        piezas
+    }
+
+    #[cfg(test)]
+    pub fn fumigadores(&self) -> impl Iterator<Item = Vec3> + '_ {
+        self.fumigadores.posiciones()
+    }
+
+    #[cfg(test)]
+    pub fn espantapajaros(&self) -> impl Iterator<Item = Vec3> + '_ {
+        self.cultivos.cabezas()
     }
 
     pub fn vida_del_jefe(&self) -> f32 {
