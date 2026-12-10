@@ -4,7 +4,7 @@ use super::cinematica::Cinematica;
 use super::opciones::{Cambio, Opciones};
 use super::partida::Partida;
 use super::portada::{Eleccion, Portada};
-use crate::motor::{Almacen, Altavoz, Entrada, Escena, Estado, Juego, Tecla, Texto};
+use crate::motor::{Almacen, Altavoz, Calidad, Entrada, Escena, Estado, Juego, Tecla, Texto};
 use crate::utilidades::Resultado;
 
 const TECLA_PARA_SEGUIR: Tecla = Tecla::Enter;
@@ -30,7 +30,7 @@ pub struct AlaDeCobre {
     cinematica: Cinematica,
     partida: Partida,
     opciones: Opciones,
-    pantalla_pendiente: Option<bool>,
+    pendientes: Vec<Estado>,
 }
 
 impl AlaDeCobre {
@@ -63,6 +63,7 @@ impl AlaDeCobre {
                 );
             }
             Cambio::PantallaCompleta(activa) => return Estado::PantallaCompleta(activa),
+            Cambio::Calidad(preferencia) => return Estado::Calidad(preferencia),
             Cambio::Volver => {
                 self.opciones.guardar();
                 self.momento = Momento::Portada;
@@ -122,20 +123,23 @@ impl Juego for AlaDeCobre {
             .altavoz
             .fijar_niveles(opciones.nivel_de_musica(), opciones.nivel_de_efectos());
         partida.sonidos().empezar_musica(almacen.altavoz);
-        let pantalla_pendiente = opciones.pantalla_completa.then_some(true);
+        let mut pendientes = vec![Estado::Calidad(opciones.calidad)];
+        if opciones.pantalla_completa {
+            pendientes.push(Estado::PantallaCompleta(true));
+        }
         Ok(Self {
             momento: Momento::Portada,
             portada: Portada::nueva(),
             cinematica,
             partida,
             opciones,
-            pantalla_pendiente,
+            pendientes,
         })
     }
 
     fn actualizar(&mut self, entrada: &Entrada, altavoz: &mut Altavoz, delta: f32) -> Estado {
-        if let Some(activa) = self.pantalla_pendiente.take() {
-            return Estado::PantallaCompleta(activa);
+        if let Some(estado) = self.pendientes.pop() {
+            return estado;
         }
         match self.momento {
             Momento::Portada => return self.actualizar_portada(entrada, delta),
@@ -175,5 +179,12 @@ impl Juego for AlaDeCobre {
             Momento::Partida => self.partida.componer(escena),
             Momento::Pausa => self.componer_pausa(escena),
         }
+    }
+
+    fn aplicar_calidad(&mut self, calidad: Calidad) {
+        let presupuesto = calidad.presupuesto();
+        self.opciones.calidad_en_uso = Some(calidad);
+        self.portada.aplicar_presupuesto(presupuesto);
+        self.partida.aplicar_presupuesto(presupuesto);
     }
 }

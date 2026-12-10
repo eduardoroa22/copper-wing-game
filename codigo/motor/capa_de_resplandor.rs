@@ -13,6 +13,7 @@ impl CapaDeResplandor {
     pub fn crear(
         dispositivo: &wgpu::Device,
         formato: wgpu::TextureFormat,
+        muestras: u32,
         disposicion_de_camara: &wgpu::BindGroupLayout,
     ) -> Self {
         let instancias = dispositivo.create_buffer(&wgpu::BufferDescriptor {
@@ -25,6 +26,7 @@ impl CapaDeResplandor {
             tuberia: crear_tuberia_de_resplandor(
                 dispositivo,
                 formato,
+                muestras,
                 &[Some(disposicion_de_camara)],
             ),
             instancias,

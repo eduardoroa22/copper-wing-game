@@ -11,7 +11,9 @@ use super::retratos::{MARCO_DEL_RETRATO, retrato_de};
 use super::simulacion::Simulacion;
 use super::sonidos::Sonidos;
 use super::sucesos::Suceso;
-use crate::motor::{Almacen, Altavoz, Entrada, Escena, Interfaz, guardar_numero, leer_numero};
+use crate::motor::{
+    Almacen, Altavoz, Entrada, Escena, Interfaz, Presupuesto, guardar_numero, leer_numero,
+};
 use crate::utilidades::Resultado;
 
 const DISTANCIA_DE_LA_MIRA: f32 = 75.0;
@@ -49,6 +51,10 @@ impl Partida {
 
     pub fn mejor_puntaje(&self) -> u32 {
         self.simulacion.puntaje.mejor()
+    }
+
+    pub fn aplicar_presupuesto(&mut self, presupuesto: Presupuesto) {
+        self.simulacion.aplicar_presupuesto(presupuesto);
     }
 
     pub fn volver_a_empezar(&mut self) {

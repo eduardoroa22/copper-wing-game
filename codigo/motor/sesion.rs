@@ -10,7 +10,7 @@ use super::lienzo::Lienzo;
 use super::mandos::Mandos;
 use super::pintor::{Almacen, Pintor};
 use super::reloj::Reloj;
-use super::{Entrada, Escena, Estado, Juego, Tecla};
+use super::{Calidad, Entrada, Escena, Estado, Juego, Tecla};
 use crate::utilidades::Resultado;
 
 const ANCHO_INICIAL: u32 = 1280;
@@ -39,11 +39,12 @@ impl<J: Juego> Sesion<J> {
         let lienzo = Lienzo::crear(ventana.clone())?;
         let mut pintor = Pintor::crear(&lienzo);
         let mut altavoz = Altavoz::abrir();
-        let juego = J::crear(&mut Almacen {
+        let mut juego = J::crear(&mut Almacen {
             lienzo: &lienzo,
             pintor: &mut pintor,
             altavoz: &mut altavoz,
         })?;
+        juego.aplicar_calidad(lienzo.calidad());
         Ok(Self {
             ventana,
             lienzo,
@@ -86,12 +87,24 @@ impl<J: Juego> Sesion<J> {
         match estado {
             Estado::Termina => bucle.exit(),
             Estado::PantallaCompleta(activa) => self.fijar_pantalla_completa(activa),
+            Estado::Calidad(preferencia) => self.fijar_calidad(preferencia),
             Estado::Sigue => {}
         }
         self.entrada.cerrar_cuadro();
         self.escena.vaciar();
         self.juego.componer(&mut self.escena);
         self.pintor.dibujar(&mut self.lienzo, &self.escena);
+    }
+
+    fn fijar_calidad(&mut self, preferencia: Option<Calidad>) {
+        let antes = (self.lienzo.calidad(), self.lienzo.muestras());
+        let calidad = self.lienzo.fijar_calidad(preferencia);
+        if self.lienzo.muestras() != antes.1 {
+            self.pintor.rehacer_tuberias(&self.lienzo);
+        }
+        if calidad != antes.0 {
+            self.juego.aplicar_calidad(calidad);
+        }
     }
 
     fn alternar_pantalla_completa(&self) {
