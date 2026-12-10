@@ -15,6 +15,7 @@ mod enjambre;
 mod ensayo;
 mod modelos;
 mod nave;
+mod nivel;
 mod partida;
 mod persecucion;
 #[cfg(test)]
@@ -30,6 +31,7 @@ mod sucesos;
 mod trampa;
 mod transmisiones;
 mod trillador;
+mod tunel;
 mod turbo;
 
 pub use ala_de_cobre::AlaDeCobre;

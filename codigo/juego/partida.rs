@@ -88,6 +88,9 @@ impl Juego for Partida {
         escena.agregar(modelos.cosechadora, amenazas.cosechadora(centro_de_camara));
         escena.agregar_varios(modelos.punto_debil, amenazas.seniales_de_puntos_debiles());
         escena.agregar_varios(modelos.silo, simulacion.silos.transformaciones());
+        escena.agregar_varios(modelos.panel_claro, simulacion.tunel.paneles(true));
+        escena.agregar_varios(modelos.panel_oscuro, simulacion.tunel.paneles(false));
+        escena.agregar_varios(modelos.luz_de_riego, simulacion.tunel.luces());
         escena.agregar_varios(modelos.segador, amenazas.segadores());
         escena.agregar_varios(modelos.trillador, amenazas.jefes());
         escena.agregar_varios(modelos.laser, arsenal.rayos());
@@ -103,5 +106,8 @@ impl Juego for Partida {
         escena.agregar_varios(modelos.laser, recolectables.halos());
         escena.agregar_varios(modelos.semilla, recolectables.semillas());
         simulacion.transmisiones.escribir(escena);
+        let puntos = simulacion.puntaje.actual();
+        let esta_derribada = simulacion.nave.esta_derribada();
+        simulacion.nivel.escribir(escena, puntos, esta_derribada);
     }
 }
