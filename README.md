@@ -8,8 +8,8 @@ Godot, solo el lenguaje y librerías gráficas. Pilotas a **Ro**, una mecánica 
 Se construye en público, episodio a episodio, en el canal de YouTube
 [Eduardo Roa | Creo con IA](https://www.youtube.com/@EduaroRoaUpwork): un desarrollador + IA.
 
-> Estado: **prototipo 4**. Cobre vuela con libertad entre silos, dispara un láser que se sobrecalienta
-> y se enfrenta a oleadas de Segadores, con efectos de sonido y puntaje. Todavía no hay jefes ni música.
+> Estado: **prototipo 5**. Cobre vuela entre silos, dispara un láser que se sobrecalienta y se enfrenta
+> a oleadas de Segadores y al Trillador, el jefe intermedio que gira y embiste, con sonido y puntaje.
 
 ## Plataformas
 
@@ -45,6 +45,11 @@ cargo run --release
 | F11 | Pantalla completa |
 | Esc | Salir |
 
+### Música
+
+La música no se distribuye en el repositorio. Si existe el archivo `recursos/musica/tema_de_vuelo.ogg`,
+el juego lo reproduce en bucle; si no, suena solo con los efectos.
+
 ### Hitos
 
 Cada hito queda marcado con una etiqueta de git para poder volver a ese punto y ejecutarlo:
@@ -55,6 +60,7 @@ Cada hito queda marcado con una etiqueta de git para poder volver a ese punto y 
 | `prototipo-02` | Vuelo libre, silos que se esquivan, choques, casco, aviso de borde y turbo |
 | `prototipo-03` | Láser con sobrecalentamiento, oleadas de Segadores, silos que se rompen y chispas |
 | `prototipo-04` | Efectos de sonido generados por código, puntaje y mejor puntaje en pantalla |
+| `prototipo-05` | El Trillador como jefe intermedio, con barra de vida, y música de fondo |
 
 ```sh
 git checkout prototipo-01

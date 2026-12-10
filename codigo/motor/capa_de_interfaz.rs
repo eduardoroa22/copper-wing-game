@@ -71,7 +71,7 @@ impl CapaDeInterfaz {
                 interfaz.marcador as f32,
                 interfaz.marcador_secundario as f32,
                 aspecto,
-                0.0,
+                interfaz.barra_superior,
             ],
         };
         cola.write_buffer(&self.bufer, 0, bytemuck::bytes_of(&datos));

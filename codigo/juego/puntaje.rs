@@ -2,6 +2,7 @@ use super::sucesos::Suceso;
 
 const PUNTOS_POR_SEGADOR: u32 = 100;
 const PUNTOS_POR_SILO: u32 = 25;
+const PUNTOS_POR_JEFE: u32 = 1500;
 
 #[derive(Default)]
 pub struct Puntaje {
@@ -32,6 +33,7 @@ fn puntos_de(suceso: &Suceso) -> u32 {
     match suceso {
         Suceso::SegadorDerribado => PUNTOS_POR_SEGADOR,
         Suceso::SiloRoto => PUNTOS_POR_SILO,
+        Suceso::JefeDerribado => PUNTOS_POR_JEFE,
         _ => 0,
     }
 }

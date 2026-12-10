@@ -134,6 +134,18 @@ fn color_de_marcadores(punto: vec2<f32>) -> vec4<f32> {
     return vec4<f32>(color, max(principal, secundario * 0.9));
 }
 
+fn color_de_barra_superior(punto: vec2<f32>) -> vec4<f32> {
+    let dentro = abs(punto.x) <= 0.42 && punto.y >= 0.895 && punto.y <= 0.935;
+    if (!dentro || interfaz.marcadores.w <= 0.0) {
+        return vec4<f32>(0.0);
+    }
+    let recorrido = (punto.x + 0.42) / 0.84;
+    if (recorrido > interfaz.marcadores.w) {
+        return vec4<f32>(COLOR_VACIO, 0.55);
+    }
+    return vec4<f32>(mix(COLOR_DE_PELIGRO, COLOR_DE_CALOR, recorrido * 0.5), 0.95);
+}
+
 fn color_de_calor(punto: vec2<f32>) -> vec4<f32> {
     let dentro = punto.x >= BARRA_IZQUIERDA && punto.x <= BARRA_DERECHA
         && punto.y >= CALOR_ABAJO && punto.y <= CALOR_ARRIBA;
@@ -153,7 +165,9 @@ fn fragmento(entrada: SalidaVertice) -> @location(0) vec4<f32> {
     let calor = color_de_calor(entrada.pantalla);
     let marcadores = color_de_marcadores(entrada.pantalla);
     let barras = mix(casco, calor, step(0.001, calor.a));
-    let barra = mix(barras, marcadores, step(0.001, marcadores.a));
+    let superior = color_de_barra_superior(entrada.pantalla);
+    let textos = mix(marcadores, superior, step(0.001, superior.a));
+    let barra = mix(barras, textos, step(0.001, textos.a));
     let peligro = opacidad_de_peligro(entrada.pantalla);
     let color = mix(COLOR_DE_PELIGRO, barra.rgb, step(0.001, barra.a));
     return vec4<f32>(color, max(peligro, barra.a));

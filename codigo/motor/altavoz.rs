@@ -3,7 +3,10 @@ use std::sync::Arc;
 use kira::sound::static_sound::{StaticSoundData, StaticSoundSettings};
 use kira::{AudioManager, AudioManagerSettings, DefaultBackend, Frame};
 
+use super::recursos::ruta_de_musica;
 use crate::utilidades::FRECUENCIA_DE_MUESTREO;
+
+const VOLUMEN_DE_LA_MUSICA_EN_DECIBELIOS: f32 = -11.0;
 
 #[derive(Clone, Copy)]
 pub struct IdSonido(usize);
@@ -34,6 +37,19 @@ impl Altavoz {
             return;
         };
         let _ = salida.play(datos.clone());
+    }
+
+    pub fn sonar_musica(&mut self, nombre: &str) -> bool {
+        let (Some(salida), Ok(musica)) = (
+            &mut self.salida,
+            StaticSoundData::from_file(ruta_de_musica(nombre)),
+        ) else {
+            return false;
+        };
+        let en_bucle = musica
+            .loop_region(..)
+            .volume(VOLUMEN_DE_LA_MUSICA_EN_DECIBELIOS);
+        salida.play(en_bucle).is_ok()
     }
 
     fn guardar(&mut self, onda: &[f32], ajustes: StaticSoundSettings) -> IdSonido {

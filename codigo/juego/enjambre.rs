@@ -62,6 +62,7 @@ pub struct Acoso<'a> {
     pub objetivo: Vec2,
     pub velocidad_de_avance: f32,
     pub disparos: &'a mut Proyectiles,
+    pub hay_tregua: bool,
 }
 
 pub struct Enjambre {
@@ -81,7 +82,7 @@ impl Enjambre {
 
     pub fn actualizar(&mut self, delta: f32, acoso: Acoso) {
         self.espera_de_oleada -= delta;
-        if self.espera_de_oleada <= 0.0 {
+        if self.espera_de_oleada <= 0.0 && !acoso.hay_tregua {
             self.espera_de_oleada = INTERVALO_DE_OLEADAS;
             self.lanzar_oleada(acoso.objetivo);
         }
@@ -188,6 +189,7 @@ mod pruebas {
                 objetivo: Vec2::ZERO,
                 velocidad_de_avance: 70.0,
                 disparos: &mut *disparos,
+                hay_tregua: false,
             };
             enjambre.actualizar(1.0 / 60.0, acoso);
         }

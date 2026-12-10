@@ -3,6 +3,7 @@ use crate::motor::{Altavoz, IdSonido};
 use crate::utilidades::{Azar, barrido, estallido, mezclar, zumbido};
 
 const SEMILLA: u32 = 404;
+const TEMA_DE_VUELO: &str = "tema_de_vuelo.ogg";
 
 pub struct Sonidos {
     laser: IdSonido,
@@ -12,6 +13,10 @@ pub struct Sonidos {
     explosion: IdSonido,
     golpe: IdSonido,
     derribo: IdSonido,
+    alarma: IdSonido,
+    embestida: IdSonido,
+    impacto_en_jefe: IdSonido,
+    jefe_derribado: IdSonido,
 }
 
 impl Sonidos {
@@ -20,6 +25,7 @@ impl Sonidos {
         let motor = mezclar(&zumbido(55.0, 110, 0.05), &zumbido(82.5, 165, 0.03));
         let motor_en_marcha = altavoz.registrar_bucle(&motor);
         altavoz.reproducir(motor_en_marcha);
+        altavoz.sonar_musica(TEMA_DE_VUELO);
         Self {
             laser: altavoz.registrar(&barrido(1500.0, 320.0, 0.14, 0.16)),
             sobrecalentamiento: altavoz.registrar(&mezclar(
@@ -40,6 +46,22 @@ impl Sonidos {
                 &barrido(180.0, 50.0, 0.4, 0.45),
             )),
             derribo: altavoz.registrar(&barrido(700.0, 50.0, 1.6, 0.4)),
+            alarma: altavoz.registrar(&mezclar(
+                &barrido(330.0, 660.0, 0.9, 0.3),
+                &barrido(165.0, 330.0, 1.4, 0.25),
+            )),
+            embestida: altavoz.registrar(&mezclar(
+                &barrido(70.0, 420.0, 0.7, 0.4),
+                &estallido(0.7, 0.08, 0.25, &mut azar),
+            )),
+            impacto_en_jefe: altavoz.registrar(&mezclar(
+                &barrido(950.0, 600.0, 0.07, 0.14),
+                &estallido(0.08, 0.5, 0.1, &mut azar),
+            )),
+            jefe_derribado: altavoz.registrar(&mezclar(
+                &estallido(1.8, 0.05, 0.55, &mut azar),
+                &barrido(260.0, 30.0, 1.6, 0.4),
+            )),
         }
     }
 
@@ -58,6 +80,10 @@ impl Sonidos {
             Suceso::SegadorDerribado => self.explosion,
             Suceso::GolpeALaNave => self.golpe,
             Suceso::NaveDerribada => self.derribo,
+            Suceso::JefeAparece => self.alarma,
+            Suceso::JefeEmbiste => self.embestida,
+            Suceso::ImpactoEnJefe => self.impacto_en_jefe,
+            Suceso::JefeDerribado => self.jefe_derribado,
         }
     }
 }

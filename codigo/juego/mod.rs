@@ -1,3 +1,4 @@
+mod amenazas;
 mod campo_de_silos;
 mod canion;
 mod chispas;
@@ -10,5 +11,6 @@ mod proyectiles;
 mod puntaje;
 mod sonidos;
 mod sucesos;
+mod trillador;
 
 pub use partida::Partida;

@@ -1,9 +1,10 @@
 use glam::{Mat4, Vec3};
 
+use super::amenazas::Amenazas;
 use super::campo_de_silos::CampoDeSilos;
 use super::canion::Canion;
 use super::chispas::Chispas;
-use super::enjambre::{Acoso, Enjambre};
+use super::enjambre::Acoso;
 use super::modelos::Modelos;
 use super::nave::{CASCO_COMPLETO, Nave, RADIO_DE_CHOQUE};
 use super::persecucion::Persecucion;
@@ -29,17 +30,26 @@ const GIRO_DE_LA_MIRA: f32 = std::f32::consts::FRAC_PI_4;
 const CHISPAS_DE_IMPACTO: usize = 5;
 const CHISPAS_DE_EXPLOSION: usize = 22;
 const CHISPAS_DE_SILO_ROTO: usize = 40;
+const CHISPAS_DE_JEFE_ROTO: usize = 220;
 const DISTANCIA_DE_NIEBLA: f32 = 470.0;
 const COLOR_DE_NIEBLA: Vec3 = Vec3::new(0.86, 0.33, 0.10);
 const DIRECCION_DE_LUZ: Vec3 = Vec3::new(0.25, 0.55, -0.8);
 const LUGAR_DE_LA_COSECHADORA: Vec3 = Vec3::new(40.0, 38.0, -400.0);
 const TAMANIO_DE_LA_COSECHADORA: f32 = 250.0;
 
+fn chispas_de(suceso: Suceso) -> (usize, f32) {
+    match suceso {
+        Suceso::JefeDerribado => (CHISPAS_DE_JEFE_ROTO, 45.0),
+        Suceso::ImpactoEnJefe => (CHISPAS_DE_IMPACTO, 12.0),
+        _ => (CHISPAS_DE_EXPLOSION, 20.0),
+    }
+}
+
 pub struct Partida {
     nave: Nave,
     canion: Canion,
     silos: CampoDeSilos,
-    enjambre: Enjambre,
+    amenazas: Amenazas,
     laseres: Proyectiles,
     tiros_enemigos: Proyectiles,
     chispas: Chispas,
@@ -57,7 +67,7 @@ impl Partida {
         self.nave = Nave::default();
         self.canion = Canion::default();
         self.silos = CampoDeSilos::nuevo();
-        self.enjambre = Enjambre::nuevo();
+        self.amenazas = Amenazas::nuevas();
         self.laseres.vaciar();
         self.tiros_enemigos.vaciar();
         self.persecucion = Persecucion::default();
@@ -103,14 +113,13 @@ impl Partida {
     fn mover_el_mundo(&mut self, delta: f32) {
         let velocidad_de_avance = self.velocidad_de_avance();
         self.silos.actualizar(velocidad_de_avance, delta);
-        self.enjambre.actualizar(
-            delta,
-            Acoso {
-                objetivo: self.nave.posicion(),
-                velocidad_de_avance,
-                disparos: &mut self.tiros_enemigos,
-            },
-        );
+        let acoso = Acoso {
+            objetivo: self.nave.posicion(),
+            velocidad_de_avance,
+            disparos: &mut self.tiros_enemigos,
+            hay_tregua: false,
+        };
+        self.amenazas.actualizar(delta, acoso, &mut self.sucesos);
         self.laseres.actualizar(delta);
         self.tiros_enemigos.actualizar(delta);
         self.chispas.actualizar(velocidad_de_avance, delta);
@@ -119,16 +128,17 @@ impl Partida {
     fn resolver_laseres(&mut self) {
         let Self {
             laseres,
-            enjambre,
+            amenazas,
             silos,
             chispas,
             sucesos,
             ..
         } = self;
         laseres.retirar_si(|punto| {
-            if let Some(lugar) = enjambre.derribar_en(punto, RADIO_DEL_LASER) {
-                chispas.estallar(lugar, CHISPAS_DE_EXPLOSION, 20.0);
-                sucesos.push(Suceso::SegadorDerribado);
+            if let Some(baja) = amenazas.recibir_disparo(punto, RADIO_DEL_LASER) {
+                let (cantidad, fuerza) = chispas_de(baja.suceso);
+                chispas.estallar(baja.lugar, cantidad, fuerza);
+                sucesos.push(baja.suceso);
                 return true;
             }
             let Some(impacto) = silos.recibir_disparo(punto, RADIO_DEL_LASER) else {
@@ -154,9 +164,8 @@ impl Partida {
         if let Some(alejamiento) = self.silos.chocar_con(lugar, RADIO_DE_CHOQUE) {
             golpes.push(alejamiento);
         }
-        if let Some(segador) = self.enjambre.derribar_en(lugar, RADIO_DE_CHOQUE) {
-            self.chispas.estallar(segador, CHISPAS_DE_EXPLOSION, 20.0);
-            golpes.push(lugar - segador);
+        if let Some(origen) = self.amenazas.embestir(lugar, RADIO_DE_CHOQUE) {
+            golpes.push(lugar - origen);
         }
         self.tiros_enemigos.retirar_si(|punto| {
             let acierta = punto.distance(lugar) <= RADIO_DE_CHOQUE;
@@ -187,6 +196,7 @@ impl Partida {
             segmentos_de_barra: CASCO_COMPLETO,
             barra_secundaria: self.canion.calor(),
             alerta_secundaria: self.canion.esta_sobrecalentado(),
+            barra_superior: self.amenazas.vida_del_jefe(),
             marcador: self.puntaje.actual(),
             marcador_secundario: self.puntaje.mejor(),
         }
@@ -211,7 +221,7 @@ impl Juego for Partida {
             nave: Nave::default(),
             canion: Canion::default(),
             silos: CampoDeSilos::nuevo(),
-            enjambre: Enjambre::nuevo(),
+            amenazas: Amenazas::nuevas(),
             laseres: Proyectiles::nuevos(0.5, 8.0, 1.7),
             tiros_enemigos: Proyectiles::nuevos(0.45, 2.6, 5.0),
             chispas: Chispas::nuevas(),
@@ -259,7 +269,8 @@ impl Juego for Partida {
         }
         escena.agregar(modelos.cosechadora, self.transformacion_de_la_cosechadora());
         escena.agregar_varios(modelos.silo, self.silos.transformaciones());
-        escena.agregar_varios(modelos.segador, self.enjambre.transformaciones());
+        escena.agregar_varios(modelos.segador, self.amenazas.segadores());
+        escena.agregar_varios(modelos.trillador, self.amenazas.jefes());
         escena.agregar_varios(modelos.laser, self.laseres.transformaciones());
         escena.agregar_varios(modelos.tiro_enemigo, self.tiros_enemigos.transformaciones());
         escena.agregar_varios(modelos.chispa, self.chispas.transformaciones());

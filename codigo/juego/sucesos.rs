@@ -7,4 +7,8 @@ pub enum Suceso {
     SegadorDerribado,
     GolpeALaNave,
     NaveDerribada,
+    JefeAparece,
+    JefeEmbiste,
+    ImpactoEnJefe,
+    JefeDerribado,
 }
