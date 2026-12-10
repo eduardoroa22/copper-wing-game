@@ -1,12 +1,16 @@
+#[cfg(test)]
+mod pruebas;
+
 use glam::Vec3;
 
 use super::amenazas::Amenazas;
 use super::arsenal::Arsenal;
+use super::bitacora::{Bitacora, Origen};
 use super::campo_de_silos::CampoDeSilos;
 use super::efectos::Efectos;
 use super::enjambre::Acoso;
 use super::nave::{Nave, RADIO_DE_CHOQUE};
-use super::nivel::{Mando, Nivel};
+use super::nivel::{Mando, Nivel, Sector};
 use super::persecucion::Persecucion;
 use super::proyectiles::Proyectiles;
 use super::puntaje::Puntaje;
@@ -22,20 +26,6 @@ const TECLAS_DE_TURBO: [Tecla; 2] = [Tecla::ShiftLeft, Tecla::ShiftRight];
 const RADIO_DEL_LASER: f32 = 0.7;
 const SEMILLAS_POR_REPARACION: u32 = 7;
 const REPARACION_POR_TRILLADOR: u32 = 2;
-
-#[derive(Clone, Copy)]
-enum Origen {
-    Silo,
-    Embestida,
-    Tiro,
-}
-
-#[derive(Default, Clone, Copy)]
-pub struct Bitacora {
-    pub golpes_de_silo: u32,
-    pub golpes_de_embestida: u32,
-    pub golpes_de_tiro: u32,
-}
 
 pub struct Simulacion {
     pub(super) nivel: Nivel,
@@ -53,6 +43,8 @@ pub struct Simulacion {
     pub(super) puntaje: Puntaje,
     pub(super) bitacora: Bitacora,
     semillas_recogidas: u32,
+    sector_conocido: Sector,
+    puntos_del_sector: u32,
     sucesos: Vec<Suceso>,
 }
 
@@ -63,6 +55,8 @@ impl Simulacion {
 
     fn empezar(nivel: Nivel) -> Self {
         Self {
+            sector_conocido: nivel.sector(),
+            puntos_del_sector: 0,
             nivel,
             tunel: Tunel::default(),
             nave: Nave::default(),
@@ -91,6 +85,10 @@ impl Simulacion {
         self.resolver_laseres();
         self.resolver_golpes_a_la_nave();
         let sucesos = self.cerrar_sucesos();
+        if self.nivel.sector() != self.sector_conocido {
+            self.sector_conocido = self.nivel.sector();
+            self.puntos_del_sector = self.puntaje.actual();
+        }
         self.persecucion.actualizar(self.nave.posicion(), delta);
         if self.nave.termino_de_caer() || self.nivel.pide_reinicio(entrada) {
             self.reiniciar();
@@ -98,12 +96,25 @@ impl Simulacion {
         sucesos
     }
 
+    pub fn volver_a_empezar(&mut self) {
+        self.reiniciar_en(Sector::Campos, 0);
+    }
+
     fn reiniciar(&mut self) {
+        if self.nivel.esta_terminado() {
+            self.volver_a_empezar();
+        } else {
+            self.reiniciar_en(self.nivel.sector(), self.puntos_del_sector);
+        }
+    }
+
+    fn reiniciar_en(&mut self, sector: Sector, puntos: u32) {
         let mut puntaje = std::mem::take(&mut self.puntaje);
-        puntaje.reiniciar();
+        puntaje.volver_a(puntos);
         *self = Self {
             puntaje,
-            ..Self::empezar(Nivel::nuevo(false))
+            puntos_del_sector: puntos,
+            ..Self::empezar(Nivel::desde(sector))
         };
     }
 
@@ -206,7 +217,7 @@ impl Simulacion {
         });
         for (alejamiento, origen) in golpes {
             if self.nave.recibir_golpe(alejamiento.truncate()) {
-                self.anotar_golpe(origen);
+                self.bitacora.anotar(origen);
                 self.persecucion.sacudir(1.0);
                 self.efectos.golpear_a_la_nave(lugar);
                 self.sucesos.push(if self.nave.esta_derribada() {
@@ -216,15 +227,6 @@ impl Simulacion {
                 });
             }
         }
-    }
-
-    fn anotar_golpe(&mut self, origen: Origen) {
-        let contador = match origen {
-            Origen::Silo => &mut self.bitacora.golpes_de_silo,
-            Origen::Embestida => &mut self.bitacora.golpes_de_embestida,
-            Origen::Tiro => &mut self.bitacora.golpes_de_tiro,
-        };
-        *contador += 1;
     }
 
     fn cerrar_sucesos(&mut self) -> Vec<Suceso> {
@@ -253,31 +255,5 @@ impl Simulacion {
         self.arsenal.reabastecer_por(&sucesos);
         self.puntaje.anotar(&sucesos);
         sucesos
-    }
-}
-
-#[cfg(test)]
-mod pruebas {
-    use super::Simulacion;
-    use crate::juego::sucesos::Suceso;
-    use crate::motor::Entrada;
-
-    #[test]
-    fn una_nave_quieta_termina_derribada_y_la_partida_vuelve_a_empezar() {
-        let mut simulacion = Simulacion::nueva();
-        let entrada = Entrada::default();
-        let mut derribos = 0;
-        for _ in 0..(180 * 60) {
-            let sucesos = simulacion.avanzar(&entrada, 1.0 / 60.0);
-            derribos += sucesos
-                .iter()
-                .filter(|suceso| **suceso == Suceso::NaveDerribada)
-                .count();
-            if derribos > 0 && !simulacion.nave.esta_derribada() {
-                break;
-            }
-        }
-        assert_eq!(derribos, 1);
-        assert_eq!(simulacion.nave.casco_restante(), 1.0);
     }
 }

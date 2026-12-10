@@ -9,7 +9,7 @@ use super::altavoz::Altavoz;
 use super::lienzo::Lienzo;
 use super::pintor::{Almacen, Pintor};
 use super::reloj::Reloj;
-use super::{Entrada, Escena, Juego, Tecla};
+use super::{Entrada, Escena, Estado, Juego, Tecla};
 use crate::utilidades::Resultado;
 
 const ANCHO_INICIAL: u32 = 1280;
@@ -72,15 +72,16 @@ impl<J: Juego> Sesion<J> {
     }
 
     fn avanzar_cuadro(&mut self, bucle: &ActiveEventLoop) {
-        if self.entrada.fue_pulsada(Tecla::Escape) {
-            bucle.exit();
-        }
         if self.entrada.fue_pulsada(Tecla::F11) {
             self.alternar_pantalla_completa();
         }
         let delta = self.reloj.marcar_cuadro();
-        self.juego
+        let estado = self
+            .juego
             .actualizar(&self.entrada, &mut self.altavoz, delta);
+        if estado == Estado::Termina {
+            bucle.exit();
+        }
         self.entrada.cerrar_cuadro();
         self.escena.vaciar();
         self.juego.componer(&mut self.escena);

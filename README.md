@@ -8,8 +8,8 @@ Godot, solo el lenguaje y librerías gráficas. Pilotas a **Ro**, una mecánica 
 Se construye en público, episodio a episodio, en el canal de YouTube
 [Eduardo Roa | Creo con IA](https://www.youtube.com/@EduaroRoaUpwork): un desarrollador + IA.
 
-> Estado: **prototipo 11**. El nivel 1 se juega de principio a fin: cinemática, Campos en órbita con
-> tutorial y el Trillador, el túnel de Los Silos, La Cosechadora y el final con la lluvia de semillas.
+> Estado: **prototipo 12**. El nivel 1 se juega de principio a fin, con pantalla de título, pausa,
+> reaparición al empezar el sector y el mejor puntaje guardado entre partidas.
 
 ## Plataformas
 
@@ -46,7 +46,7 @@ cargo run --release
 | F | Bomba semilla |
 | Enter | Volver a volar al terminar el nivel |
 | F11 | Pantalla completa |
-| Esc | Salir |
+| Esc | Pausa; en el título, salir |
 
 ### Música
 
@@ -79,6 +79,7 @@ Cada hito queda marcado con una etiqueta de git para poder volver a ese punto y 
 | `prototipo-09` | Bidones de combustible, semillas doradas y avisos de Brújula durante el vuelo |
 | `prototipo-10` | Dificultad ajustada con un ensayo de pilotos automáticos sobre la simulación |
 | `prototipo-11` | Nivel 1 completo: tres sectores, tutorial de Brújula, túnel de Los Silos y final |
+| `prototipo-12` | Pantalla de título, pausa, reaparición por sector y mejor puntaje guardado |
 
 ```sh
 git checkout prototipo-01

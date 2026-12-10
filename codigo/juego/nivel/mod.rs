@@ -65,7 +65,19 @@ pub struct Nivel {
 
 impl Nivel {
     pub fn nuevo(con_tutorial: bool) -> Self {
-        let mut nivel = Self {
+        let mut nivel = Self::en_blanco(con_tutorial);
+        nivel.entrar(Sector::Campos);
+        nivel
+    }
+
+    pub fn desde(sector: Sector) -> Self {
+        let mut nivel = Self::en_blanco(false);
+        nivel.entrar(sector);
+        nivel
+    }
+
+    fn en_blanco(con_tutorial: bool) -> Self {
+        Self {
             sector: Sector::Campos,
             tiempo: 0.0,
             con_tutorial,
@@ -74,18 +86,20 @@ impl Nivel {
             trillador_convocado: false,
             espera_tras_el_trillador: None,
             cosechadora_convocada: false,
-        };
-        nivel.entrar(Sector::Campos);
-        nivel
+        }
     }
 
     pub fn actualizar(&mut self, delta: f32, mando: Mando) {
         self.tiempo += delta;
         self.decir_frases_pendientes(mando.transmisiones);
+        if self.sector == Sector::Silos {
+            mando.tunel.abrir();
+        } else {
+            mando.tunel.cerrar();
+        }
         match self.sector {
             Sector::Campos => self.dirigir_los_campos(delta, mando),
             Sector::Silos if self.tiempo >= DURACION_DE_LOS_SILOS => {
-                mando.tunel.cerrar();
                 self.entrar(Sector::Cosechadora);
             }
             Sector::Cosechadora
@@ -138,7 +152,6 @@ impl Nivel {
             && entrada.fue_pulsada(TECLA_PARA_REPETIR)
     }
 
-    #[cfg(test)]
     pub fn sector(&self) -> Sector {
         self.sector
     }
@@ -206,7 +219,6 @@ impl Nivel {
         if let Some(espera) = &mut self.espera_tras_el_trillador {
             *espera -= delta;
             if *espera <= 0.0 {
-                mando.tunel.abrir();
                 self.entrar(Sector::Silos);
             }
         }
