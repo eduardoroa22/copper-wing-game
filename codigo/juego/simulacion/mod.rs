@@ -4,6 +4,7 @@ mod pruebas;
 use glam::Vec3;
 
 use super::amenazas::Amenazas;
+use super::anillos_de_riego::AnillosDeRiego;
 use super::arsenal::Arsenal;
 use super::bitacora::{Bitacora, Origen};
 use super::campo_de_silos::CampoDeSilos;
@@ -30,6 +31,7 @@ const REPARACION_POR_TRILLADOR: u32 = 2;
 pub struct Simulacion {
     pub(super) nivel: Nivel,
     pub(super) tunel: Tunel,
+    pub(super) riego: AnillosDeRiego,
     pub(super) nave: Nave,
     pub(super) arsenal: Arsenal,
     pub(super) turbo: Turbo,
@@ -60,6 +62,7 @@ impl Simulacion {
             puntos_del_sector: 0,
             nivel,
             tunel: Tunel::default(),
+            riego: AnillosDeRiego::default(),
             nave: Nave::default(),
             arsenal: Arsenal::nuevo(),
             turbo: Turbo::default(),
@@ -143,6 +146,8 @@ impl Simulacion {
         let trampa = self.arsenal.trampa();
         self.silos.actualizar(velocidad_de_avance, delta);
         self.tunel.actualizar(velocidad_de_avance, delta);
+        self.riego
+            .actualizar(velocidad_de_avance, delta, self.nivel.hay_siembra());
         let mando = Mando {
             amenazas: &mut self.amenazas,
             transmisiones: &mut self.transmisiones,

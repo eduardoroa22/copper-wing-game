@@ -1,7 +1,9 @@
-use glam::{Quat, Vec3};
+use std::f32::consts::PI;
+
+use glam::{Mat4, Quat, Vec3};
 
 use super::amenazas::Baja;
-use super::piezas::{Pieza, Piezas, caja, caja_girada};
+use super::piezas::{Pieza, Piezas, caja_girada};
 use super::sucesos::Suceso;
 use super::trampa::{Trampa, atrapa};
 use crate::utilidades::Azar;
@@ -123,22 +125,10 @@ impl Fumigadores {
 
     pub fn agregar_piezas(&self, piezas: &mut Piezas) {
         for fumigador in &self.fumigadores {
-            let centro = fumigador.posicion;
-            let cola = centro + Vec3::new(-fumigador.sentido * 3.3, 1.0, 0.0);
-            piezas.push((Pieza::Acero, caja(centro, Vec3::new(7.0, 1.6, 2.2))));
-            piezas.push((
-                Pieza::Naranja,
-                caja(centro + Vec3::Y * 0.2, Vec3::new(1.6, 0.3, 9.0)),
-            ));
-            piezas.push((Pieza::Naranja, caja(cola, Vec3::new(0.4, 1.6, 1.2))));
-            piezas.push((
-                Pieza::Toxico,
-                caja(centro + Vec3::Y * 1.3, Vec3::new(2.4, 1.3, 1.6)),
-            ));
-            piezas.push((
-                Pieza::Acero,
-                caja(centro - Vec3::Y * 1.2, Vec3::new(0.6, 0.8, 0.6)),
-            ));
+            let giro = if fumigador.sentido > 0.0 { 0.0 } else { PI };
+            let forma =
+                Mat4::from_rotation_translation(Quat::from_rotation_y(giro), fumigador.posicion);
+            piezas.push((Pieza::Fumigador, forma));
         }
         for nube in &self.nubes {
             let crecimiento = (nube.edad / CRECIMIENTO_DE_NUBE).min(1.0);

@@ -6,7 +6,9 @@ use super::modelos::Modelos;
 use super::nave::CASCO_COMPLETO;
 use super::piezas::TODAS_LAS_PIEZAS;
 use super::puntaje::Puntaje;
-use super::resaltes::{RESALTE_DE_SILO, RESALTE_ENEMIGO, resalte_de_cobre, resalte_de_pieza};
+use super::resaltes::{
+    RESALTE_DE_SILO, RESALTE_DEL_CAMPO, RESALTE_ENEMIGO, resalte_de_cobre, resalte_de_pieza,
+};
 use super::retratos::{MARCO_DEL_RETRATO, retrato_de};
 use super::simulacion::Simulacion;
 use super::sonidos::Sonidos;
@@ -169,6 +171,11 @@ impl Partida {
         escena.agregar_varios(modelos.panel_claro, simulacion.tunel.paneles(true));
         escena.agregar_varios(modelos.panel_oscuro, simulacion.tunel.paneles(false));
         escena.agregar_varios(modelos.luz_de_riego, simulacion.tunel.luces());
+        escena.agregar_varios_resaltados(
+            modelos.escenario.anillo_de_riego,
+            simulacion.riego.transformaciones(),
+            RESALTE_DEL_CAMPO,
+        );
         escena.agregar_varios_resaltados(modelos.segador, amenazas.segadores(), RESALTE_ENEMIGO);
         escena.agregar_varios_resaltados(modelos.trillador, amenazas.jefes(), RESALTE_ENEMIGO);
         escena.agregar_varios(modelos.semilla, arsenal.semillas_en_vuelo());
