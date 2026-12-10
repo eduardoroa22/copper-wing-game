@@ -1,0 +1,16 @@
+mod anillo;
+mod espantapajaros;
+mod fumigador;
+mod modelos_del_escenario;
+mod paleta;
+mod terraza_flotante;
+
+#[cfg(test)]
+pub use anillo::{GROSOR_DEL_ANILLO, RADIO_DEL_ANILLO};
+pub use espantapajaros::{
+    ALTURA_DE_LA_CABEZA, RADIO_DE_LA_CABEZA, baliza_del_espantapajaros, boca_del_espantapajaros,
+    forma_del_espantapajaros,
+};
+pub use fumigador::{RADIO_DEL_FUMIGADOR, boquillas_del_fumigador, forma_del_fumigador};
+pub use modelos_del_escenario::ModelosDelEscenario;
+pub use terraza_flotante::forma_de_la_terraza;

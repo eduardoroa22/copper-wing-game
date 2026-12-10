@@ -4,16 +4,28 @@ use super::cinematica::Cinematica;
 use super::opciones::{Cambio, Opciones};
 use super::partida::Partida;
 use super::portada::{Eleccion, Portada};
-use crate::motor::{Almacen, Altavoz, Entrada, Escena, Estado, Juego, Tecla, Texto};
+use crate::motor::{
+    Almacen, Altavoz, Calidad, Entrada, Escena, Estado, Juego, Panel, Tecla, Texto,
+};
 use crate::utilidades::Resultado;
 
 const TECLA_PARA_SEGUIR: Tecla = Tecla::Enter;
 const TECLA_PARA_SALIR: Tecla = Tecla::Escape;
 const TECLA_DE_PAUSA: Tecla = Tecla::Pause;
-const VELO_DE_PAUSA: [f32; 4] = [0.02, 0.02, 0.07, 0.62];
-const VELO_DE_OPCIONES: [f32; 4] = [0.02, 0.02, 0.07, 0.45];
+const VELO_DE_PAUSA: [f32; 4] = [0.01, 0.02, 0.04, 0.6];
+const VELO_DE_OPCIONES: [f32; 4] = [0.01, 0.02, 0.04, 0.5];
 const COLOR_DE_PAUSA: [f32; 4] = [0.95, 0.6, 0.3, 1.0];
 const COLOR_DE_LAS_OPCIONES: [f32; 4] = [0.95, 0.92, 0.82, 1.0];
+const PANEL_DE_PAUSA: Panel = Panel {
+    centro: Vec2::new(0.0, 0.08),
+    medio_tamanio: Vec2::new(0.6, 0.28),
+    resaltado: None,
+};
+const PANEL_DE_OPCIONES: Panel = Panel {
+    centro: Vec2::new(0.0, -0.12),
+    medio_tamanio: Vec2::new(0.78, 0.55),
+    resaltado: None,
+};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Momento {
@@ -30,7 +42,7 @@ pub struct AlaDeCobre {
     cinematica: Cinematica,
     partida: Partida,
     opciones: Opciones,
-    pantalla_pendiente: Option<bool>,
+    pendientes: Vec<Estado>,
 }
 
 impl AlaDeCobre {
@@ -63,6 +75,7 @@ impl AlaDeCobre {
                 );
             }
             Cambio::PantallaCompleta(activa) => return Estado::PantallaCompleta(activa),
+            Cambio::Calidad(preferencia) => return Estado::Calidad(preferencia),
             Cambio::Volver => {
                 self.opciones.guardar();
                 self.momento = Momento::Portada;
@@ -95,12 +108,16 @@ impl AlaDeCobre {
 
     fn componer_pausa(&self, escena: &mut Escena) {
         self.partida.componer(escena);
+        escena.borrar_textos();
+        escena.retrato = None;
+        escena.interfaz.transmision = None;
         escena.interfaz.velo = VELO_DE_PAUSA;
         escena.interfaz.oculta_indicadores = true;
+        escena.interfaz.panel = Some(PANEL_DE_PAUSA);
         let opciones = [
-            ("PAUSA", 0.25, 0.14, COLOR_DE_PAUSA),
-            ("ENTER: SEGUIR", 0.0, 0.05, COLOR_DE_LAS_OPCIONES),
-            ("ESC: VOLVER AL TÍTULO", -0.12, 0.04, COLOR_DE_LAS_OPCIONES),
+            ("PAUSA", 0.29, 0.125, COLOR_DE_PAUSA),
+            ("ENTER: SEGUIR", 0.04, 0.05, COLOR_DE_LAS_OPCIONES),
+            ("ESC: VOLVER AL TÍTULO", -0.08, 0.05, COLOR_DE_LAS_OPCIONES),
         ];
         for (contenido, altura, alto, color) in opciones {
             escena.escribir(Texto::centrado(
@@ -122,20 +139,23 @@ impl Juego for AlaDeCobre {
             .altavoz
             .fijar_niveles(opciones.nivel_de_musica(), opciones.nivel_de_efectos());
         partida.sonidos().empezar_musica(almacen.altavoz);
-        let pantalla_pendiente = opciones.pantalla_completa.then_some(true);
+        let mut pendientes = vec![Estado::Calidad(opciones.calidad)];
+        if opciones.pantalla_completa {
+            pendientes.push(Estado::PantallaCompleta(true));
+        }
         Ok(Self {
             momento: Momento::Portada,
             portada: Portada::nueva(),
             cinematica,
             partida,
             opciones,
-            pantalla_pendiente,
+            pendientes,
         })
     }
 
     fn actualizar(&mut self, entrada: &Entrada, altavoz: &mut Altavoz, delta: f32) -> Estado {
-        if let Some(activa) = self.pantalla_pendiente.take() {
-            return Estado::PantallaCompleta(activa);
+        if let Some(estado) = self.pendientes.pop() {
+            return estado;
         }
         match self.momento {
             Momento::Portada => return self.actualizar_portada(entrada, delta),
@@ -169,11 +189,19 @@ impl Juego for AlaDeCobre {
                 self.portada
                     .componer(escena, &modelos, self.partida.mejor_puntaje(), false);
                 escena.interfaz.velo = VELO_DE_OPCIONES;
+                escena.interfaz.panel = Some(PANEL_DE_OPCIONES);
                 self.opciones.escribir(escena);
             }
             Momento::Cinematica => self.cinematica.componer(escena),
             Momento::Partida => self.partida.componer(escena),
             Momento::Pausa => self.componer_pausa(escena),
         }
+    }
+
+    fn aplicar_calidad(&mut self, calidad: Calidad) {
+        let presupuesto = calidad.presupuesto();
+        self.opciones.calidad_en_uso = Some(calidad);
+        self.portada.aplicar_presupuesto(presupuesto);
+        self.partida.aplicar_presupuesto(presupuesto);
     }
 }

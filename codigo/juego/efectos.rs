@@ -1,8 +1,10 @@
 use glam::{Mat4, Vec3};
 
 use super::chispas::Chispas;
+use super::destellos::Destellos;
 use super::estela::Estela;
 use super::sucesos::Suceso;
+use crate::motor::Resplandor;
 use crate::utilidades::{Azar, factor_de_suavizado};
 
 const RAPIDEZ_DE_CALMA: f32 = 3.5;
@@ -14,14 +16,20 @@ const ZONA_DE_LLUVIA_MINIMA: Vec3 = Vec3::new(-55.0, 26.0, -170.0);
 const ZONA_DE_LLUVIA_MAXIMA: Vec3 = Vec3::new(55.0, 44.0, -15.0);
 const CAIDA_DE_SEMILLA: Vec3 = Vec3::new(0.0, -4.0, 0.0);
 const DURACION_DE_SEMILLA: f32 = 2.6;
-const TAMANIO_DE_SEMILLA: f32 = 0.9;
+const TAMANIO_DE_SEMILLA: f32 = 1.7;
 const SEMILLA_DE_CHISPAS: u32 = 77;
 const SEMILLA_DE_LLUVIA: u32 = 1234;
+const COLOR_DE_EXPLOSION: [f32; 4] = [1.5, 0.9, 0.38, 0.38];
+const COLOR_DEL_GOLPE: [f32; 4] = [1.6, 0.75, 0.3, 0.45];
+const RADIO_DEL_GOLPE: f32 = 3.0;
+const COLOR_DEL_BRILLO_DE_CHISPA: [f32; 4] = [1.0, 0.5, 0.12, 0.0];
+const BRILLO_POR_TAMANIO_DE_CHISPA: f32 = 4.0;
 
 pub struct Efectos {
     chispas: Chispas,
     semillas: Chispas,
     estela: Estela,
+    destellos: Destellos,
     azar: Azar,
     lluvia_restante: f32,
     semillas_pendientes: f32,
@@ -34,6 +42,7 @@ impl Efectos {
             chispas: Chispas::nuevas(SEMILLA_DE_CHISPAS),
             semillas: Chispas::nuevas(SEMILLA_DE_LLUVIA),
             estela: Estela::default(),
+            destellos: Destellos::default(),
             azar: Azar::nuevo(SEMILLA_DE_LLUVIA),
             lluvia_restante: 0.0,
             semillas_pendientes: 0.0,
@@ -42,25 +51,33 @@ impl Efectos {
     }
 
     pub fn estallar_por(&mut self, suceso: Suceso, lugar: Vec3) {
-        let (cantidad, fuerza) = match suceso {
-            Suceso::CascoBlindado => (2, 6.0),
-            Suceso::ImpactoEnSilo => (5, 9.0),
-            Suceso::ImpactoEnJefe => (5, 12.0),
-            Suceso::SiloRoto | Suceso::FumigadorDerribado => (40, 28.0),
-            Suceso::PuntoDebilRoto => (140, 45.0),
-            Suceso::JefeDerribado => (220, 45.0),
-            Suceso::CosechadoraVencida => (300, 65.0),
-            _ => (22, 20.0),
+        let (cantidad, fuerza, radio) = match suceso {
+            Suceso::CascoBlindado => (2, 6.0, 2.0),
+            Suceso::ImpactoEnSilo => (5, 9.0, 2.6),
+            Suceso::ImpactoEnJefe => (5, 12.0, 3.2),
+            Suceso::SiloRoto | Suceso::FumigadorDerribado => (40, 28.0, 8.0),
+            Suceso::PuntoDebilRoto => (140, 45.0, 20.0),
+            Suceso::JefeDerribado => (220, 45.0, 24.0),
+            Suceso::CosechadoraVencida => (300, 65.0, 45.0),
+            _ => (22, 20.0, 7.0),
         };
         self.chispas.estallar(lugar, cantidad, fuerza);
+        self.destellos.encender(lugar, radio, COLOR_DE_EXPLOSION);
         if suceso == Suceso::CosechadoraVencida {
             self.lluvia_restante = DURACION_DE_LA_LLUVIA;
         }
     }
 
+    pub fn ajustar_densidad(&mut self, densidad: f32) {
+        self.chispas.ajustar_densidad(densidad);
+        self.semillas.ajustar_densidad(densidad);
+    }
+
     pub fn golpear_a_la_nave(&mut self, lugar: Vec3) {
         self.destello = 1.0;
         self.chispas.estallar(lugar, CHISPAS_POR_GOLPE, 12.0);
+        self.destellos
+            .encender(lugar, RADIO_DEL_GOLPE, COLOR_DEL_GOLPE);
     }
 
     pub fn avivar_estela(&mut self, nave: Option<Vec3>, velocidad_de_avance: f32, delta: f32) {
@@ -78,6 +95,7 @@ impl Efectos {
     pub fn actualizar(&mut self, velocidad_de_avance: f32, delta: f32) {
         self.destello -= self.destello * factor_de_suavizado(RAPIDEZ_DE_CALMA, delta);
         self.chispas.actualizar(velocidad_de_avance, delta);
+        self.destellos.actualizar(velocidad_de_avance, delta);
         self.semillas.actualizar(velocidad_de_avance, delta);
         if self.lluvia_restante > 0.0 {
             self.lluvia_restante -= delta;
@@ -113,6 +131,17 @@ impl Efectos {
     pub fn semillas(&self) -> impl Iterator<Item = Mat4> + '_ {
         self.semillas.transformaciones()
     }
+
+    pub fn brillos(&self) -> impl Iterator<Item = Resplandor> + '_ {
+        let de_chispas = self.chispas.puntos().map(|(lugar, tamanio)| {
+            Resplandor::redondo(
+                lugar,
+                tamanio * BRILLO_POR_TAMANIO_DE_CHISPA,
+                COLOR_DEL_BRILLO_DE_CHISPA,
+            )
+        });
+        self.destellos.resplandores().chain(de_chispas)
+    }
 }
 
 #[cfg(test)]
@@ -133,6 +162,16 @@ mod pruebas {
             efectos.actualizar(70.0, 1.0 / 30.0);
         }
         assert_eq!(efectos.semillas().count(), 0);
+    }
+
+    #[test]
+    fn cada_estallido_enciende_un_destello_y_sus_chispas_brillan() {
+        let mut efectos = Efectos::nuevos();
+        assert_eq!(efectos.brillos().count(), 0);
+        efectos.estallar_por(Suceso::SegadorDerribado, Vec3::NEG_Z * 60.0);
+        assert!(efectos.brillos().count() > 1);
+        efectos.actualizar(0.0, 3.0);
+        assert_eq!(efectos.brillos().count(), 0);
     }
 
     #[test]

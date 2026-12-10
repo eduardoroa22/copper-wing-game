@@ -1,10 +1,9 @@
 use glam::{Mat4, Vec3};
 
 use super::modelos::Modelos;
+use super::radio::MARCO_DEL_RETRATO;
 use super::transmisiones::Hablante;
 use crate::motor::{Camara, Retrato};
-
-pub const MARCO_DEL_RETRATO: [f32; 4] = [0.02, 0.44, 0.12, 0.26];
 
 const GIRO_DE_RO: f32 = 0.0;
 const GIRO_DE_BRUJULA: f32 = 0.0;

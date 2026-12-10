@@ -1,5 +1,9 @@
-use glam::{Mat4, Vec3};
+use glam::{Mat4, Vec2, Vec3};
 
+use super::malla::Instancia;
+use super::resalte::Resalte;
+use super::resplandor::Resplandor;
+use super::tablero::Recuadro;
 use super::{Camara, Texto};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -35,15 +39,40 @@ pub struct Interfaz {
     pub marcador_secundario: u32,
     pub oculta_indicadores: bool,
     pub velo: [f32; 4],
-    pub marco_de_retrato: Option<([f32; 4], [f32; 3])>,
+    pub transmision: Option<Transmision>,
+    pub panel: Option<Panel>,
     pub franjas_de_cine: f32,
+}
+
+const CENTRO_DEL_RENGLON: f32 = 0.6;
+
+impl Interfaz {
+    pub fn resaltar_renglon(&mut self, techo: f32, alto: f32) {
+        if let Some(panel) = &mut self.panel {
+            panel.resaltado = Some(techo - alto * CENTRO_DEL_RENGLON);
+        }
+    }
+}
+
+pub struct Transmision {
+    pub caja: Recuadro,
+    pub retrato: Recuadro,
+    pub placa: Recuadro,
+    pub color: [f32; 3],
+    pub tiempo: f32,
+}
+
+pub struct Panel {
+    pub centro: Vec2,
+    pub medio_tamanio: Vec2,
+    pub resaltado: Option<f32>,
 }
 
 pub struct Retrato {
     pub modelo: IdModelo,
     pub transformacion: Mat4,
     pub camara: Camara,
-    pub marco: [f32; 4],
+    pub marco: Recuadro,
 }
 
 #[derive(Default)]
@@ -53,14 +82,20 @@ pub struct Escena {
     pub interfaz: Interfaz,
     pub retrato: Option<Retrato>,
     textos: Vec<Texto>,
-    instancias: Vec<(IdModelo, Mat4)>,
+    instancias: Vec<(IdModelo, Instancia)>,
+    resplandores: Vec<Resplandor>,
 }
 
 impl Escena {
     pub fn vaciar(&mut self) {
         self.instancias.clear();
+        self.resplandores.clear();
         self.textos.clear();
         self.retrato = None;
+    }
+
+    pub fn borrar_textos(&mut self) {
+        self.textos.clear();
     }
 
     pub fn escribir(&mut self, texto: Texto) {
@@ -72,7 +107,12 @@ impl Escena {
     }
 
     pub fn agregar(&mut self, modelo: IdModelo, transformacion: Mat4) {
-        self.instancias.push((modelo, transformacion));
+        self.agregar_resaltado(modelo, transformacion, Resalte::NEUTRO);
+    }
+
+    pub fn agregar_resaltado(&mut self, modelo: IdModelo, transformacion: Mat4, resalte: Resalte) {
+        self.instancias
+            .push((modelo, Instancia::nueva(transformacion, resalte)));
     }
 
     pub fn agregar_varios(
@@ -80,15 +120,38 @@ impl Escena {
         modelo: IdModelo,
         transformaciones: impl Iterator<Item = Mat4>,
     ) {
-        self.instancias
-            .extend(transformaciones.map(|transformacion| (modelo, transformacion)));
+        self.agregar_varios_resaltados(modelo, transformaciones, Resalte::NEUTRO);
     }
 
-    pub fn transformaciones_de(&self, modelo: IdModelo) -> Vec<[[f32; 4]; 4]> {
+    pub fn agregar_varios_resaltados(
+        &mut self,
+        modelo: IdModelo,
+        transformaciones: impl Iterator<Item = Mat4>,
+        resalte: Resalte,
+    ) {
+        self.instancias.extend(
+            transformaciones
+                .map(|transformacion| (modelo, Instancia::nueva(transformacion, resalte))),
+        );
+    }
+
+    pub fn agregar_resplandor(&mut self, resplandor: Resplandor) {
+        self.resplandores.push(resplandor);
+    }
+
+    pub fn agregar_resplandores(&mut self, resplandores: impl Iterator<Item = Resplandor>) {
+        self.resplandores.extend(resplandores);
+    }
+
+    pub fn resplandores(&self) -> &[Resplandor] {
+        &self.resplandores
+    }
+
+    pub fn instancias_de(&self, modelo: IdModelo) -> Vec<Instancia> {
         self.instancias
             .iter()
             .filter(|(id, _)| *id == modelo)
-            .map(|(_, transformacion)| transformacion.to_cols_array_2d())
+            .map(|(_, instancia)| *instancia)
             .collect()
     }
 }

@@ -16,6 +16,10 @@ TRIANGULOS_OBJETIVO = {
     "bidon_combustible": 6000,
     "silo_flotante": 10000,
     "cosechadora": 40000,
+    "fumigador": 10000,
+    "espantapajaros": 10000,
+    "semilla_dorada": 4000,
+    "terraza_flotante": 12000,
 }
 TRIANGULOS_POR_DEFECTO = 10000
 LADO_MAXIMO_DE_TEXTURA = 2048

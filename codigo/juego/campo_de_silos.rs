@@ -1,61 +1,73 @@
-use glam::{Mat4, Quat, Vec3};
+use glam::{Mat4, Vec3};
 
 use super::proyectiles::Impacto;
-use crate::utilidades::{Azar, punto_mas_cercano_del_segmento};
+use super::silo::{Papel, Silo};
+use super::trazado_de_silos::{DISPERSION_EN_PROFUNDIDAD, trazar_tramo};
+use crate::utilidades::Azar;
 
-const CANTIDAD_DE_SILOS: usize = 110;
-const LARGO_DEL_CAMPO: f32 = 460.0;
+pub const PRESUPUESTO_DE_SILOS: usize = 48;
+const LARGO_DEL_TRAMO: f32 = 52.0;
+const ENTRADA: f32 = -600.0;
 const LIMITE_TRASERO: f32 = 20.0;
 const ZONA_DESPEJADA_AL_INICIO: f32 = 140.0;
-const DISTANCIA_LATERAL_MAXIMA: f32 = 85.0;
-const ALTURA_MAXIMA: f32 = 50.0;
-const TAMANIO_MINIMO: f32 = 5.0;
-const TAMANIO_MAXIMO: f32 = 16.0;
-const GIRO_MAXIMO: f32 = 0.35;
-const INCLINACION_MAXIMA: f32 = 0.6;
-const RADIO_RELATIVO: f32 = 0.23;
-const VELOCIDAD_DE_EMPUJON: f32 = 22.0;
-const GIRO_DE_EMPUJON: f32 = 5.0;
-const DISPAROS_QUE_AGUANTA: u32 = 3;
+const PARTE_PARA_MURALLAS: f32 = 0.9;
+const PARTE_PARA_DECORADOS: f32 = 0.75;
 const SEMILLA: u32 = 2026;
-
-struct Silo {
-    posicion: Vec3,
-    tamanio: f32,
-    giro: f32,
-    velocidad_de_giro: f32,
-    inclinacion: f32,
-    empujon: Vec3,
-    fue_golpeado: bool,
-    aguante: u32,
-}
 
 pub struct CampoDeSilos {
     silos: Vec<Silo>,
     azar: Azar,
+    presupuesto: usize,
+    frente: f32,
+    tramos: u32,
 }
 
 impl CampoDeSilos {
     pub fn nuevo() -> Self {
-        let mut azar = Azar::nuevo(SEMILLA);
-        let silos = (0..CANTIDAD_DE_SILOS)
-            .map(|_| {
-                let profundidad = -ZONA_DESPEJADA_AL_INICIO - azar.entre(0.0, LARGO_DEL_CAMPO);
-                Silo::al_azar(&mut azar, profundidad)
+        Self::con_presupuesto(PRESUPUESTO_DE_SILOS)
+    }
+
+    pub fn con_presupuesto(presupuesto: usize) -> Self {
+        let mut campo = Self {
+            silos: Vec::with_capacity(presupuesto),
+            azar: Azar::nuevo(SEMILLA),
+            presupuesto,
+            frente: -ZONA_DESPEJADA_AL_INICIO - DISPERSION_EN_PROFUNDIDAD + LARGO_DEL_TRAMO,
+            tramos: 0,
+        };
+        campo.llenar_hasta_la_entrada();
+        campo
+    }
+
+    pub fn ajustar_densidad(&mut self, densidad: f32) {
+        self.presupuesto = presupuesto_para(densidad);
+        while self.silos.len() > self.presupuesto {
+            let Some(indice) = self.indice_prescindible() else {
+                break;
+            };
+            self.silos.swap_remove(indice);
+        }
+    }
+
+    fn indice_prescindible(&self) -> Option<usize> {
+        self.silos
+            .iter()
+            .enumerate()
+            .min_by(|(_, uno), (_, otro)| {
+                rango_de(uno.papel)
+                    .cmp(&rango_de(otro.papel))
+                    .then(uno.posicion.z.total_cmp(&otro.posicion.z))
             })
-            .collect();
-        Self { silos, azar }
+            .map(|(indice, _)| indice)
     }
 
     pub fn actualizar(&mut self, velocidad_de_avance: f32, delta: f32) {
         for silo in &mut self.silos {
-            silo.posicion += (Vec3::Z * velocidad_de_avance + silo.empujon) * delta;
-            silo.giro += silo.velocidad_de_giro * delta;
-            if silo.posicion.z > LIMITE_TRASERO {
-                let profundidad = silo.posicion.z - LARGO_DEL_CAMPO;
-                *silo = Silo::al_azar(&mut self.azar, profundidad);
-            }
+            silo.avanzar(velocidad_de_avance, delta);
         }
+        self.silos.retain(|silo| silo.posicion.z <= LIMITE_TRASERO);
+        self.frente += velocidad_de_avance * delta;
+        self.llenar_hasta_la_entrada();
     }
 
     pub fn chocar_con(&mut self, punto: Vec3, radio: f32) -> Option<Vec3> {
@@ -69,12 +81,13 @@ impl CampoDeSilos {
     }
 
     pub fn recibir_disparo(&mut self, punto: Vec3, radio: f32) -> Option<Impacto> {
-        let silo = self.silos.iter_mut().find(|silo| silo.toca(punto, radio))?;
+        let indice = self.silos.iter().position(|silo| silo.toca(punto, radio))?;
+        let silo = &mut self.silos[indice];
         silo.aguante = silo.aguante.saturating_sub(1);
         let fue_destruido = silo.aguante == 0;
         let lugar = if fue_destruido { silo.posicion } else { punto };
         if fue_destruido {
-            *silo = Silo::al_azar(&mut self.azar, LIMITE_TRASERO - LARGO_DEL_CAMPO);
+            self.silos.swap_remove(indice);
         }
         Some(Impacto {
             lugar,
@@ -85,56 +98,46 @@ impl CampoDeSilos {
     pub fn transformaciones(&self) -> impl Iterator<Item = Mat4> + '_ {
         self.silos.iter().map(Silo::transformacion)
     }
-}
 
-impl Silo {
-    fn al_azar(azar: &mut Azar, profundidad: f32) -> Self {
-        Self {
-            posicion: Vec3::new(
-                azar.entre(-DISTANCIA_LATERAL_MAXIMA, DISTANCIA_LATERAL_MAXIMA),
-                azar.entre(-ALTURA_MAXIMA, ALTURA_MAXIMA),
-                profundidad,
-            ),
-            tamanio: azar.entre(TAMANIO_MINIMO, TAMANIO_MAXIMO),
-            giro: azar.entre(0.0, std::f32::consts::TAU),
-            velocidad_de_giro: azar.entre(-GIRO_MAXIMO, GIRO_MAXIMO),
-            inclinacion: azar.entre(-INCLINACION_MAXIMA, INCLINACION_MAXIMA),
-            empujon: Vec3::ZERO,
-            fue_golpeado: false,
-            aguante: DISPAROS_QUE_AGUANTA,
+    fn llenar_hasta_la_entrada(&mut self) {
+        while self.frente - LARGO_DEL_TRAMO >= ENTRADA {
+            self.frente -= LARGO_DEL_TRAMO;
+            let tramo = trazar_tramo(&mut self.azar, self.tramos, self.frente);
+            self.tramos += 1;
+            for silo in tramo {
+                if self.silos.len() < self.limite_para(silo.papel) {
+                    self.silos.push(silo);
+                }
+            }
         }
     }
 
-    fn radio(&self) -> f32 {
-        self.tamanio * RADIO_RELATIVO
+    fn limite_para(&self, papel: Papel) -> usize {
+        let parte = match papel {
+            Papel::Obstaculo => 1.0,
+            Papel::Muralla => PARTE_PARA_MURALLAS,
+            Papel::Decorado => PARTE_PARA_DECORADOS,
+        };
+        (self.presupuesto as f32 * parte).round() as usize
     }
+}
 
-    fn punto_mas_cercano(&self, punto: Vec3) -> Vec3 {
-        let eje = Vec3::new(-self.inclinacion.sin(), self.inclinacion.cos(), 0.0);
-        let medio_eje = eje * (self.tamanio * 0.5 - self.radio()).max(0.0);
-        punto_mas_cercano_del_segmento(punto, self.posicion - medio_eje, self.posicion + medio_eje)
-    }
+fn presupuesto_para(densidad: f32) -> usize {
+    (PRESUPUESTO_DE_SILOS as f32 * densidad.clamp(0.0, 1.0)).round() as usize
+}
 
-    fn toca(&self, punto: Vec3, radio: f32) -> bool {
-        let alcance = self.radio() + radio;
-        self.punto_mas_cercano(punto).distance_squared(punto) <= alcance * alcance
-    }
-
-    fn salir_despedido(&mut self, direccion: Vec3) {
-        self.fue_golpeado = true;
-        self.empujon = direccion.normalize_or(Vec3::NEG_Y) * VELOCIDAD_DE_EMPUJON;
-        self.velocidad_de_giro = GIRO_DE_EMPUJON;
-    }
-
-    fn transformacion(&self) -> Mat4 {
-        let rotacion = Quat::from_rotation_z(self.inclinacion) * Quat::from_rotation_y(self.giro);
-        Mat4::from_scale_rotation_translation(Vec3::splat(self.tamanio), rotacion, self.posicion)
+fn rango_de(papel: Papel) -> u8 {
+    match papel {
+        Papel::Decorado => 0,
+        Papel::Muralla => 1,
+        Papel::Obstaculo => 2,
     }
 }
 
 #[cfg(test)]
 mod pruebas {
-    use super::{CampoDeSilos, LIMITE_TRASERO, ZONA_DESPEJADA_AL_INICIO};
+    use super::{CampoDeSilos, LIMITE_TRASERO, PRESUPUESTO_DE_SILOS, ZONA_DESPEJADA_AL_INICIO};
+    use crate::juego::silo::Papel;
     use glam::Vec3;
 
     #[test]
@@ -153,6 +156,32 @@ mod pruebas {
         }
         for silo in &campo.silos {
             assert!(silo.posicion.z <= LIMITE_TRASERO);
+        }
+    }
+
+    #[test]
+    fn el_pasillo_queda_despejado_y_se_respeta_el_presupuesto() {
+        for presupuesto in [PRESUPUESTO_DE_SILOS, 20] {
+            let mut campo = CampoDeSilos::con_presupuesto(presupuesto);
+            let mut obstaculos = 0;
+            for _ in 0..1800 {
+                campo.actualizar(70.0, 1.0 / 30.0);
+                assert!(campo.silos.len() <= presupuesto);
+                let en_el_pasillo = campo
+                    .silos
+                    .iter()
+                    .filter(|silo| silo.posicion.x.abs() < 30.0 && silo.posicion.y.abs() < 18.0);
+                assert!(en_el_pasillo.clone().count() <= 8);
+                assert!(
+                    en_el_pasillo
+                        .clone()
+                        .all(|silo| silo.papel == Papel::Obstaculo)
+                );
+                obstaculos += en_el_pasillo
+                    .filter(|silo| silo.papel == Papel::Obstaculo && silo.posicion.z > -1.0)
+                    .count();
+            }
+            assert!(obstaculos > 0);
         }
     }
 
@@ -184,6 +213,33 @@ mod pruebas {
             (Some(false), Some(false), Some(true))
         );
         assert_ne!(campo.silos[0].posicion, lugar);
+    }
+
+    #[test]
+    fn la_densidad_quita_y_devuelve_silos() {
+        let mut campo = CampoDeSilos::nuevo();
+        let obstaculos = |campo: &CampoDeSilos| {
+            campo
+                .silos
+                .iter()
+                .filter(|silo| silo.papel == Papel::Obstaculo)
+                .count()
+        };
+        let obstaculos_al_principio = obstaculos(&campo);
+        campo.ajustar_densidad(0.5);
+        assert!(campo.silos.len() <= PRESUPUESTO_DE_SILOS / 2);
+        assert_eq!(obstaculos(&campo), obstaculos_al_principio);
+        for silo in &campo.silos {
+            assert!(silo.posicion.z <= -ZONA_DESPEJADA_AL_INICIO);
+        }
+        campo.ajustar_densidad(1.0);
+        let mut mayor = 0;
+        for _ in 0..600 {
+            campo.actualizar(70.0, 1.0 / 30.0);
+            mayor = mayor.max(campo.silos.len());
+        }
+        assert!(mayor > PRESUPUESTO_DE_SILOS / 2);
+        assert!(mayor <= PRESUPUESTO_DE_SILOS);
     }
 
     #[test]

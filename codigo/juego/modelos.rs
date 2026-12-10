@@ -1,9 +1,10 @@
+use super::escenario::ModelosDelEscenario;
 use super::piezas::Pieza;
 use crate::motor::{Almacen, IdModelo};
 use crate::utilidades::Resultado;
 
 const COLOR_DEL_LASER: [u8; 3] = [40, 255, 225];
-const COLOR_DEL_TIRO_ENEMIGO: [u8; 3] = [255, 45, 25];
+const COLOR_DE_LA_ESTELA: [u8; 3] = [30, 170, 160];
 const COLOR_DE_CHISPA: [u8; 3] = [255, 175, 60];
 const COLOR_DE_SEMILLA: [u8; 3] = [255, 215, 70];
 const COLOR_DE_PUNTO_DEBIL: [u8; 3] = [255, 240, 120];
@@ -11,13 +12,6 @@ const COLOR_DE_ENREDADERA: [u8; 3] = [70, 215, 90];
 const COLOR_DE_PANEL_CLARO: [u8; 3] = [176, 104, 62];
 const COLOR_DE_PANEL_OSCURO: [u8; 3] = [70, 78, 74];
 const COLOR_DE_LUZ_DE_RIEGO: [u8; 3] = [60, 230, 210];
-const COLOR_DE_ACERO: [u8; 3] = [58, 60, 66];
-const COLOR_DE_PELIGRO: [u8; 3] = [230, 110, 30];
-const COLOR_DE_MADERA: [u8; 3] = [110, 74, 44];
-const COLOR_TOXICO: [u8; 3] = [150, 255, 70];
-const COLOR_DE_NUBE: [u8; 3] = [176, 182, 140];
-const COLOR_DE_PASTO: [u8; 3] = [86, 140, 70];
-const COLOR_DE_TIERRA: [u8; 3] = [104, 76, 52];
 
 #[derive(Clone, Copy)]
 pub struct Modelos {
@@ -29,8 +23,9 @@ pub struct Modelos {
     pub segador: IdModelo,
     pub trillador: IdModelo,
     pub bidon: IdModelo,
+    pub semilla_dorada: IdModelo,
     pub laser: IdModelo,
-    pub tiro_enemigo: IdModelo,
+    pub estela: IdModelo,
     pub chispa: IdModelo,
     pub semilla: IdModelo,
     pub punto_debil: IdModelo,
@@ -38,13 +33,7 @@ pub struct Modelos {
     pub panel_claro: IdModelo,
     pub panel_oscuro: IdModelo,
     pub luz_de_riego: IdModelo,
-    acero: IdModelo,
-    peligro: IdModelo,
-    madera: IdModelo,
-    toxico: IdModelo,
-    nube: IdModelo,
-    pasto: IdModelo,
-    tierra: IdModelo,
+    pub escenario: ModelosDelEscenario,
 }
 
 impl Modelos {
@@ -58,8 +47,9 @@ impl Modelos {
             segador: almacen.cargar_modelo("segador.glb")?,
             trillador: almacen.cargar_modelo("trillador.glb")?,
             bidon: almacen.cargar_modelo("bidon_combustible.glb")?,
+            semilla_dorada: almacen.cargar_modelo("semilla_dorada.glb")?,
             laser: almacen.crear_caja_luminosa(COLOR_DEL_LASER),
-            tiro_enemigo: almacen.crear_caja_luminosa(COLOR_DEL_TIRO_ENEMIGO),
+            estela: almacen.crear_caja_luminosa(COLOR_DE_LA_ESTELA),
             chispa: almacen.crear_caja_luminosa(COLOR_DE_CHISPA),
             semilla: almacen.crear_caja_luminosa(COLOR_DE_SEMILLA),
             punto_debil: almacen.crear_caja_luminosa(COLOR_DE_PUNTO_DEBIL),
@@ -67,26 +57,15 @@ impl Modelos {
             panel_claro: almacen.crear_caja(COLOR_DE_PANEL_CLARO),
             panel_oscuro: almacen.crear_caja(COLOR_DE_PANEL_OSCURO),
             luz_de_riego: almacen.crear_caja_luminosa(COLOR_DE_LUZ_DE_RIEGO),
-            acero: almacen.crear_caja(COLOR_DE_ACERO),
-            peligro: almacen.crear_caja(COLOR_DE_PELIGRO),
-            madera: almacen.crear_caja(COLOR_DE_MADERA),
-            toxico: almacen.crear_caja_luminosa(COLOR_TOXICO),
-            nube: almacen.crear_caja(COLOR_DE_NUBE),
-            pasto: almacen.crear_caja(COLOR_DE_PASTO),
-            tierra: almacen.crear_caja(COLOR_DE_TIERRA),
+            escenario: ModelosDelEscenario::cargar(almacen)?,
         })
     }
 
     pub fn de_pieza(&self, pieza: Pieza) -> IdModelo {
         match pieza {
-            Pieza::Acero => self.acero,
-            Pieza::Naranja => self.peligro,
-            Pieza::Madera => self.madera,
-            Pieza::Toxico => self.toxico,
-            Pieza::Nube => self.nube,
-            Pieza::Ojo => self.tiro_enemigo,
-            Pieza::Pasto => self.pasto,
-            Pieza::Tierra => self.tierra,
+            Pieza::TerrazaFlotante => self.escenario.terraza_flotante,
+            Pieza::Espantapajaros => self.escenario.espantapajaros,
+            Pieza::Fumigador => self.escenario.fumigador,
         }
     }
 }

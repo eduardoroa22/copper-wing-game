@@ -1,12 +1,13 @@
 use glam::{Mat4, Quat, Vec2, Vec3};
 
+use super::persecucion::FONDO_VISIBLE;
 use super::sucesos::Suceso;
+use crate::motor::Resplandor;
 use crate::utilidades::Azar;
 
 const PRIMER_BIDON: f32 = 8.0;
 const ESPERA_ENTRE_BIDONES: f32 = 11.0;
 const PROFUNDIDAD_DE_ENTRADA: f32 = -420.0;
-const LIMITE_TRASERO: f32 = 18.0;
 const ZONA_DE_BIDONES: Vec2 = Vec2::new(26.0, 14.0);
 const SEMILLAS_POR_SILO: usize = 4;
 const DISPERSION_DE_SEMILLAS: f32 = 3.5;
@@ -14,9 +15,14 @@ const RADIO_DE_RECOGIDA: f32 = 3.0;
 const DISTANCIA_DE_ATRACCION: f32 = 11.0;
 const VELOCIDAD_DE_ATRACCION: f32 = 26.0;
 const TAMANIO_DEL_BIDON: f32 = 3.4;
-const FORMA_DEL_HALO: Vec3 = Vec3::new(5.2, 5.2, 0.12);
-const HUECO_DEL_HALO: f32 = 1.5;
-const TAMANIO_DE_LA_SEMILLA: f32 = 1.5;
+const HUECO_DEL_BRILLO_DEL_BIDON: f32 = 1.5;
+const RADIO_DEL_BRILLO_DEL_BIDON: f32 = 4.8;
+const COLOR_DEL_BRILLO_DEL_BIDON: [f32; 4] = [0.06, 0.62, 0.56, 0.0];
+const TAMANIO_DE_LA_SEMILLA: f32 = 2.6;
+const ENDEREZADO_DE_LA_SEMILLA: f32 = 0.37;
+const HUECO_DEL_BRILLO_DE_SEMILLA: f32 = 2.0;
+const RADIO_DEL_BRILLO_DE_SEMILLA: f32 = 2.6;
+const COLOR_DEL_BRILLO_DE_SEMILLA: [f32; 4] = [0.6, 0.32, 0.02, 0.0];
 const RITMO_DE_GIRO: f32 = 2.2;
 const SEMILLA_DEL_AZAR: u32 = 6161;
 
@@ -83,7 +89,7 @@ impl Recolectables {
             }
         }
         self.lista
-            .retain(|recolectable| recolectable.posicion.z <= LIMITE_TRASERO);
+            .retain(|recolectable| recolectable.posicion.z <= FONDO_VISIBLE);
     }
 
     pub fn recoger(&mut self, lugar: Vec3, sucesos: &mut Vec<Suceso>) {
@@ -110,21 +116,27 @@ impl Recolectables {
         })
     }
 
-    pub fn halos(&self) -> impl Iterator<Item = Mat4> + '_ {
-        self.de_clase(Clase::Bidon).map(|bidon| {
-            Mat4::from_scale_rotation_translation(
-                FORMA_DEL_HALO,
-                Quat::from_rotation_z(bidon.giro),
-                bidon.posicion - Vec3::Z * HUECO_DEL_HALO,
-            )
-        })
+    pub fn brillos(&self) -> impl Iterator<Item = Resplandor> + '_ {
+        self.lista
+            .iter()
+            .map(|recolectable| match recolectable.clase {
+                Clase::Bidon => Resplandor::redondo(
+                    recolectable.posicion - Vec3::Z * HUECO_DEL_BRILLO_DEL_BIDON,
+                    RADIO_DEL_BRILLO_DEL_BIDON,
+                    COLOR_DEL_BRILLO_DEL_BIDON,
+                ),
+                Clase::Semilla => Resplandor::redondo(
+                    recolectable.posicion - Vec3::Z * HUECO_DEL_BRILLO_DE_SEMILLA,
+                    RADIO_DEL_BRILLO_DE_SEMILLA,
+                    COLOR_DEL_BRILLO_DE_SEMILLA,
+                ),
+            })
     }
 
     pub fn semillas(&self) -> impl Iterator<Item = Mat4> + '_ {
         self.de_clase(Clase::Semilla).map(|semilla| {
             let rotacion = Quat::from_rotation_y(semilla.giro * 2.0)
-                * Quat::from_rotation_x(std::f32::consts::FRAC_PI_4)
-                * Quat::from_rotation_z(std::f32::consts::FRAC_PI_4);
+                * Quat::from_rotation_z(ENDEREZADO_DE_LA_SEMILLA);
             Mat4::from_scale_rotation_translation(
                 Vec3::splat(TAMANIO_DE_LA_SEMILLA),
                 rotacion,

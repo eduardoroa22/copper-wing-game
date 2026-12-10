@@ -12,7 +12,7 @@ pub struct CapaDeTexto {
 }
 
 impl CapaDeTexto {
-    pub fn crear(dispositivo: &wgpu::Device, formato: wgpu::TextureFormat) -> Self {
+    pub fn crear(dispositivo: &wgpu::Device, formato: wgpu::TextureFormat, muestras: u32) -> Self {
         let disposicion = wgpu::VertexBufferLayout {
             array_stride: size_of::<VerticeDeTexto>() as wgpu::BufferAddress,
             step_mode: wgpu::VertexStepMode::Vertex,
@@ -25,7 +25,12 @@ impl CapaDeTexto {
             mapped_at_creation: false,
         });
         Self {
-            tuberia: tuberias::crear_tuberia_de_texto(dispositivo, formato, &[Some(disposicion)]),
+            tuberia: tuberias::crear_tuberia_de_texto(
+                dispositivo,
+                formato,
+                muestras,
+                &[Some(disposicion)],
+            ),
             bufer,
         }
     }

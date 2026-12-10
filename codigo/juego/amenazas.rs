@@ -8,6 +8,7 @@ use super::piezas::Piezas;
 use super::sucesos::Suceso;
 use super::trampa::atrapa;
 use super::trillador::Trillador;
+use crate::motor::Resplandor;
 
 const VIDA_DEL_TRILLADOR: u32 = 95;
 const GROSOR_DE_LA_SENIAL: f32 = 0.5;
@@ -131,11 +132,19 @@ impl Amenazas {
             .or_else(|| self.fumigadores.choca_con(lugar, radio))
     }
 
+    pub fn humo(&self) -> impl Iterator<Item = Resplandor> + '_ {
+        self.fumigadores.humo()
+    }
+
     pub fn piezas(&self) -> Piezas {
         let mut piezas = Piezas::new();
         self.cultivos.agregar_piezas(&mut piezas);
         self.fumigadores.agregar_piezas(&mut piezas);
         piezas
+    }
+
+    pub fn balizas(&self) -> impl Iterator<Item = Resplandor> + '_ {
+        self.cultivos.balizas()
     }
 
     #[cfg(test)]
@@ -152,6 +161,10 @@ impl Amenazas {
         self.jefe
             .as_ref()
             .map_or(self.cosechadora.vida_restante(), Trillador::vida_restante)
+    }
+
+    pub fn hay_trillador(&self) -> bool {
+        self.jefe.is_some()
     }
 
     pub fn segadores(&self) -> impl Iterator<Item = Mat4> + '_ {

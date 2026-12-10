@@ -7,6 +7,7 @@ use super::guion::{
     INICIO_DE_LA_LLEGADA, INICIO_DE_LA_SOMBRA, INICIO_DEL_AVISO, INICIO_DEL_DESPEGUE,
     INICIO_DEL_TALLER, MOMENTO_DEL_ARRANQUE, SALIDA_DEL_ENJAMBRE,
 };
+use crate::juego::escenario::forma_de_la_terraza;
 use crate::motor::{Camara, Escena};
 use crate::utilidades::{Azar, avance_entre};
 
@@ -19,6 +20,7 @@ const TERRAZAS_LEJANAS: [(Vec3, Vec3); 6] = [
     (Vec3::new(-60.0, 2.0, -150.0), Vec3::new(36.0, 1.2, 24.0)),
     (Vec3::new(8.0, -20.0, -180.0), Vec3::new(40.0, 1.4, 26.0)),
 ];
+const ESTIRAMIENTO_DE_LAS_TERRAZAS: f32 = 0.8;
 const TAMANIO_DE_COBRE: f32 = 2.8;
 const TAMANIO_DE_RO: f32 = 1.6;
 const LUGAR_DE_COBRE_EN_TIERRA: Vec3 = Vec3::new(0.0, -0.7, 0.0);
@@ -65,8 +67,12 @@ fn figura(lugar: Vec3, giro: f32, tamanio: f32) -> Mat4 {
 
 fn poner_decorado(escena: &mut Escena, reparto: &Reparto) {
     escena.agregar(reparto.terraza, caja(TERRAZA_DE_CASA.0, TERRAZA_DE_CASA.1));
-    for (lugar, forma) in TERRAZAS_LEJANAS {
-        escena.agregar(reparto.terraza, caja(lugar, forma));
+    let terraza = reparto.modelos.escenario.terraza_flotante;
+    for (indice, (lugar, forma)) in TERRAZAS_LEJANAS.into_iter().enumerate() {
+        let cima = lugar + Vec3::Y * forma.y * 0.5;
+        let giro = indice as f32 * 1.3;
+        let forma = forma_de_la_terraza(cima, forma.x, ESTIRAMIENTO_DE_LAS_TERRAZAS, giro);
+        escena.agregar(terraza, forma);
     }
     escena.agregar_varios(reparto.modelos.silo, reparto.silos.transformaciones());
 }

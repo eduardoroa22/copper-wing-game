@@ -4,6 +4,7 @@ mod pruebas;
 use glam::Vec3;
 
 use super::amenazas::Amenazas;
+use super::anillos_de_riego::AnillosDeRiego;
 use super::arsenal::Arsenal;
 use super::bitacora::{Bitacora, Origen};
 use super::campo_de_silos::CampoDeSilos;
@@ -20,7 +21,7 @@ use super::trampa::atrapa;
 use super::transmisiones::Transmisiones;
 use super::tunel::Tunel;
 use super::turbo::Turbo;
-use crate::motor::{Entrada, Tecla};
+use crate::motor::{Entrada, Presupuesto, Tecla};
 
 const TECLAS_DE_TURBO: [Tecla; 2] = [Tecla::ShiftLeft, Tecla::ShiftRight];
 const RADIO_DEL_LASER: f32 = 0.7;
@@ -30,6 +31,7 @@ const REPARACION_POR_TRILLADOR: u32 = 2;
 pub struct Simulacion {
     pub(super) nivel: Nivel,
     pub(super) tunel: Tunel,
+    pub(super) riego: AnillosDeRiego,
     pub(super) nave: Nave,
     pub(super) arsenal: Arsenal,
     pub(super) turbo: Turbo,
@@ -46,6 +48,7 @@ pub struct Simulacion {
     sector_conocido: Sector,
     puntos_del_sector: u32,
     sucesos: Vec<Suceso>,
+    presupuesto: Presupuesto,
 }
 
 impl Simulacion {
@@ -59,6 +62,7 @@ impl Simulacion {
             puntos_del_sector: 0,
             nivel,
             tunel: Tunel::default(),
+            riego: AnillosDeRiego::default(),
             nave: Nave::default(),
             arsenal: Arsenal::nuevo(),
             turbo: Turbo::default(),
@@ -73,7 +77,15 @@ impl Simulacion {
             bitacora: Bitacora::default(),
             semillas_recogidas: 0,
             sucesos: Vec::new(),
+            presupuesto: Presupuesto::default(),
         }
+    }
+
+    pub fn aplicar_presupuesto(&mut self, presupuesto: Presupuesto) {
+        self.presupuesto = presupuesto;
+        self.silos.ajustar_densidad(presupuesto.densidad_de_silos);
+        self.efectos
+            .ajustar_densidad(presupuesto.densidad_de_particulas);
     }
 
     pub fn avanzar(&mut self, entrada: &Entrada, delta: f32) -> Vec<Suceso> {
@@ -111,11 +123,13 @@ impl Simulacion {
     fn reiniciar_en(&mut self, sector: Sector, puntos: u32) {
         let mut puntaje = std::mem::take(&mut self.puntaje);
         puntaje.volver_a(puntos);
+        let presupuesto = self.presupuesto;
         *self = Self {
             puntaje,
             puntos_del_sector: puntos,
             ..Self::empezar(Nivel::desde(sector))
         };
+        self.aplicar_presupuesto(presupuesto);
     }
 
     fn regular_turbo(&mut self, entrada: &Entrada, delta: f32) {
@@ -132,6 +146,8 @@ impl Simulacion {
         let trampa = self.arsenal.trampa();
         self.silos.actualizar(velocidad_de_avance, delta);
         self.tunel.actualizar(velocidad_de_avance, delta);
+        self.riego
+            .actualizar(velocidad_de_avance, delta, self.nivel.hay_siembra());
         let mando = Mando {
             amenazas: &mut self.amenazas,
             transmisiones: &mut self.transmisiones,
@@ -157,7 +173,7 @@ impl Simulacion {
             .actualizar(velocidad_de_avance, self.nave.posicion(), delta);
         self.transmisiones.actualizar(delta);
         self.efectos.actualizar(velocidad_de_avance, delta);
-        let tobera = (!self.nave.esta_derribada()).then(|| self.nave.posicion().extend(0.0));
+        let tobera = (!self.nave.esta_derribada()).then(|| self.nave.tobera());
         self.efectos
             .avivar_estela(tobera, velocidad_de_avance, delta);
         if self.nave.esta_derrapando() {
