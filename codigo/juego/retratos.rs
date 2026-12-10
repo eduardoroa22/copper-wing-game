@@ -1,0 +1,44 @@
+use glam::{Mat4, Vec3};
+
+use super::modelos::Modelos;
+use super::transmisiones::Hablante;
+use crate::motor::{Camara, Retrato};
+
+pub const MARCO_DEL_RETRATO: [f32; 4] = [0.02, 0.44, 0.12, 0.26];
+
+const GIRO_DE_RO: f32 = 0.0;
+const GIRO_DE_BRUJULA: f32 = 0.0;
+const VAIVEN_DE_RO: f32 = 0.12;
+const VAIVEN_DE_BRUJULA: f32 = 0.25;
+const FLOTACION_DE_BRUJULA: f32 = 0.03;
+
+fn camara(posicion: Vec3, objetivo: Vec3, grados: f32) -> Camara {
+    Camara {
+        posicion,
+        objetivo,
+        campo_visual: grados.to_radians(),
+        plano_cercano: 0.05,
+        plano_lejano: 10.0,
+    }
+}
+
+pub fn retrato_de(hablante: Hablante, tiempo: f32, modelos: &Modelos) -> Retrato {
+    match hablante {
+        Hablante::Ro => Retrato {
+            modelo: modelos.ro,
+            transformacion: Mat4::from_rotation_y(GIRO_DE_RO + (tiempo * 0.8).sin() * VAIVEN_DE_RO),
+            camara: camara(Vec3::new(0.0, 0.36, 0.8), Vec3::new(0.0, 0.35, 0.0), 32.0),
+            marco: MARCO_DEL_RETRATO,
+        },
+        Hablante::Brujula => Retrato {
+            modelo: modelos.brujula,
+            transformacion: Mat4::from_translation(
+                Vec3::Y * (tiempo * 2.0).sin() * FLOTACION_DE_BRUJULA,
+            ) * Mat4::from_rotation_y(
+                GIRO_DE_BRUJULA + (tiempo * 0.9).sin() * VAIVEN_DE_BRUJULA,
+            ),
+            camara: camara(Vec3::new(0.0, 0.08, 1.7), Vec3::ZERO, 36.0),
+            marco: MARCO_DEL_RETRATO,
+        },
+    }
+}

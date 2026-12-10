@@ -5,6 +5,8 @@ struct Interfaz {
     marcadores: vec4<f32>,
     velo: vec4<f32>,
     reservas: vec4<f32>,
+    retrato: vec4<f32>,
+    marco: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> interfaz: Interfaz;
@@ -27,6 +29,7 @@ const HUECO_ENTRE_SEGMENTOS: f32 = 0.12;
 const CALOR_ABAJO: f32 = -0.865;
 const CALOR_ARRIBA: f32 = -0.845;
 const COLOR_DE_CALOR: vec3<f32> = vec3<f32>(1.0, 0.62, 0.12);
+const COLOR_DEL_FONDO_DEL_RETRATO: vec3<f32> = vec3<f32>(0.06, 0.2, 0.22);
 const COLOR_DE_DERRAPE: vec3<f32> = vec3<f32>(0.85, 0.42, 0.18);
 const COLOR_DE_BOMBAS: vec3<f32> = vec3<f32>(1.0, 0.82, 0.22);
 const RESERVA_DERECHA: f32 = -0.79;
@@ -170,6 +173,25 @@ fn color_de_reserva(punto: vec2<f32>, abajo: f32, reserva: vec2<f32>, color: vec
     return vec4<f32>(color, 0.95);
 }
 
+fn color_del_retrato(punto: vec2<f32>) -> vec4<f32> {
+    if (interfaz.marco.w <= 0.0) {
+        return vec4<f32>(0.0);
+    }
+    let borde = vec2<f32>(0.012, 0.012 * interfaz.marcadores.z);
+    let fuera = punto.x < interfaz.retrato.x - borde.x || punto.x > interfaz.retrato.z + borde.x
+        || punto.y < interfaz.retrato.y - borde.y || punto.y > interfaz.retrato.w + borde.y;
+    if (fuera) {
+        return vec4<f32>(0.0);
+    }
+    let dentro = punto.x >= interfaz.retrato.x && punto.x <= interfaz.retrato.z
+        && punto.y >= interfaz.retrato.y && punto.y <= interfaz.retrato.w;
+    if (dentro) {
+        let altura = (punto.y - interfaz.retrato.y) / (interfaz.retrato.w - interfaz.retrato.y);
+        return vec4<f32>(mix(COLOR_DEL_FONDO_DEL_RETRATO, COLOR_VACIO, altura), 0.88);
+    }
+    return vec4<f32>(interfaz.marco.rgb, 1.0);
+}
+
 fn color_de_calor(punto: vec2<f32>) -> vec4<f32> {
     let dentro = punto.x >= BARRA_IZQUIERDA && punto.x <= BARRA_DERECHA
         && punto.y >= CALOR_ABAJO && punto.y <= CALOR_ARRIBA;
@@ -206,7 +228,8 @@ fn fragmento(entrada: SalidaVertice) -> @location(0) vec4<f32> {
     let indicadores = barra * (1.0 - interfaz.secundaria.z);
     let aviso = vec4<f32>(COLOR_DE_PELIGRO, peligro);
     let fondo = encimar(interfaz.velo, aviso);
-    let con_indicadores = encimar(fondo, indicadores);
+    let con_retrato = encimar(fondo, color_del_retrato(entrada.pantalla));
+    let con_indicadores = encimar(con_retrato, indicadores);
     let en_franja = step(1.0 - interfaz.estado.w, abs(entrada.pantalla.y));
     return encimar(con_indicadores, vec4<f32>(0.0, 0.0, 0.0, en_franja));
 }

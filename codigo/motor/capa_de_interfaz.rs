@@ -13,6 +13,8 @@ struct DatosDeInterfaz {
     marcadores: [f32; 4],
     velo: [f32; 4],
     reservas: [f32; 4],
+    retrato: [f32; 4],
+    marco: [f32; 4],
 }
 
 pub struct CapaDeInterfaz {
@@ -82,6 +84,25 @@ impl CapaDeInterfaz {
                 interfaz.reservas[1].0,
                 interfaz.reservas[1].1 as f32,
             ],
+            retrato: [0.0; 4],
+            marco: [0.0; 4],
+        };
+        let (retrato, marco) = match interfaz.marco_de_retrato {
+            Some(([izquierda, arriba, ancho, alto], [rojo, verde, azul])) => (
+                [
+                    izquierda * 2.0 - 1.0,
+                    1.0 - (arriba + alto) * 2.0,
+                    (izquierda + ancho) * 2.0 - 1.0,
+                    1.0 - arriba * 2.0,
+                ],
+                [rojo, verde, azul, 1.0],
+            ),
+            None => ([0.0; 4], [0.0; 4]),
+        };
+        let datos = DatosDeInterfaz {
+            retrato,
+            marco,
+            ..datos
         };
         cola.write_buffer(&self.bufer, 0, bytemuck::bytes_of(&datos));
         pase.set_pipeline(&self.tuberia);

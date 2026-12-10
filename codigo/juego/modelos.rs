@@ -22,6 +22,8 @@ const COLOR_DE_TIERRA: [u8; 3] = [104, 76, 52];
 #[derive(Clone, Copy)]
 pub struct Modelos {
     pub nave: IdModelo,
+    pub ro: IdModelo,
+    pub brujula: IdModelo,
     pub silo: IdModelo,
     pub cosechadora: IdModelo,
     pub segador: IdModelo,
@@ -49,6 +51,8 @@ impl Modelos {
     pub fn cargar(almacen: &mut Almacen) -> Resultado<Self> {
         Ok(Self {
             nave: almacen.cargar_modelo("nave_cobre.glb")?,
+            ro: almacen.cargar_modelo("ro_piloto.glb")?,
+            brujula: almacen.cargar_modelo("brujula.glb")?,
             silo: almacen.cargar_modelo("silo_flotante.glb")?,
             cosechadora: almacen.cargar_modelo("cosechadora.glb")?,
             segador: almacen.cargar_modelo("segador.glb")?,

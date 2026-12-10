@@ -8,8 +8,8 @@ Godot, solo el lenguaje y librerías gráficas. Pilotas a **Ro**, una mecánica 
 Se construye en público, episodio a episodio, en el canal de YouTube
 [Eduardo Roa | Creo con IA](https://www.youtube.com/@EduaroRoaUpwork): un desarrollador + IA.
 
-> Estado: **prototipo 13**. El nivel 1 se juega de principio a fin, con título, pausa y récord. Campos
-> en órbita tiene terrazas de cultivo con Espantapájaros que disparan y Fumigadores que tapan la vista.
+> Estado: **prototipo 14**. El nivel 1 se juega de principio a fin, con título, pausa, récord y mando.
+> Ro y Brújula aparecen en un retrato en la esquina cuando hablan.
 
 ## Plataformas
 
@@ -37,16 +37,16 @@ cargo run --release
 
 ### Controles
 
-| Tecla | Acción |
-|---|---|
-| W A S D o flechas | Mover la nave |
-| Espacio (mantener) | Disparar; en la cinemática, saltarla |
-| Mayús (mantener) | Turbo |
-| Q / E | Derrape lateral a izquierda o derecha |
-| F | Bomba semilla |
-| Enter | Volver a volar al terminar el nivel |
-| F11 | Pantalla completa |
-| Esc | Pausa; en el título, salir |
+| Teclado | Mando | Acción |
+|---|---|---|
+| W A S D o flechas | Palanca izquierda o cruceta | Mover la nave |
+| Espacio (mantener) | A | Disparar; en los menús, aceptar |
+| Mayús (mantener) | Gatillos traseros | Turbo |
+| Q / E | Botones superiores | Derrape lateral a izquierda o derecha |
+| F | B | Bomba semilla |
+| Enter | A | Empezar, seguir y volver a volar |
+| Esc | Start / Select | Pausa; en el título, salir (Select) |
+| F11 | | Pantalla completa |
 
 ### Música
 
@@ -81,6 +81,7 @@ Cada hito queda marcado con una etiqueta de git para poder volver a ese punto y 
 | `prototipo-11` | Nivel 1 completo: tres sectores, tutorial de Brújula, túnel de Los Silos y final |
 | `prototipo-12` | Pantalla de título, pausa, reaparición por sector y mejor puntaje guardado |
 | `prototipo-13` | Terrazas de cultivo, Espantapájaros y Fumigadores; nivel más largo |
+| `prototipo-14` | Retratos de Ro y Brújula en las transmisiones y soporte de mando |
 
 ```sh
 git checkout prototipo-01

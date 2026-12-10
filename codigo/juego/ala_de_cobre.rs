@@ -9,6 +9,7 @@ use crate::utilidades::Resultado;
 const TECLAS_PARA_EMPEZAR: [Tecla; 2] = [Tecla::Enter, Tecla::Space];
 const TECLA_PARA_SEGUIR: Tecla = Tecla::Enter;
 const TECLA_PARA_SALIR: Tecla = Tecla::Escape;
+const TECLA_DE_PAUSA: Tecla = Tecla::Pause;
 const VELO_DE_PAUSA: [f32; 4] = [0.02, 0.02, 0.07, 0.62];
 const COLOR_DE_PAUSA: [f32; 4] = [0.95, 0.6, 0.3, 1.0];
 const COLOR_DE_LAS_OPCIONES: [f32; 4] = [0.95, 0.92, 0.82, 1.0];
@@ -62,7 +63,7 @@ impl AlaDeCobre {
     }
 
     fn actualizar_pausa(&mut self, entrada: &Entrada) {
-        if entrada.fue_pulsada(TECLA_PARA_SEGUIR) {
+        if entrada.fue_pulsada(TECLA_PARA_SEGUIR) || entrada.fue_pulsada(TECLA_DE_PAUSA) {
             self.momento = Momento::Partida;
         } else if entrada.fue_pulsada(TECLA_PARA_SALIR) {
             self.partida.volver_a_empezar();
@@ -108,7 +109,9 @@ impl Juego for AlaDeCobre {
             Momento::Portada => return self.actualizar_portada(entrada, delta),
             Momento::Cinematica => self.actualizar_cinematica(entrada, altavoz, delta),
             Momento::Pausa => self.actualizar_pausa(entrada),
-            Momento::Partida if entrada.fue_pulsada(TECLA_PARA_SALIR) => {
+            Momento::Partida
+                if entrada.fue_pulsada(TECLA_PARA_SALIR) || entrada.fue_pulsada(TECLA_DE_PAUSA) =>
+            {
                 self.momento = Momento::Pausa;
             }
             Momento::Partida => self.partida.actualizar(entrada, altavoz, delta),

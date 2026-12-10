@@ -46,8 +46,8 @@ impl Cinematica {
         Ok(Self {
             reparto: Reparto {
                 modelos,
-                ro: almacen.cargar_modelo("ro_piloto.glb")?,
-                brujula: almacen.cargar_modelo("brujula.glb")?,
+                ro: modelos.ro,
+                brujula: modelos.brujula,
                 terraza: almacen.crear_caja(COLOR_DE_TERRAZA),
                 silos: CampoDeSilos::nuevo(),
             },

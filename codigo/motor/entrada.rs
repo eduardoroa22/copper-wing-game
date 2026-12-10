@@ -6,6 +6,7 @@ use winit::keyboard::PhysicalKey;
 
 pub use winit::keyboard::KeyCode as Tecla;
 
+const ZONA_MUERTA: f32 = 0.2;
 const TECLAS_IZQUIERDA: [Tecla; 2] = [Tecla::KeyA, Tecla::ArrowLeft];
 const TECLAS_DERECHA: [Tecla; 2] = [Tecla::KeyD, Tecla::ArrowRight];
 const TECLAS_ARRIBA: [Tecla; 2] = [Tecla::KeyW, Tecla::ArrowUp];
@@ -15,6 +16,7 @@ const TECLAS_ABAJO: [Tecla; 2] = [Tecla::KeyS, Tecla::ArrowDown];
 pub struct Entrada {
     pulsadas: HashSet<Tecla>,
     recien_pulsadas: HashSet<Tecla>,
+    palanca: Vec2,
 }
 
 impl Entrada {
@@ -38,7 +40,24 @@ impl Entrada {
         self.pulsadas.remove(&tecla);
     }
 
+    pub fn mover_palanca(&mut self, horizontal: Option<f32>, vertical: Option<f32>) {
+        let filtrar = |valor: f32| {
+            if valor.abs() < ZONA_MUERTA {
+                0.0
+            } else {
+                valor
+            }
+        };
+        if let Some(valor) = horizontal {
+            self.palanca.x = filtrar(valor);
+        }
+        if let Some(valor) = vertical {
+            self.palanca.y = filtrar(valor);
+        }
+    }
+
     pub fn soltar_todo(&mut self) {
+        self.palanca = Vec2::ZERO;
         self.pulsadas.clear();
         self.recien_pulsadas.clear();
     }
@@ -58,7 +77,7 @@ impl Entrada {
     pub fn direccion(&self) -> Vec2 {
         let horizontal = self.eje(&TECLAS_DERECHA) - self.eje(&TECLAS_IZQUIERDA);
         let vertical = self.eje(&TECLAS_ARRIBA) - self.eje(&TECLAS_ABAJO);
-        Vec2::new(horizontal, vertical).clamp_length_max(1.0)
+        (Vec2::new(horizontal, vertical) + self.palanca).clamp_length_max(1.0)
     }
 
     fn eje(&self, teclas: &[Tecla]) -> f32 {
