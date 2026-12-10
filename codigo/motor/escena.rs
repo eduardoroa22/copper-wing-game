@@ -22,9 +22,18 @@ impl Default for Ambiente {
 }
 
 #[derive(Default)]
+pub struct Interfaz {
+    pub avisos_de_borde: [f32; 4],
+    pub destello: f32,
+    pub barra: f32,
+    pub segmentos_de_barra: u32,
+}
+
+#[derive(Default)]
 pub struct Escena {
     pub camara: Camara,
     pub ambiente: Ambiente,
+    pub interfaz: Interfaz,
     instancias: Vec<(IdModelo, Mat4)>,
 }
 

@@ -1,5 +1,6 @@
 mod aplicacion;
 mod camara;
+mod capa_de_interfaz;
 mod entrada;
 mod escena;
 mod juego;
@@ -17,6 +18,6 @@ mod tuberias;
 pub use aplicacion::ejecutar;
 pub use camara::Camara;
 pub use entrada::{Entrada, Tecla};
-pub use escena::{Ambiente, Escena, IdModelo};
+pub use escena::{Ambiente, Escena, IdModelo, Interfaz};
 pub use juego::Juego;
 pub use pintor::Almacen;

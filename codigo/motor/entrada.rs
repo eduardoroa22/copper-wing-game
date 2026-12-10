@@ -43,6 +43,10 @@ impl Entrada {
         self.recien_pulsadas.clear();
     }
 
+    pub fn esta_pulsada(&self, tecla: Tecla) -> bool {
+        self.pulsadas.contains(&tecla)
+    }
+
     pub fn fue_pulsada(&self, tecla: Tecla) -> bool {
         self.recien_pulsadas.contains(&tecla)
     }

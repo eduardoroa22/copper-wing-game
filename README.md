@@ -8,8 +8,8 @@ Godot, solo el lenguaje y librerías gráficas. Pilotas a **Ro**, una mecánica 
 Se construye en público, episodio a episodio, en el canal de YouTube
 [Eduardo Roa | Creo con IA](https://www.youtube.com/@EduaroRoaUpwork): un desarrollador + IA.
 
-> Estado: **prototipo 1**. El motor abre la ventana, carga los modelos y deja volar a Cobre entre los
-> silos, con La Cosechadora al fondo. Todavía no hay disparos, enemigos ni colisiones.
+> Estado: **prototipo 2**. Cobre vuela con libertad por un campo de silos que hay que esquivar: chocar
+> quita casco, los bordes del campo avisan en rojo y hay turbo. Todavía no hay disparos ni enemigos.
 
 ## Plataformas
 
@@ -40,6 +40,7 @@ cargo run --release
 | Tecla | Acción |
 |---|---|
 | W A S D o flechas | Mover la nave |
+| Espacio (mantener) | Turbo |
 | F11 | Pantalla completa |
 | Esc | Salir |
 
@@ -50,6 +51,7 @@ Cada hito queda marcado con una etiqueta de git para poder volver a ese punto y 
 | Etiqueta | Qué muestra |
 |---|---|
 | `prototipo-01` | Motor base: ventana, render con wgpu, modelos GLB, cámara, teclado y cielo |
+| `prototipo-02` | Vuelo libre, silos que se esquivan, choques, casco, aviso de borde y turbo |
 
 ```sh
 git checkout prototipo-01

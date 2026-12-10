@@ -1,6 +1,7 @@
 use bytemuck::{Pod, Zeroable};
 use wgpu::util::{BufferInitDescriptor, DeviceExt};
 
+use super::capa_de_interfaz::CapaDeInterfaz;
 use super::escena::{Escena, IdModelo};
 use super::lienzo::{Cuadro, Lienzo};
 use super::modelo::DatosModelo;
@@ -28,6 +29,7 @@ pub struct Pintor {
     disposicion_de_textura: wgpu::BindGroupLayout,
     muestreador: wgpu::Sampler,
     modelos: Vec<ModeloGpu>,
+    capa_de_interfaz: CapaDeInterfaz,
 }
 
 pub struct Almacen<'a> {
@@ -51,7 +53,7 @@ impl Almacen<'_> {
 impl Pintor {
     pub fn crear(lienzo: &Lienzo) -> Self {
         let dispositivo = &lienzo.dispositivo;
-        let disposicion_de_camara = tuberias::crear_disposicion_de_camara(dispositivo);
+        let disposicion_de_camara = tuberias::crear_disposicion_de_uniforme(dispositivo);
         let disposicion_de_textura = tuberias::crear_disposicion_de_textura(dispositivo);
         let bufer_de_camara = dispositivo.create_buffer_init(&BufferInitDescriptor {
             label: None,
@@ -82,6 +84,7 @@ impl Pintor {
             disposicion_de_textura,
             muestreador: crear_muestreador(dispositivo),
             modelos: Vec::new(),
+            capa_de_interfaz: CapaDeInterfaz::crear(dispositivo, lienzo.formato()),
         }
     }
 
@@ -157,5 +160,7 @@ impl Pintor {
             let transformaciones = escena.transformaciones_de(IdModelo(indice));
             modelo.dibujar(&lienzo.cola, &mut pase, &transformaciones);
         }
+        self.capa_de_interfaz
+            .dibujar(&lienzo.cola, &mut pase, &escena.interfaz);
     }
 }

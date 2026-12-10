@@ -25,10 +25,6 @@ impl Azar {
     pub fn entre(&mut self, minimo: f32, maximo: f32) -> f32 {
         minimo + (maximo - minimo) * self.fraccion()
     }
-
-    pub fn signo(&mut self) -> f32 {
-        if self.fraccion() < 0.5 { -1.0 } else { 1.0 }
-    }
 }
 
 #[cfg(test)]

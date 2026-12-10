@@ -4,48 +4,113 @@ use glam::{EulerRot, Mat4, Vec2, Vec3};
 
 use crate::utilidades::factor_de_suavizado;
 
-const VELOCIDAD_MAXIMA: f32 = 10.0;
-const RAPIDEZ_DE_RESPUESTA: f32 = 5.0;
-const LIMITE_HORIZONTAL: f32 = 6.5;
-const LIMITE_VERTICAL: f32 = 3.4;
-const ALABEO_MAXIMO: f32 = 0.7;
-const CABECEO_MAXIMO: f32 = 0.3;
-const GUINIADA_MAXIMA: f32 = 0.25;
+pub const RADIO_DE_CHOQUE: f32 = 1.0;
+pub const CASCO_COMPLETO: u32 = 5;
+
+const VELOCIDAD_MAXIMA: f32 = 22.0;
+const RAPIDEZ_DE_RESPUESTA: f32 = 4.5;
+const LIMITE_DEL_CAMPO: Vec2 = Vec2::new(34.0, 20.0);
+const MARGEN_DE_AVISO: f32 = 7.0;
+const FUERZA_DE_RETORNO: f32 = 5.0;
+const ALABEO_MAXIMO: f32 = 0.75;
+const CABECEO_MAXIMO: f32 = 0.32;
+const GUINIADA_MAXIMA: f32 = 0.28;
 const TAMANIO: f32 = 2.8;
 const GIRO_DEL_MODELO: f32 = PI;
 const RITMO_DE_FLOTACION: f32 = 2.0;
 const ALTURA_DE_FLOTACION: f32 = 0.08;
+const IMPULSO_DE_CHOQUE: f32 = 20.0;
+const TIEMPO_INVULNERABLE: f32 = 1.6;
+const RITMO_DE_PARPADEO: f32 = 14.0;
+const GRAVEDAD_DE_CAIDA: f32 = 26.0;
+const GIRO_DE_CAIDA: f32 = 7.0;
+const DURACION_DE_CAIDA: f32 = 2.4;
 
-#[derive(Default)]
 pub struct Nave {
     posicion: Vec2,
     velocidad: Vec2,
     tiempo_de_vuelo: f32,
+    casco: u32,
+    tiempo_invulnerable: f32,
+    tiempo_de_caida: f32,
+}
+
+impl Default for Nave {
+    fn default() -> Self {
+        Self {
+            posicion: Vec2::ZERO,
+            velocidad: Vec2::ZERO,
+            tiempo_de_vuelo: 0.0,
+            casco: CASCO_COMPLETO,
+            tiempo_invulnerable: 0.0,
+            tiempo_de_caida: 0.0,
+        }
+    }
 }
 
 impl Nave {
     pub fn actualizar(&mut self, direccion: Vec2, delta: f32) {
-        let velocidad_deseada = direccion * VELOCIDAD_MAXIMA;
+        self.tiempo_de_vuelo += delta;
+        if self.esta_derribada() {
+            self.caer(delta);
+            return;
+        }
+        let velocidad_deseada = direccion * VELOCIDAD_MAXIMA - self.exceso() * FUERZA_DE_RETORNO;
         let avance = factor_de_suavizado(RAPIDEZ_DE_RESPUESTA, delta);
         self.velocidad = self.velocidad.lerp(velocidad_deseada, avance);
         self.posicion += self.velocidad * delta;
-        self.frenar_en_los_limites();
-        self.tiempo_de_vuelo += delta;
+        self.tiempo_invulnerable = (self.tiempo_invulnerable - delta).max(0.0);
+    }
+
+    pub fn recibir_golpe(&mut self, alejamiento: Vec2) -> bool {
+        if self.esta_derribada() || self.tiempo_invulnerable > 0.0 {
+            return false;
+        }
+        self.casco -= 1;
+        self.velocidad = alejamiento.normalize_or(Vec2::Y) * IMPULSO_DE_CHOQUE;
+        self.tiempo_invulnerable = TIEMPO_INVULNERABLE;
+        true
     }
 
     pub fn posicion(&self) -> Vec2 {
         self.posicion
     }
 
+    pub fn casco_restante(&self) -> f32 {
+        self.casco as f32 / CASCO_COMPLETO as f32
+    }
+
+    pub fn esta_derribada(&self) -> bool {
+        self.casco == 0
+    }
+
+    pub fn termino_de_caer(&self) -> bool {
+        self.tiempo_de_caida >= DURACION_DE_CAIDA
+    }
+
+    pub fn es_visible(&self) -> bool {
+        let parpadeo = (self.tiempo_invulnerable * RITMO_DE_PARPADEO) as u32;
+        self.esta_derribada() || parpadeo.is_multiple_of(2)
+    }
+
+    pub fn avisos_de_borde(&self) -> [f32; 4] {
+        [
+            aviso_de_borde(-self.posicion.x, LIMITE_DEL_CAMPO.x),
+            aviso_de_borde(self.posicion.x, LIMITE_DEL_CAMPO.x),
+            aviso_de_borde(self.posicion.y, LIMITE_DEL_CAMPO.y),
+            aviso_de_borde(-self.posicion.y, LIMITE_DEL_CAMPO.y),
+        ]
+    }
+
     pub fn transformacion(&self) -> Mat4 {
-        let empuje = self.velocidad / VELOCIDAD_MAXIMA;
+        let empuje = (self.velocidad / VELOCIDAD_MAXIMA).clamp_length_max(1.5);
         let flotacion = (self.tiempo_de_vuelo * RITMO_DE_FLOTACION).sin() * ALTURA_DE_FLOTACION;
         let lugar = Vec3::new(self.posicion.x, self.posicion.y + flotacion, 0.0);
         let actitud = Mat4::from_euler(
             EulerRot::YXZ,
             -empuje.x * GUINIADA_MAXIMA,
             empuje.y * CABECEO_MAXIMO,
-            -empuje.x * ALABEO_MAXIMO,
+            -empuje.x * ALABEO_MAXIMO + self.tiempo_de_caida * GIRO_DE_CAIDA,
         );
         Mat4::from_translation(lugar)
             * actitud
@@ -53,31 +118,43 @@ impl Nave {
             * Mat4::from_scale(Vec3::splat(TAMANIO))
     }
 
-    fn frenar_en_los_limites(&mut self) {
-        let limite = Vec2::new(LIMITE_HORIZONTAL, LIMITE_VERTICAL);
-        let dentro = self.posicion.clamp(-limite, limite);
-        if dentro.x != self.posicion.x {
-            self.velocidad.x = 0.0;
-        }
-        if dentro.y != self.posicion.y {
-            self.velocidad.y = 0.0;
-        }
-        self.posicion = dentro;
+    fn exceso(&self) -> Vec2 {
+        self.posicion - self.posicion.clamp(-LIMITE_DEL_CAMPO, LIMITE_DEL_CAMPO)
     }
+
+    fn caer(&mut self, delta: f32) {
+        self.tiempo_de_caida += delta;
+        self.velocidad.y -= GRAVEDAD_DE_CAIDA * delta;
+        self.posicion += self.velocidad * delta;
+    }
+}
+
+fn aviso_de_borde(coordenada: f32, limite: f32) -> f32 {
+    ((coordenada - (limite - MARGEN_DE_AVISO)) / (MARGEN_DE_AVISO * 2.0)).clamp(0.0, 1.0)
 }
 
 #[cfg(test)]
 mod pruebas {
-    use super::{LIMITE_HORIZONTAL, Nave};
+    use super::{CASCO_COMPLETO, LIMITE_DEL_CAMPO, Nave};
     use glam::Vec2;
 
-    #[test]
-    fn la_nave_no_sale_del_limite() {
-        let mut nave = Nave::default();
-        for _ in 0..600 {
-            nave.actualizar(Vec2::X, 1.0 / 60.0);
+    const CUADRO: f32 = 1.0 / 60.0;
+
+    fn volar(nave: &mut Nave, direccion: Vec2, cuadros: u32) {
+        for _ in 0..cuadros {
+            nave.actualizar(direccion, CUADRO);
         }
-        assert_eq!(nave.posicion().x, LIMITE_HORIZONTAL);
+    }
+
+    #[test]
+    fn el_borde_cede_pero_devuelve_la_nave() {
+        let mut nave = Nave::default();
+        volar(&mut nave, Vec2::X, 900);
+        assert!(nave.posicion().x > LIMITE_DEL_CAMPO.x);
+        assert!(nave.posicion().x < LIMITE_DEL_CAMPO.x + 6.0);
+        assert!(nave.avisos_de_borde()[1] > 0.5);
+        volar(&mut nave, Vec2::ZERO, 600);
+        assert!(nave.posicion().x <= LIMITE_DEL_CAMPO.x + 0.1);
     }
 
     #[test]
@@ -85,5 +162,26 @@ mod pruebas {
         let mut nave = Nave::default();
         nave.actualizar(Vec2::ZERO, 0.5);
         assert_eq!(nave.posicion(), Vec2::ZERO);
+        assert_eq!(nave.avisos_de_borde(), [0.0; 4]);
+    }
+
+    #[test]
+    fn un_golpe_quita_casco_y_protege_un_momento() {
+        let mut nave = Nave::default();
+        assert!(nave.recibir_golpe(Vec2::X));
+        assert!(!nave.recibir_golpe(Vec2::X));
+        assert_eq!(nave.casco, CASCO_COMPLETO - 1);
+    }
+
+    #[test]
+    fn sin_casco_la_nave_cae() {
+        let mut nave = Nave::default();
+        for _ in 0..CASCO_COMPLETO {
+            assert!(nave.recibir_golpe(Vec2::Y));
+            volar(&mut nave, Vec2::ZERO, 120);
+        }
+        assert!(nave.esta_derribada());
+        volar(&mut nave, Vec2::ZERO, 300);
+        assert!(nave.termino_de_caer());
     }
 }

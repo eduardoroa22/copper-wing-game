@@ -3,8 +3,9 @@ use super::textura::FORMATO_DE_PROFUNDIDAD;
 
 const SOMBREADOR_DE_MODELOS: &str = include_str!("../../sombreadores/modelo.wgsl");
 const SOMBREADOR_DE_CIELO: &str = include_str!("../../sombreadores/cielo.wgsl");
+const SOMBREADOR_DE_INTERFAZ: &str = include_str!("../../sombreadores/interfaz.wgsl");
 
-pub fn crear_disposicion_de_camara(dispositivo: &wgpu::Device) -> wgpu::BindGroupLayout {
+pub fn crear_disposicion_de_uniforme(dispositivo: &wgpu::Device) -> wgpu::BindGroupLayout {
     dispositivo.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
         label: None,
         entries: &[wgpu::BindGroupLayoutEntry {
@@ -61,6 +62,7 @@ pub fn crear_tuberia_de_modelos(
         caras_ocultas: Some(wgpu::Face::Back),
         escribe_profundidad: true,
         comparacion: wgpu::CompareFunction::Less,
+        mezcla: None,
     };
     plano.construir(dispositivo)
 }
@@ -78,6 +80,25 @@ pub fn crear_tuberia_de_cielo(
         caras_ocultas: None,
         escribe_profundidad: false,
         comparacion: wgpu::CompareFunction::Always,
+        mezcla: None,
+    };
+    plano.construir(dispositivo)
+}
+
+pub fn crear_tuberia_de_interfaz(
+    dispositivo: &wgpu::Device,
+    formato: wgpu::TextureFormat,
+    disposiciones: &[Option<&wgpu::BindGroupLayout>],
+) -> wgpu::RenderPipeline {
+    let plano = Plano {
+        codigo: SOMBREADOR_DE_INTERFAZ,
+        formato,
+        disposiciones,
+        bufers: &[],
+        caras_ocultas: None,
+        escribe_profundidad: false,
+        comparacion: wgpu::CompareFunction::Always,
+        mezcla: Some(wgpu::BlendState::ALPHA_BLENDING),
     };
     plano.construir(dispositivo)
 }
@@ -90,6 +111,7 @@ struct Plano<'a> {
     caras_ocultas: Option<wgpu::Face>,
     escribe_profundidad: bool,
     comparacion: wgpu::CompareFunction,
+    mezcla: Option<wgpu::BlendState>,
 }
 
 impl Plano<'_> {
@@ -128,7 +150,11 @@ impl Plano<'_> {
                 module: &modulo,
                 entry_point: Some("fragmento"),
                 compilation_options: Default::default(),
-                targets: &[Some(self.formato.into())],
+                targets: &[Some(wgpu::ColorTargetState {
+                    format: self.formato,
+                    blend: self.mezcla,
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
             }),
             multiview_mask: None,
             cache: None,
