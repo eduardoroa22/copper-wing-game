@@ -1,13 +1,18 @@
-use glam::{Mat4, Vec3};
+use glam::{Mat4, Vec2, Vec3};
 
+use super::cosechadora::{Cosechadora, Etapa};
 use super::enjambre::{Acoso, Enjambre};
 use super::sucesos::Suceso;
 use super::trillador::Trillador;
 
 const ESPERA_DEL_PRIMER_JEFE: f32 = 28.0;
 const ESPERA_ENTRE_JEFES: f32 = 40.0;
+const ESPERA_DE_LA_COSECHADORA: f32 = 12.0;
 const VIDA_DEL_PRIMER_JEFE: u32 = 45;
 const VIDA_EXTRA_POR_DERROTA: u32 = 15;
+const GROSOR_DE_LA_SENIAL: f32 = 0.5;
+const TAMANIO_DE_LA_SENIAL: f32 = 0.55;
+const GIRO_DE_LA_SENIAL: f32 = 2.5;
 
 pub struct Baja {
     pub lugar: Vec3,
@@ -17,8 +22,11 @@ pub struct Baja {
 pub struct Amenazas {
     enjambre: Enjambre,
     jefe: Option<Trillador>,
+    cosechadora: Cosechadora,
     espera_del_jefe: f32,
+    espera_de_la_cosechadora: Option<f32>,
     jefes_derrotados: u32,
+    cosechadoras_vencidas: u32,
 }
 
 impl Amenazas {
@@ -26,30 +34,33 @@ impl Amenazas {
         Self {
             enjambre: Enjambre::nuevo(),
             jefe: None,
+            cosechadora: Cosechadora::nueva(),
             espera_del_jefe: ESPERA_DEL_PRIMER_JEFE,
+            espera_de_la_cosechadora: None,
             jefes_derrotados: 0,
+            cosechadoras_vencidas: 0,
         }
     }
 
     pub fn actualizar(&mut self, delta: f32, mut acoso: Acoso, sucesos: &mut Vec<Suceso>) {
         let objetivo = acoso.objetivo;
-        acoso.hay_tregua = self.jefe.is_some();
+        self.cosechadora
+            .actualizar(delta, objetivo, &mut *acoso.disparos);
+        acoso.hay_tregua = self.jefe.is_some() || self.cosechadora_pide_tregua();
         self.enjambre.actualizar(delta, acoso);
-        match &mut self.jefe {
-            Some(jefe) => {
-                if jefe.actualizar(delta, objetivo) {
-                    sucesos.push(Suceso::JefeEmbiste);
-                }
+        if let Some(jefe) = &mut self.jefe {
+            if jefe.actualizar(delta, objetivo) {
+                sucesos.push(Suceso::JefeEmbiste);
             }
-            None => {
-                self.espera_del_jefe -= delta;
-                if self.espera_del_jefe <= 0.0 {
-                    let vida =
-                        VIDA_DEL_PRIMER_JEFE + VIDA_EXTRA_POR_DERROTA * self.jefes_derrotados;
-                    self.jefe = Some(Trillador::nuevo(vida, objetivo));
-                    sucesos.push(Suceso::JefeAparece);
-                }
+        } else if let Some(espera) = &mut self.espera_de_la_cosechadora {
+            *espera -= delta;
+            if *espera <= 0.0 {
+                self.espera_de_la_cosechadora = None;
+                self.cosechadora.convocar(self.cosechadoras_vencidas);
+                sucesos.push(Suceso::CosechadoraLlega);
             }
+        } else if self.cosechadora.etapa() == Etapa::Lejana {
+            self.esperar_al_trillador(delta, objetivo, sucesos);
         }
     }
 
@@ -60,20 +71,27 @@ impl Amenazas {
                 suceso: Suceso::SegadorDerribado,
             });
         }
-        let impacto = self.jefe.as_mut()?.recibir_disparo(punto, radio)?;
-        if !impacto.fue_destruido {
+        if let Some(jefe) = &mut self.jefe {
+            let impacto = jefe.recibir_disparo(punto, radio)?;
+            let suceso = if impacto.fue_destruido {
+                self.jefe = None;
+                self.jefes_derrotados += 1;
+                self.espera_de_la_cosechadora = Some(ESPERA_DE_LA_COSECHADORA);
+                Suceso::JefeDerribado
+            } else {
+                Suceso::ImpactoEnJefe
+            };
             return Some(Baja {
                 lugar: impacto.lugar,
-                suceso: Suceso::ImpactoEnJefe,
+                suceso,
             });
         }
-        self.jefe = None;
-        self.jefes_derrotados += 1;
-        self.espera_del_jefe = ESPERA_ENTRE_JEFES;
-        Some(Baja {
-            lugar: impacto.lugar,
-            suceso: Suceso::JefeDerribado,
-        })
+        let baja = self.cosechadora.recibir_disparo(punto, radio)?;
+        if baja.suceso == Suceso::CosechadoraVencida {
+            self.cosechadoras_vencidas += 1;
+            self.espera_del_jefe = ESPERA_ENTRE_JEFES;
+        }
+        Some(baja)
     }
 
     pub fn embestir(&mut self, lugar: Vec3, radio: f32) -> Option<Vec3> {
@@ -85,7 +103,9 @@ impl Amenazas {
     }
 
     pub fn vida_del_jefe(&self) -> f32 {
-        self.jefe.as_ref().map_or(0.0, Trillador::vida_restante)
+        self.jefe
+            .as_ref()
+            .map_or(self.cosechadora.vida_restante(), Trillador::vida_restante)
     }
 
     pub fn segadores(&self) -> impl Iterator<Item = Mat4> + '_ {
@@ -95,11 +115,41 @@ impl Amenazas {
     pub fn jefes(&self) -> impl Iterator<Item = Mat4> + '_ {
         self.jefe.iter().map(Trillador::transformacion)
     }
+
+    pub fn cosechadora(&self, centro_de_camara: Vec2) -> Mat4 {
+        self.cosechadora.transformacion(centro_de_camara)
+    }
+
+    pub fn seniales_de_puntos_debiles(&self) -> impl Iterator<Item = Mat4> {
+        let giro = self.cosechadora.tiempo_en_etapa() * GIRO_DE_LA_SENIAL;
+        self.cosechadora
+            .puntos_debiles()
+            .into_iter()
+            .map(move |debil| {
+                let lado = debil.radio * TAMANIO_DE_LA_SENIAL * (1.0 + 0.15 * (giro * 2.0).sin());
+                Mat4::from_translation(debil.lugar + Vec3::Z * 2.0)
+                    * Mat4::from_rotation_z(giro)
+                    * Mat4::from_scale(Vec3::new(lado, lado, GROSOR_DE_LA_SENIAL))
+            })
+    }
+
+    fn cosechadora_pide_tregua(&self) -> bool {
+        !matches!(self.cosechadora.etapa(), Etapa::Lejana | Etapa::Compuertas)
+    }
+
+    fn esperar_al_trillador(&mut self, delta: f32, objetivo: Vec2, sucesos: &mut Vec<Suceso>) {
+        self.espera_del_jefe -= delta;
+        if self.espera_del_jefe <= 0.0 {
+            let vida = VIDA_DEL_PRIMER_JEFE + VIDA_EXTRA_POR_DERROTA * self.jefes_derrotados;
+            self.jefe = Some(Trillador::nuevo(vida, objetivo));
+            sucesos.push(Suceso::JefeAparece);
+        }
+    }
 }
 
 #[cfg(test)]
 mod pruebas {
-    use super::{Amenazas, ESPERA_DEL_PRIMER_JEFE, VIDA_DEL_PRIMER_JEFE};
+    use super::{Amenazas, ESPERA_DE_LA_COSECHADORA, ESPERA_DEL_PRIMER_JEFE};
     use crate::juego::enjambre::Acoso;
     use crate::juego::proyectiles::Proyectiles;
     use crate::juego::sucesos::Suceso;
@@ -120,6 +170,16 @@ mod pruebas {
         sucesos
     }
 
+    fn derribar_al_trillador(amenazas: &mut Amenazas) -> Option<Suceso> {
+        let lugar = amenazas.jefe.as_ref().map(|jefe| jefe.posicion());
+        let lugar = lugar.unwrap_or(Vec3::ZERO);
+        let mut ultimo = None;
+        while amenazas.jefe.is_some() {
+            ultimo = amenazas.recibir_disparo(lugar, 0.5).map(|baja| baja.suceso);
+        }
+        ultimo
+    }
+
     #[test]
     fn el_jefe_aparece_a_su_hora_y_embiste() {
         let mut amenazas = Amenazas::nuevas();
@@ -133,16 +193,20 @@ mod pruebas {
     }
 
     #[test]
-    fn derribar_al_jefe_lo_retira_y_lo_anuncia() {
+    fn tras_el_trillador_llega_la_cosechadora() {
         let mut amenazas = Amenazas::nuevas();
         avanzar(&mut amenazas, ESPERA_DEL_PRIMER_JEFE + 0.5);
-        let lugar = amenazas.jefe.as_ref().map(|jefe| jefe.posicion());
-        let lugar = lugar.unwrap_or(Vec3::ZERO);
-        let mut ultimo = None;
-        for _ in 0..VIDA_DEL_PRIMER_JEFE {
-            ultimo = amenazas.recibir_disparo(lugar, 0.5).map(|baja| baja.suceso);
-        }
-        assert_eq!(ultimo, Some(Suceso::JefeDerribado));
+        assert_eq!(
+            derribar_al_trillador(&mut amenazas),
+            Some(Suceso::JefeDerribado)
+        );
         assert_eq!(amenazas.jefes().count(), 0);
+        let espera = avanzar(&mut amenazas, ESPERA_DE_LA_COSECHADORA - 1.0);
+        assert!(!espera.contains(&Suceso::CosechadoraLlega));
+        let llegada = avanzar(&mut amenazas, 7.0);
+        assert!(llegada.contains(&Suceso::CosechadoraLlega));
+        assert!(!llegada.contains(&Suceso::JefeAparece));
+        assert_eq!(amenazas.vida_del_jefe(), 1.0);
+        assert_eq!(amenazas.seniales_de_puntos_debiles().count(), 2);
     }
 }

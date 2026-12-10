@@ -10,7 +10,6 @@ const TAMANIO_MINIMO: f32 = 0.15;
 const TAMANIO_MAXIMO: f32 = 0.5;
 const ARRASTRE_DEL_AVANCE: f32 = 0.6;
 const RITMO_DE_GIRO: f32 = 9.0;
-const SEMILLA: u32 = 77;
 
 struct Chispa {
     posicion: Vec3,
@@ -26,10 +25,10 @@ pub struct Chispas {
 }
 
 impl Chispas {
-    pub fn nuevas() -> Self {
+    pub fn nuevas(semilla: u32) -> Self {
         Self {
             lista: Vec::new(),
-            azar: Azar::nuevo(SEMILLA),
+            azar: Azar::nuevo(semilla),
         }
     }
 
@@ -41,15 +40,24 @@ impl Chispas {
                 self.azar.entre(-1.0, 1.0),
                 self.azar.entre(-1.0, 1.0),
             );
+            let velocidad = rumbo.normalize_or(Vec3::Y) * self.azar.entre(0.3, 1.0) * fuerza;
             let duracion = self.azar.entre(DURACION_MINIMA, DURACION_MAXIMA);
-            self.lista.push(Chispa {
-                posicion: lugar,
-                velocidad: rumbo.normalize_or(Vec3::Y) * self.azar.entre(0.3, 1.0) * fuerza,
-                vida: duracion,
-                duracion,
-                tamanio: self.azar.entre(TAMANIO_MINIMO, TAMANIO_MAXIMO),
-            });
+            let tamanio = self.azar.entre(TAMANIO_MINIMO, TAMANIO_MAXIMO);
+            self.soltar(lugar, velocidad, duracion, tamanio);
         }
+    }
+
+    pub fn soltar(&mut self, lugar: Vec3, velocidad: Vec3, duracion: f32, tamanio: f32) {
+        if self.lista.len() >= CHISPAS_MAXIMAS {
+            return;
+        }
+        self.lista.push(Chispa {
+            posicion: lugar,
+            velocidad,
+            vida: duracion,
+            duracion,
+            tamanio,
+        });
     }
 
     pub fn actualizar(&mut self, velocidad_de_avance: f32, delta: f32) {
@@ -79,7 +87,7 @@ mod pruebas {
 
     #[test]
     fn las_chispas_se_apagan_solas() {
-        let mut chispas = Chispas::nuevas();
+        let mut chispas = Chispas::nuevas(1);
         chispas.estallar(Vec3::ZERO, 20, 10.0);
         assert_eq!(chispas.transformaciones().count(), 20);
         chispas.actualizar(0.0, DURACION_MAXIMA + 0.1);
@@ -88,7 +96,7 @@ mod pruebas {
 
     #[test]
     fn nunca_hay_mas_chispas_que_el_maximo() {
-        let mut chispas = Chispas::nuevas();
+        let mut chispas = Chispas::nuevas(1);
         chispas.estallar(Vec3::ZERO, CHISPAS_MAXIMAS * 2, 10.0);
         assert_eq!(chispas.transformaciones().count(), CHISPAS_MAXIMAS);
     }

@@ -17,6 +17,8 @@ pub struct Sonidos {
     embestida: IdSonido,
     impacto_en_jefe: IdSonido,
     jefe_derribado: IdSonido,
+    bocina: IdSonido,
+    victoria: IdSonido,
 }
 
 impl Sonidos {
@@ -62,6 +64,17 @@ impl Sonidos {
                 &estallido(1.8, 0.05, 0.55, &mut azar),
                 &barrido(260.0, 30.0, 1.6, 0.4),
             )),
+            bocina: altavoz.registrar(&mezclar(
+                &barrido(55.0, 82.0, 3.0, 0.55),
+                &barrido(110.0, 123.0, 3.0, 0.3),
+            )),
+            victoria: altavoz.registrar(&mezclar(
+                &mezclar(
+                    &estallido(2.4, 0.04, 0.5, &mut azar),
+                    &barrido(330.0, 990.0, 1.8, 0.3),
+                ),
+                &barrido(220.0, 660.0, 2.4, 0.25),
+            )),
         }
     }
 
@@ -83,7 +96,10 @@ impl Sonidos {
             Suceso::JefeAparece => self.alarma,
             Suceso::JefeEmbiste => self.embestida,
             Suceso::ImpactoEnJefe => self.impacto_en_jefe,
-            Suceso::JefeDerribado => self.jefe_derribado,
+            Suceso::JefeDerribado | Suceso::PuntoDebilRoto => self.jefe_derribado,
+            Suceso::CascoBlindado => self.impacto,
+            Suceso::CosechadoraLlega => self.bocina,
+            Suceso::CosechadoraVencida => self.victoria,
         }
     }
 }

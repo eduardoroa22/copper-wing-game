@@ -72,6 +72,12 @@ impl Nave {
         true
     }
 
+    pub fn reparar(&mut self) {
+        if !self.esta_derribada() {
+            self.casco = CASCO_COMPLETO;
+        }
+    }
+
     pub fn posicion(&self) -> Vec2 {
         self.posicion
     }

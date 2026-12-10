@@ -11,4 +11,8 @@ pub enum Suceso {
     JefeEmbiste,
     ImpactoEnJefe,
     JefeDerribado,
+    CosechadoraLlega,
+    CascoBlindado,
+    PuntoDebilRoto,
+    CosechadoraVencida,
 }
