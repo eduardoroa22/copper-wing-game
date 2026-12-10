@@ -35,6 +35,7 @@ mod proyectiles;
 #[cfg(test)]
 mod pruebas_de_cosechadora;
 mod puntaje;
+mod radio;
 mod recolectables;
 mod resaltes;
 mod retratos;
@@ -42,6 +43,7 @@ mod silo;
 mod simulacion;
 mod sonidos;
 mod sucesos;
+mod tablero;
 mod trampa;
 mod transmisiones;
 mod trazado_de_silos;

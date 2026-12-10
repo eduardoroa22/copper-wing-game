@@ -49,13 +49,7 @@ impl CapaDeRetrato {
         pincel: Pincel,
     ) {
         let (ancho, alto) = lienzo.tamanio();
-        let [izquierda, arriba, ancho_relativo, alto_relativo] = retrato.marco;
-        let ventana = [
-            izquierda * ancho,
-            arriba * alto,
-            ancho_relativo * ancho,
-            alto_relativo * alto,
-        ];
+        let ventana = retrato.marco.en_pixeles(ancho, alto).map(f32::round);
         if ventana[2] < 1.0 || ventana[3] < 1.0 {
             return;
         }

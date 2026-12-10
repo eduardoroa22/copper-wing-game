@@ -117,6 +117,9 @@ impl Opciones {
                 COLOR_NORMAL
             };
             let altura = 0.12 - numero as f32 * 0.11;
+            if numero == self.seleccion {
+                escena.interfaz.resaltar_renglon(altura, 0.055);
+            }
             escena.escribir(Texto::centrado(
                 renglon,
                 Vec2::new(0.0, altura),

@@ -4,7 +4,14 @@ use super::textura::FORMATO_DE_PROFUNDIDAD;
 
 const SOMBREADOR_DE_MODELOS: &str = include_str!("../../sombreadores/modelo.wgsl");
 const SOMBREADOR_DE_CIELO: &str = include_str!("../../sombreadores/cielo.wgsl");
-const SOMBREADOR_DE_INTERFAZ: &str = include_str!("../../sombreadores/interfaz.wgsl");
+const SOMBREADOR_DE_INTERFAZ: &str = concat!(
+    include_str!("../../sombreadores/interfaz.wgsl"),
+    include_str!("../../sombreadores/interfaz_formas.wgsl"),
+    include_str!("../../sombreadores/interfaz_iconos.wgsl"),
+    include_str!("../../sombreadores/interfaz_tablero.wgsl"),
+    include_str!("../../sombreadores/interfaz_marcadores.wgsl"),
+    include_str!("../../sombreadores/interfaz_radio.wgsl"),
+);
 const SOMBREADOR_DE_TEXTO: &str = include_str!("../../sombreadores/texto.wgsl");
 const SOMBREADOR_DE_RESPLANDOR: &str = include_str!("../../sombreadores/resplandor.wgsl");
 const SOMBREADOR_DE_REESCALADO: &str = include_str!("../../sombreadores/reescalado.wgsl");
