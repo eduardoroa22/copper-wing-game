@@ -79,7 +79,7 @@ fn color_de_las_lineas(pantalla: vec2<f32>) -> vec4<f32> {
     return vec4<f32>(COLOR_DE_LAS_LINEAS, clamp(fuerza * trazo * tramo * activa * borde * OPACIDAD_DE_LAS_LINEAS, 0.0, 1.0));
 }
 
-fn color_del_calor(pantalla: vec2<f32>) -> vec4<f32> {
+fn color_del_calor_ambiental(pantalla: vec2<f32>) -> vec4<f32> {
     let calor = interfaz.incursion.y;
     if (calor <= 0.0) {
         return vec4<f32>(0.0);
@@ -91,7 +91,7 @@ fn color_del_calor(pantalla: vec2<f32>) -> vec4<f32> {
 }
 
 fn color_de_los_efectos(pantalla: vec2<f32>, plano: vec2<f32>, pixel: f32) -> vec4<f32> {
-    var capa = encimar(color_del_calor(pantalla), color_de_las_lineas(pantalla));
+    var capa = encimar(color_del_calor_ambiental(pantalla), color_de_las_lineas(pantalla));
     capa = encimar(capa, color_de_la_bruma(pantalla));
     return encimar(capa, color_del_flanco(plano, pixel));
 }

@@ -94,9 +94,14 @@ fn la_succion_protege_a_cobre_y_la_boca_llena_el_conducto() {
 fn al_caer_dentro_se_reaparece_en_la_boca() {
     let mut simulacion = Simulacion::desde_la_incursion(ActoInterior::Camara, 0.5);
     simulacion.fijar_efectos_de_velocidad(false);
-    while !simulacion.nave.esta_derribada() {
+    for _ in 0..TOPE_DE_SEGUNDOS * 60 {
+        if simulacion.nave.esta_derribada() {
+            break;
+        }
         simulacion.nave.recibir_golpe(Vec2::X);
+        simulacion.avanzar(&Entrada::default(), CUADRO);
     }
+    assert!(simulacion.nave.esta_derribada());
     for _ in 0..TOPE_DE_SEGUNDOS * 60 {
         simulacion.avanzar(&Entrada::default(), CUADRO);
         if !simulacion.nave.esta_derribada() {
