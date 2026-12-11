@@ -20,7 +20,6 @@ pub struct Baja {
     pub suceso: Suceso,
 }
 
-#[allow(dead_code)]
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Blanco {
     pub centro: Vec3,
@@ -162,7 +161,6 @@ impl Amenazas {
         self.cosechadora.resplandores(centro_de_camara)
     }
 
-    #[allow(dead_code)]
     pub fn blancos(&self) -> Vec<Blanco> {
         let avance = self.avance;
         let quieto = Vec3::new(0.0, 0.0, avance);

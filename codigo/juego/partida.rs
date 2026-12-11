@@ -1,5 +1,3 @@
-use glam::{Mat4, Vec3};
-
 use super::ambiente::ambiente_de_verdeluz;
 use super::brillos;
 use super::mira::EstadoDeLaMira;
@@ -22,9 +20,6 @@ use crate::motor::{
 };
 use crate::utilidades::Resultado;
 
-const DISTANCIA_DE_LA_MIRA: f32 = 75.0;
-const FORMA_DE_LA_MIRA: Vec3 = Vec3::new(1.6, 1.6, 0.15);
-const GIRO_DE_LA_MIRA: f32 = std::f32::consts::FRAC_PI_4;
 const ARCHIVO_DEL_RECORD: &str = "mejor_puntaje.txt";
 const PESO_DEL_MOVIMIENTO: f32 = 0.5;
 
@@ -93,17 +88,6 @@ impl Partida {
         self.mira.anotar_en(&mut interfaz, simulacion);
         interfaz
     }
-
-    fn transformacion_de_la_mira(&self) -> Mat4 {
-        let lugar = self
-            .simulacion
-            .nave
-            .posicion()
-            .extend(-DISTANCIA_DE_LA_MIRA);
-        Mat4::from_translation(lugar)
-            * Mat4::from_rotation_z(GIRO_DE_LA_MIRA)
-            * Mat4::from_scale(FORMA_DE_LA_MIRA)
-    }
 }
 
 impl Partida {
@@ -148,9 +132,6 @@ impl Partida {
             nave.transformacion(),
             resalte_de_cobre(nave.marca_del_golpe()),
         );
-        if !nave.esta_derribada() {
-            escena.agregar(modelos.laser, self.transformacion_de_la_mira());
-        }
         if let Some(intensidad) = self.intensidad_del_motor() {
             escena.agregar_resplandor(brillos::de_la_tobera(nave.tobera(), intensidad));
         }

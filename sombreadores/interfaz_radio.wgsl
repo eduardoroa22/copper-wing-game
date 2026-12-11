@@ -54,7 +54,8 @@ fn color_de_la_transmision(plano: vec2<f32>, pixel: f32) -> vec4<f32> {
     capa = encimar(capa, vec4<f32>(COLOR_DE_CONTORNO, rayas));
     capa = encimar(capa, color_del_retrato(local, animo, fino));
     capa = encimar(capa, color_de_la_senial(local, caja, animo, tiempo, fino));
-    let rotulo = placa_del_rectangulo(interfaz.placa, 0.025, vec4<f32>(animo * 0.8, 0.97), mix(animo, vec3<f32>(1.0), 0.45));
+    let alarma = step(dot(animo, vec3<f32>(0.2126, 0.7152, 0.0722)), 0.40);
+    let rotulo = placa_del_rectangulo(interfaz.placa, 0.025, vec4<f32>(animo * mix(0.8, 0.35, alarma), 0.97), mix(animo, vec3<f32>(1.0), 0.45));
     return encimar(capa, color_de_placa(local, rotulo, fino));
 }
 

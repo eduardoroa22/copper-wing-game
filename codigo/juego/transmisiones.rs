@@ -83,7 +83,7 @@ impl Transmisiones {
             Hablante::Brujula => "BRÚJULA",
             Hablante::Ro => "RO",
         };
-        escribir_transmision(escena, nombre, texto);
+        escribir_transmision(escena, nombre, texto, self.color);
     }
 }
 
