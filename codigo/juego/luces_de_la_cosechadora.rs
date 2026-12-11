@@ -23,9 +23,9 @@ const CHIMENEAS_DE_LA_RETIRADA: [Vec3; 4] = [
 const BOCANADAS_POR_CHIMENEA: usize = 5;
 const VIDA_DE_LA_BOCANADA: f32 = 2.4;
 const SUBIDA_DEL_HUMO: f32 = 0.16;
-const RADIO_DEL_HUMO: (f32, f32) = (0.035, 0.11);
+const RADIO_DEL_HUMO: (f32, f32) = (0.04, 0.15);
 const COLOR_DEL_HUMO: [f32; 3] = [0.2, 0.18, 0.17];
-const COBERTURA_DEL_HUMO: f32 = 0.7;
+const COBERTURA_DEL_HUMO: f32 = 0.85;
 const RADIO_DE_LAS_BRASAS: f32 = 0.09;
 const COLOR_DE_LAS_BRASAS: [f32; 4] = [1.4, 0.4, 0.08, 0.35];
 const LATIDO_DE_LAS_BRASAS: f32 = 2.3;
@@ -150,7 +150,7 @@ mod pruebas {
         );
         let humo: Vec<_> = super::humo_de_la_retirada(forma, 1.3).collect();
         assert_eq!(humo.len(), 20);
-        assert!(humo.iter().all(|bocanada| bocanada.color[3] <= 0.7));
+        assert!(humo.iter().all(|bocanada| bocanada.color[3] <= 0.85));
         assert!(humo.iter().any(|bocanada| bocanada.centro.y > 20.0));
         let brasas = super::brasas_de_la_boca(forma, 0.0, Vec3::new(0.0, -0.17, 0.5));
         assert!(brasas.color[0] > 0.0);

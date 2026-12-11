@@ -194,7 +194,7 @@ fn instancias(simulacion: &Simulacion) -> usize {
         + tunel.luces().count()
         + fuga.torrente.transformaciones(true).count()
         + fuga.torrente.transformaciones(false).count()
-        + fuga.vigas.len()
+        + fuga.vigas.len() * 3
         + recolectables.semillas().count()
         + recolectables.bidones().count()
         + efectos.chispas().count()

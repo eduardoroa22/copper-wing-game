@@ -12,18 +12,18 @@ use crate::juego::simulacion::Simulacion;
 use crate::motor::{Escena, Resalte, Resplandor};
 
 const LUGAR_DE_LA_SALIDA: Vec3 = Vec3::new(0.0, 0.0, -175.0);
-const RADIO_DE_LA_SALIDA: (f32, f32) = (9.0, 26.0);
-const ANCHO_DE_LA_SALIDA: (f32, f32) = (4.0, 30.0);
+const RADIO_DE_LA_SALIDA: (f32, f32) = (8.0, 40.0);
+const ANCHO_DE_LA_SALIDA: (f32, f32) = (4.0, 38.0);
 const COLOR_DE_LA_SALIDA: [f32; 4] = [1.25, 1.1, 0.82, 0.75];
 const NUCLEO_DE_LA_SALIDA: [f32; 3] = [1.0, 0.98, 0.9];
 const TAMANIO_DEL_NUCLEO_DE_LA_SALIDA: f32 = 0.55;
-const RADIO_DEL_HALO_DE_LA_SALIDA: (f32, f32) = (30.0, 85.0);
+const RADIO_DEL_HALO_DE_LA_SALIDA: (f32, f32) = (24.0, 120.0);
 const COLOR_DEL_HALO_DE_LA_SALIDA: [f32; 4] = [0.9, 0.7, 0.42, 0.22];
 const COLOR_DEL_AVISO_DE_VIGA: [f32; 3] = [1.0, 0.45, 0.08];
 const RITMO_DEL_AVISO_DE_VIGA: f32 = 4.0;
-const DESTELLO_DEL_AVISO: (f32, f32) = (0.2, 0.45);
-const RADIO_DE_LA_CHISPA_DE_VIGA: f32 = 2.6;
-const COLOR_DE_LA_CHISPA_DE_VIGA: [f32; 4] = [1.6, 0.6, 0.12, 0.25];
+const DESTELLO_DEL_AVISO: (f32, f32) = (0.3, 0.7);
+const RADIO_DE_LA_CHISPA_DE_VIGA: f32 = 4.5;
+const COLOR_DE_LA_CHISPA_DE_VIGA: [f32; 4] = [2.0, 0.75, 0.15, 0.35];
 const RITMO_DE_LAS_CHISPAS: f32 = 23.0;
 
 pub fn componer_la_fuga(simulacion: &Simulacion, modelos: &Modelos, escena: &mut Escena) {
@@ -42,6 +42,7 @@ pub fn componer_la_fuga(simulacion: &Simulacion, modelos: &Modelos, escena: &mut
                 viga.forma(),
                 resalte_de_viga(fuga, viga, tiempo),
             );
+            escena.agregar_varios(modelos.chispa, viga.filos().into_iter());
         }
     }
     escena.agregar_resplandores(resplandores_de_la_fuga(simulacion));

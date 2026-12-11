@@ -13,6 +13,7 @@ const REDUCCION_DEL_GROSOR: f32 = 0.65;
 const DESPEDIDA_DE_LAS_VIGAS: f32 = 30.0;
 const SEMILLAS_POR_RACIMO: usize = 3;
 const APERTURA_INICIAL: f32 = 0.12;
+const GROSOR_DEL_FILO: f32 = 0.6;
 
 #[derive(Clone, Copy)]
 pub struct PlanDeViga {
@@ -61,6 +62,29 @@ impl Viga {
             Default::default(),
             self.plan.centro.extend(self.profundidad),
         )
+    }
+
+    pub fn filos(&self) -> [Mat4; 2] {
+        let medio = self.plan.medio;
+        let frente = self.profundidad + GROSOR_DE_LA_VIGA * 0.5;
+        let (desvio, tamanio) = if medio.x >= medio.y {
+            (
+                Vec2::new(0.0, medio.y),
+                Vec2::new(medio.x * 2.0, GROSOR_DEL_FILO),
+            )
+        } else {
+            (
+                Vec2::new(medio.x, 0.0),
+                Vec2::new(GROSOR_DEL_FILO, medio.y * 2.0),
+            )
+        };
+        [-1.0, 1.0].map(|lado| {
+            Mat4::from_scale_rotation_translation(
+                tamanio.extend(GROSOR_DEL_FILO),
+                Default::default(),
+                (self.plan.centro + desvio * lado).extend(frente),
+            )
+        })
     }
 
     fn choca_con(&self, lugar: Vec3, radio: f32) -> Option<Vec2> {
