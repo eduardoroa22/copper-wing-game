@@ -1,7 +1,7 @@
 use glam::{Mat4, Quat, Vec3};
 
-pub const TAMANIO_DEL_REGULADOR: f32 = 15.0;
-pub const RADIO_DEL_REGULADOR: f32 = 5.0;
+pub const TAMANIO_DEL_REGULADOR: f32 = 18.0;
+pub const RADIO_DEL_REGULADOR: f32 = 6.0;
 pub const VIDA_DEL_REGULADOR: u32 = 20;
 pub const CARGA_DEL_TIRO: f32 = 0.9;
 pub const ESPERA_ENTRE_TIROS: f32 = 3.5;

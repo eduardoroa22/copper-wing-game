@@ -5,8 +5,8 @@ use crate::juego::amenazas::Blanco;
 use crate::juego::trampa::atrapa;
 use crate::utilidades::{Azar, factor_de_suavizado};
 
-const TAMANIO: f32 = 4.4;
-pub const RADIO_DE_LA_ESCOLTA: f32 = 2.0;
+const TAMANIO: f32 = 5.2;
+pub const RADIO_DE_LA_ESCOLTA: f32 = 2.4;
 const FRACCION_DE_LLEGADA: f32 = 0.85;
 const RAPIDEZ_LATERAL: f32 = 1.6;
 const AMPLITUD_DEL_VAIVEN: Vec2 = Vec2::new(4.0, 1.6);

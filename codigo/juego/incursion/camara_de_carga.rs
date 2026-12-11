@@ -6,15 +6,15 @@ use super::regulador::{RADIO_DEL_REGULADOR, Regulador, VELOCIDAD_DEL_TIRO, VIDA_
 use crate::juego::amenazas::{Baja, Blanco};
 use crate::juego::sucesos::Suceso;
 
-const PROFUNDIDAD_DE_LOS_REGULADORES: f32 = -105.0;
+const PROFUNDIDAD_DE_LOS_REGULADORES: f32 = -88.0;
 const LUGARES: [Vec2; 3] = [
-    Vec2::new(-20.0, 9.0),
-    Vec2::new(20.0, 9.0),
-    Vec2::new(0.0, -9.0),
+    Vec2::new(-15.5, 6.0),
+    Vec2::new(15.5, 6.0),
+    Vec2::new(0.0, -7.0),
 ];
 const PRIMERAS_ESPERAS: [f32; 3] = [1.6, 2.7, 3.8];
 const SEMILLA_DE_LA_DEFENSA: u32 = 5151;
-const PROFUNDIDAD_DE_LA_DEFENSA: f32 = -82.0;
+const PROFUNDIDAD_DE_LA_DEFENSA: f32 = -70.0;
 const PRIMERA_OLEADA: f32 = 2.5;
 const ESPERA_ENTRE_OLEADAS: f32 = 6.5;
 const SEGADORES_POR_OLEADA: usize = 3;
