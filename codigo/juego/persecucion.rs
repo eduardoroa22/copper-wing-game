@@ -39,6 +39,10 @@ impl Persecucion {
         self.centro
     }
 
+    pub fn tiempo(&self) -> f32 {
+        self.tiempo
+    }
+
     pub fn camara(&self, turbo: f32) -> Camara {
         let temblor = Vec2::new(
             (self.tiempo * RITMO_DE_SACUDIDA.x).sin(),

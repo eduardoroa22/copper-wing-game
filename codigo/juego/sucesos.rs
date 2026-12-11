@@ -22,15 +22,10 @@ pub enum Suceso {
     SemillaRecogida,
     EspantapajarosDerribado,
     FumigadorDerribado,
-    #[allow(dead_code)]
     ImpactoEnEnemigo,
-    #[allow(dead_code)]
     FumigadorAvisa,
-    #[allow(dead_code)]
     FumigadorEscapa,
-    #[allow(dead_code)]
     FumigadorDerribadoATiempo,
-    #[allow(dead_code)]
     AnilloRefresca,
     #[allow(dead_code)]
     Teletipo,

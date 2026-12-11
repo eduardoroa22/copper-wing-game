@@ -87,12 +87,18 @@ impl Amenazas {
         };
         self.cultivos.actualizar(delta, siembra);
         let llegan_fumigadores = self.hay_fumigadores && self.jefe.is_none();
-        self.fumigadores
-            .actualizar(delta, acoso.velocidad_de_avance, llegan_fumigadores, trampa);
+        self.fumigadores.actualizar(
+            delta,
+            acoso.velocidad_de_avance,
+            llegan_fumigadores,
+            trampa,
+            sucesos,
+        );
         acoso.hay_tregua =
             acoso.hay_tregua || self.jefe.is_some() || self.cosechadora_pide_tregua();
         self.enjambre.actualizar(delta, acoso);
         if let Some(jefe) = &mut self.jefe {
+            jefe.apagar_destello(delta);
             let esta_atrapado = atrapa(trampa, jefe.posicion());
             if !esta_atrapado && jefe.actualizar(delta, objetivo) {
                 sucesos.push(Suceso::JefeEmbiste);
@@ -154,7 +160,7 @@ impl Amenazas {
     }
 
     pub fn balizas(&self) -> impl Iterator<Item = Resplandor> + '_ {
-        self.cultivos.balizas()
+        self.cultivos.balizas().chain(self.fumigadores.balizas())
     }
 
     pub fn resplandores_de_la_cosechadora(&self, centro_de_camara: Vec2) -> Vec<Resplandor> {
@@ -182,7 +188,7 @@ impl Amenazas {
             .blancos(avance)
             .chain(jefe)
             .chain(self.cultivos.blancos(avance))
-            .chain(self.fumigadores.blancos(avance))
+            .chain(self.fumigadores.blancos())
             .chain(debiles)
             .collect()
     }
@@ -208,6 +214,14 @@ impl Amenazas {
             .map_or(self.cosechadora.vida_restante(), Trillador::vida_restante)
     }
 
+    pub fn aviso_de_fumigador(&self) -> Option<(f32, f32)> {
+        self.fumigadores.aviso()
+    }
+
+    pub fn destello_del_jefe(&self) -> f32 {
+        self.jefe.as_ref().map_or(0.0, Trillador::destello)
+    }
+
     pub fn hay_trillador(&self) -> bool {
         self.jefe.is_some()
     }
@@ -222,6 +236,10 @@ impl Amenazas {
 
     pub fn cosechadora(&self, centro_de_camara: Vec2) -> Mat4 {
         self.cosechadora.transformacion(centro_de_camara)
+    }
+
+    pub fn lejania_de_la_cosechadora(&self) -> f32 {
+        self.cosechadora.lejania()
     }
 
     pub fn seniales_de_puntos_debiles(&self) -> impl Iterator<Item = Mat4> {

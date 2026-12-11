@@ -9,7 +9,7 @@ const CENIT_DE_TORMENTA: vec3<f32> = vec3<f32>(0.06, 0.06, 0.09);
 const ABISMO_DE_TORMENTA: vec3<f32> = vec3<f32>(0.04, 0.035, 0.05);
 const SOL_DE_TORMENTA: vec3<f32> = vec3<f32>(1.0, 0.35, 0.20);
 const APAGON_DEL_SOL_EN_TORMENTA: f32 = 0.85;
-const COLOR_DEL_BANCO_DE_NIEBLA: vec3<f32> = vec3<f32>(0.50, 0.58, 0.34);
+const COLOR_DEL_BANCO_DE_NIEBLA: vec3<f32> = vec3<f32>(0.50, 0.60, 0.24);
 const ESPESOR_DEL_BANCO_DE_NIEBLA: f32 = 0.55;
 
 fn color_del_cielo(pantalla: vec2<f32>) -> vec3<f32> {

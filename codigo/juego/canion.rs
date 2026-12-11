@@ -2,6 +2,7 @@ const DISPAROS_POR_SEGUNDO: f32 = 8.0;
 const CALOR_POR_DISPARO: f32 = 0.075;
 const ENFRIAMIENTO_POR_SEGUNDO: f32 = 0.3;
 const CALOR_DE_RECUPERACION: f32 = 0.35;
+const ENFRIAMIENTO_DEL_RIEGO: f32 = 0.30;
 
 pub struct Canion {
     calor: f32,
@@ -41,6 +42,13 @@ impl Canion {
     pub fn enfriar(&mut self) {
         self.calor = 0.0;
         self.esta_sobrecalentado = false;
+    }
+
+    pub fn refrescar(&mut self) {
+        self.calor = (self.calor - ENFRIAMIENTO_DEL_RIEGO).max(0.0);
+        if self.calor < CALOR_DE_RECUPERACION {
+            self.esta_sobrecalentado = false;
+        }
     }
 
     pub fn calor(&self) -> f32 {
@@ -92,5 +100,22 @@ mod pruebas {
         }
         assert!(!canion.esta_sobrecalentado());
         assert!(canion.actualizar(true, CUADRO).is_some());
+    }
+
+    #[test]
+    fn el_riego_enfria_un_treinta_por_ciento_y_puede_rescatar_del_sobrecalentamiento() {
+        let mut canion = Canion::default();
+        while !canion.esta_sobrecalentado() {
+            canion.actualizar(true, CUADRO);
+        }
+        canion.refrescar();
+        assert!((canion.calor() - 0.70).abs() < 0.03);
+        assert!(canion.esta_sobrecalentado());
+        canion.refrescar();
+        assert!(canion.esta_sobrecalentado());
+        canion.refrescar();
+        assert!(!canion.esta_sobrecalentado());
+        canion.refrescar();
+        assert_eq!(canion.calor(), 0.0);
     }
 }

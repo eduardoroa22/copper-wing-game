@@ -11,6 +11,7 @@ const LINEA_DE_SEMILLA: &str = "¡Semilla dorada! Germinación estimada: 98 %.";
 const LINEA_DE_SOBRECALENTAMIENTO: &str =
     "Temperatura del cañón: como el verano del 19. Suelta el gatillo.";
 const LINEA_DE_BIDON: &str = "Combustible de tractor. Octanaje dudoso, pero el cañón lo agradece.";
+const LINEA_DEL_BANCO_DE_NIEBLA: &str = "Banco de niebla. Fíate de las luces.";
 const COLOR_DE_BRUJULA: [f32; 3] = [1.0, 0.75, 0.25];
 const COLOR_DE_BRUJULA_CONTENTA: [f32; 3] = [0.4, 1.0, 0.45];
 const COLOR_DE_BRUJULA_EN_ALARMA: [f32; 3] = [1.0, 0.2, 0.12];
@@ -94,6 +95,7 @@ fn linea_para(suceso: &Suceso) -> Option<(&'static str, [f32; 3])> {
             Some((LINEA_DE_SOBRECALENTAMIENTO, COLOR_DE_BRUJULA_EN_ALARMA))
         }
         Suceso::BidonRecogido => Some((LINEA_DE_BIDON, COLOR_DE_BRUJULA_CONTENTA)),
+        Suceso::FumigadorEscapa => Some((LINEA_DEL_BANCO_DE_NIEBLA, COLOR_DE_BRUJULA)),
         _ => None,
     }
 }

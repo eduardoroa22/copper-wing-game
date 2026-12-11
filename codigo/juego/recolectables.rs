@@ -54,7 +54,11 @@ impl Recolectables {
     }
 
     pub fn soltar_semillas(&mut self, lugar: Vec3) {
-        for _ in 0..SEMILLAS_POR_SILO {
+        self.soltar(lugar, SEMILLAS_POR_SILO);
+    }
+
+    pub fn soltar(&mut self, lugar: Vec3, cantidad: usize) {
+        for _ in 0..cantidad {
             let desvio = Vec3::new(
                 self.azar
                     .entre(-DISPERSION_DE_SEMILLAS, DISPERSION_DE_SEMILLAS),
