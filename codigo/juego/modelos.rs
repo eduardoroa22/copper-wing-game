@@ -1,4 +1,5 @@
 use super::escenario::ModelosDelEscenario;
+use super::incursion::ModelosDelInterior;
 use super::piezas::Pieza;
 use crate::motor::{Almacen, IdModelo};
 use crate::utilidades::Resultado;
@@ -40,6 +41,7 @@ pub struct Modelos {
     pub luz_de_emergencia: IdModelo,
     pub chatarra: IdModelo,
     pub escenario: ModelosDelEscenario,
+    pub interior: ModelosDelInterior,
 }
 
 impl Modelos {
@@ -67,6 +69,7 @@ impl Modelos {
             luz_de_emergencia: almacen.crear_caja(COLOR_DE_LA_LUZ_DE_EMERGENCIA),
             chatarra: almacen.crear_caja(COLOR_DE_LA_CHATARRA),
             escenario: ModelosDelEscenario::cargar(almacen)?,
+            interior: ModelosDelInterior::cargar(almacen)?,
         })
     }
 

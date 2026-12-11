@@ -83,6 +83,10 @@ impl Arsenal {
         self.bombas.asegurar(minimo);
     }
 
+    pub fn bombas(&self) -> u32 {
+        (self.bombas.llenado() * BOMBAS_MAXIMAS as f32).round() as u32
+    }
+
     pub fn llenar_derrape(&mut self) {
         self.derrape.llenar();
     }

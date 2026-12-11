@@ -9,6 +9,8 @@ const CALOR_PARA_SOLTAR: f32 = 0.82;
 const CALOR_PARA_VOLVER: f32 = 0.4;
 const DESCANSO_DE_LA_BOMBA: f32 = 6.0;
 const DESCANSO_DEL_DERRAPE: f32 = 0.6;
+const AVANCE_SUPUESTO: f32 = 70.0;
+const BOMBA_AL_ENGRANAJE: (f32, f32) = (-122.0, -100.0);
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Destreza {
@@ -92,6 +94,13 @@ impl Piloto {
         }
     }
 
+    fn vista_del_interior(&self) -> f32 {
+        match self.destreza {
+            Destreza::Novato => -120.0,
+            _ => -200.0,
+        }
+    }
+
     fn elegir_rumbo(&mut self, simulacion: &Simulacion) -> Vec2 {
         let yo = simulacion.nave.posicion();
         let vista = self.alcance_de_vista();
@@ -128,6 +137,14 @@ impl Piloto {
             }
         }
         let desvio = Vec2::new(self.azar.entre(-1.5, 1.5), self.azar.entre(-1.5, 1.5));
+        let vista_interior = self.vista_del_interior();
+        let seguro = simulacion
+            .incursion
+            .punto_seguro(yo, vista_interior, AVANCE_SUPUESTO);
+        if let Some(seguro) = seguro {
+            let hacia_lo_seguro = (seguro + desvio - yo) * 0.35;
+            return (empuje + hacia_lo_seguro).clamp_length_max(1.0);
+        }
         let hacia_el_blanco = (self.elegir_blanco(simulacion) + desvio - yo) * 0.25;
         (empuje + hacia_el_blanco.clamp_length_max(0.9)).clamp_length_max(1.0)
     }
@@ -136,6 +153,11 @@ impl Piloto {
         let amenazas = &simulacion.amenazas;
         let recolectables = &simulacion.recolectables;
         let debiles = amenazas.seniales_de_puntos_debiles().map(lugar);
+        let interiores = simulacion
+            .incursion
+            .blancos()
+            .map(|blanco| blanco.centro)
+            .filter(|centro| centro.z < -30.0);
         let jefes = amenazas.jefes().map(lugar).filter(|jefe| jefe.z < -40.0);
         let segadores = amenazas
             .segadores()
@@ -150,6 +172,7 @@ impl Piloto {
             .fumigadores()
             .filter(|fumigador| fumigador.z > -200.0 && fumigador.z < -40.0);
         debiles
+            .chain(interiores)
             .chain(jefes)
             .chain(premios)
             .chain(segadores)
@@ -225,7 +248,9 @@ impl Piloto {
             .jefes()
             .map(lugar)
             .any(|jefe| jefe.distance(centro) < 22.0);
-        if segadores_a_tiro >= 3 || jefe_a_tiro {
+        let (desde, hasta) = BOMBA_AL_ENGRANAJE;
+        let engranaje_a_tiro = simulacion.incursion.engranaje_a_tiro_de_bomba(desde, hasta);
+        if segadores_a_tiro >= 3 || jefe_a_tiro || engranaje_a_tiro {
             entrada.pulsar(Tecla::KeyF);
             self.espera_de_bomba = DESCANSO_DE_LA_BOMBA;
         }

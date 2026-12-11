@@ -94,6 +94,7 @@ impl Simulacion {
                     self.tiros_enemigos.vaciar();
                 }
                 Suceso::IncursionIniciada => self.entrar_al_interior(),
+                Suceso::RoceHeroico => self.efectos.chispear(self.nave.posicion().extend(0.0)),
                 Suceso::AvisoAnexoTres => {
                     (0..CURACION_POR_EL_ANEXO).for_each(|_| self.nave.curar());
                     self.arsenal.llenar_derrape();

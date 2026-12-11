@@ -8,18 +8,20 @@ use crate::juego::cosechadora::Etapa;
 use crate::juego::nave::LIMITE_DEL_CAMPO;
 use crate::juego::nivel::Sector;
 use crate::juego::persecucion::CAMPO_VISUAL_MAXIMO;
+use crate::juego::piloto_de_ensayo::{Destreza, Piloto};
 use crate::juego::simulacion::Simulacion;
 use crate::juego::sucesos::Suceso;
-use crate::motor::{Entrada, Tecla};
+use crate::motor::Entrada;
 
 const CUADRO: f32 = 1.0 / 60.0;
 const TOPE_DE_SEGUNDOS: u32 = 120;
 
-fn recorrer(simulacion: &mut Simulacion, entrada: &Entrada) -> (Vec<ActoInterior>, Vec<Suceso>) {
+fn recorrer(simulacion: &mut Simulacion, piloto: &mut Piloto) -> (Vec<ActoInterior>, Vec<Suceso>) {
     let mut actos = vec![simulacion.incursion.acto()];
     let mut vistos = Vec::new();
     for _ in 0..TOPE_DE_SEGUNDOS * 60 {
-        let sucesos = simulacion.avanzar(entrada, CUADRO);
+        let entrada = piloto.pilotar(simulacion, CUADRO);
+        let sucesos = simulacion.avanzar(&entrada, CUADRO);
         vistos.extend(sucesos.iter().copied());
         let acto = simulacion.incursion.acto();
         if actos.last() != Some(&acto) {
@@ -38,9 +40,8 @@ fn recorrer(simulacion: &mut Simulacion, entrada: &Entrada) -> (Vec<ActoInterior
 fn desde_la_boca_se_llega_al_final_pasando_por_todos_los_actos() {
     let mut simulacion = Simulacion::desde_la_incursion(ActoInterior::Succion, 0.0);
     assert_eq!(simulacion.incursion.acto(), ActoInterior::Succion);
-    let mut entrada = Entrada::default();
-    entrada.pulsar(Tecla::ShiftLeft);
-    let (actos, sucesos) = recorrer(&mut simulacion, &entrada);
+    let mut piloto = Piloto::nuevo(Destreza::Habil, 7);
+    let (actos, sucesos) = recorrer(&mut simulacion, &mut piloto);
     assert_eq!(
         actos,
         [

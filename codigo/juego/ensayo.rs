@@ -1,3 +1,4 @@
+use super::incursion::ActoInterior;
 use super::piloto_de_ensayo::{Destreza, Piloto};
 use super::simulacion::Simulacion;
 use super::sucesos::Suceso;
@@ -28,6 +29,13 @@ struct Resumen {
     vieron_a_la_cosechadora: f32,
     vencieron_a_la_cosechadora: f32,
     segundos_contra_la_cosechadora: f32,
+    vieron_la_incursion: f32,
+    superaron_el_conducto: f32,
+    rompieron_los_reguladores: f32,
+    completaron_la_incursion: f32,
+    golpes_en_la_incursion: f32,
+    roces_heroicos: f32,
+    engranajes_atascados: f32,
 }
 
 fn contar(sucesos: &[Suceso], buscado: Suceso) -> f32 {
@@ -42,6 +50,7 @@ fn jugar_una_partida(destreza: Destreza, semilla: u32, resumen: &mut Resumen) {
     let mut llegada_de_la_cosechadora = None;
     let mut fue_derribada = false;
     let mut completo = false;
+    let mut simulacion_en_interior = false;
     while tiempo < DURACION_MAXIMA && !fue_derribada && !completo {
         let entrada = piloto.pilotar(&simulacion, CUADRO);
         let bitacora = simulacion.bitacora;
@@ -57,6 +66,10 @@ fn jugar_una_partida(destreza: Destreza, semilla: u32, resumen: &mut Resumen) {
             resumen.golpes_de_tiro += (ahora.golpes_de_tiro - bitacora.golpes_de_tiro) as f32;
             resumen.golpes_de_embestida +=
                 (ahora.golpes_de_embestida - bitacora.golpes_de_embestida) as f32;
+        }
+        anotar_la_incursion(&sucesos, &mut simulacion_en_interior, resumen);
+        if simulacion_en_interior && sucesos.contains(&Suceso::GolpeALaNave) {
+            resumen.golpes_en_la_incursion += 1.0;
         }
         resumen.segadores += contar(&sucesos, Suceso::SegadorDerribado);
         resumen.silos_rotos += contar(&sucesos, Suceso::SiloRoto);
@@ -93,6 +106,21 @@ fn jugar_una_partida(destreza: Destreza, semilla: u32, resumen: &mut Resumen) {
     if completo {
         resumen.completaron += 1.0;
         resumen.segundos_hasta_completar += tiempo;
+    }
+}
+
+fn anotar_la_incursion(sucesos: &[Suceso], dentro: &mut bool, resumen: &mut Resumen) {
+    if sucesos.contains(&Suceso::IncursionIniciada) {
+        *dentro = true;
+        resumen.vieron_la_incursion += 1.0;
+    }
+    resumen.superaron_el_conducto += contar(sucesos, Suceso::CamaraDeCarga);
+    resumen.rompieron_los_reguladores += contar(sucesos, Suceso::AvisoAnexoTres);
+    resumen.roces_heroicos += contar(sucesos, Suceso::RoceHeroico);
+    resumen.engranajes_atascados += contar(sucesos, Suceso::EngranajeAtascado);
+    if *dentro && sucesos.contains(&Suceso::CosechadoraVencida) {
+        resumen.completaron_la_incursion += 1.0;
+        *dentro = false;
     }
 }
 
@@ -151,6 +179,20 @@ fn informar(destreza: Destreza, resumen: &Resumen) {
             resumen.vencieron_a_la_cosechadora
         ),
     );
+    let por_ciento = |valor: f32| 100.0 * promedio(valor, partidas);
+    println!(
+        "  incursion: la ven {:.0} % | superan el conducto {:.0} % | rompen reguladores {:.0} % | la completan {:.0} %",
+        por_ciento(resumen.vieron_la_incursion),
+        por_ciento(resumen.superaron_el_conducto),
+        por_ciento(resumen.rompieron_los_reguladores),
+        por_ciento(resumen.completaron_la_incursion),
+    );
+    println!(
+        "  incursion por partida que la ve: golpes {:.1} | roces heroicos {:.1} | engranajes atascados {:.1}",
+        promedio(resumen.golpes_en_la_incursion, resumen.vieron_la_incursion),
+        promedio(resumen.roces_heroicos, resumen.vieron_la_incursion),
+        promedio(resumen.engranajes_atascados, resumen.vieron_la_incursion),
+    );
 }
 
 #[test]
@@ -162,6 +204,39 @@ fn ensayo_de_dificultad() {
             jugar_una_partida(destreza, 1000 + partida * 7919, &mut resumen);
         }
         informar(destreza, &resumen);
+    }
+}
+
+fn recorrer_la_incursion(destreza: Destreza, semilla: u32) -> (Vec<Suceso>, bool) {
+    let mut simulacion = Simulacion::desde_la_incursion(ActoInterior::Conducto, 0.0);
+    let mut piloto = Piloto::nuevo(destreza, semilla);
+    let mut vistos = Vec::new();
+    for _ in 0..(150.0 / CUADRO) as u32 {
+        let entrada = piloto.pilotar(&simulacion, CUADRO);
+        let sucesos = simulacion.avanzar(&entrada, CUADRO);
+        vistos.extend(sucesos.iter().copied());
+        if sucesos.contains(&Suceso::NaveDerribada) {
+            return (vistos, false);
+        }
+        if simulacion.nivel.esta_terminado() {
+            return (vistos, true);
+        }
+    }
+    (vistos, false)
+}
+
+#[test]
+fn el_habil_completa_la_incursion_y_el_quieto_cae_en_el_conducto() {
+    for semilla in [11, 22, 33] {
+        let (sucesos, completo) = recorrer_la_incursion(Destreza::Habil, semilla);
+        assert!(
+            completo,
+            "el habil no completa la incursion con la semilla {semilla}"
+        );
+        assert_eq!(contar(&sucesos, Suceso::ReguladorRoto), 3.0);
+        let (sucesos, completo) = recorrer_la_incursion(Destreza::Quieto, semilla);
+        assert!(!completo);
+        assert!(!sucesos.contains(&Suceso::CamaraDeCarga));
     }
 }
 
