@@ -24,10 +24,11 @@ pub enum Plano {
     OjoDeBrujula,
     Tobera,
     Enganche,
+    Arranque,
     Titulo,
 }
 
-pub const CORTES: [(f32, Plano); 13] = [
+pub const CORTES: [(f32, Plano); 14] = [
     (0.0, Plano::Amanecer),
     (INICIO_DEL_TALLER, Plano::TallerConCobre),
     (13.0, Plano::RoYBrujula),
@@ -40,6 +41,7 @@ pub const CORTES: [(f32, Plano); 13] = [
     (INICIO_DEL_DESPEGUE, Plano::Tobera),
     (64.0, Plano::Enganche),
     (67.2, Plano::Tobera),
+    (MOMENTO_DEL_ARRANQUE, Plano::Arranque),
     (INICIO_DEL_TITULO, Plano::Titulo),
 ];
 
@@ -50,6 +52,8 @@ const GOLPE_DEL_ARRANQUE: f32 = 0.6;
 const MOMENTO_DEL_GOLPE: f32 = 71.6;
 const DURACION_DEL_GOLPE: f32 = 0.35;
 const ESCALA_DEL_TEMBLOR: f32 = 0.7;
+const PUESTO_DEL_ARRANQUE: Vec3 = Vec3::new(7.5, 1.4, -7.0);
+const ADELANTO_DEL_ARRANQUE: Vec3 = Vec3::new(0.0, 0.4, -1.5);
 
 pub fn plano_en(tiempo: f32) -> (Plano, f32) {
     CORTES
@@ -124,12 +128,13 @@ fn encuadrar(plano: Plano, tiempo: f32, dentro: f32) -> Camara {
         Plano::Tobera => {
             let cobre = LUGAR_DE_COBRE_EN_TIERRA;
             let posicion = cobre + TOBERA + Vec3::new(0.0, 0.8, 3.0);
-            let seguimiento =
-                avance_entre(tiempo, MOMENTO_DEL_ARRANQUE, MOMENTO_DEL_ARRANQUE + 1.2);
-            let delante = cobre + Vec3::new(0.0, 0.3, -6.0);
-            let objetivo = delante.lerp(lugar_de_cobre(tiempo), seguimiento);
-            camara(posicion, objetivo, 42.0 + 8.0 * seguimiento)
+            camara(posicion, cobre + Vec3::new(0.0, 0.3, -6.0), 42.0)
         }
+        Plano::Arranque => camara(
+            PUESTO_DEL_ARRANQUE,
+            lugar_de_cobre(tiempo) + ADELANTO_DEL_ARRANQUE,
+            40.0,
+        ),
         Plano::Enganche => {
             let enganche = de_cobre(tiempo, ENGANCHE_DE_BRUJULA);
             let posicion = enganche + Vec3::new(1.7, 0.35, 1.9);
@@ -186,7 +191,10 @@ fn fuerza_del_temblor(tiempo: f32) -> f32 {
 #[cfg(test)]
 mod pruebas {
     use super::{CORTES, Plano, camara_en, plano_en};
-    use crate::juego::cinematica::guion::{DURACION_TOTAL, INICIO_DEL_TITULO};
+    use crate::juego::cinematica::guion::{
+        DURACION_TOTAL, INICIO_DEL_TITULO, MOMENTO_DEL_ARRANQUE,
+    };
+    use crate::juego::cinematica::puestos::lugar_de_cobre;
 
     #[test]
     fn los_cortes_van_en_orden_y_ninguno_dura_menos_de_un_segundo_y_medio() {
@@ -211,5 +219,19 @@ mod pruebas {
         let mas_tarde = camara_en(INICIO_DEL_TITULO + 2.5);
         assert_eq!(quieta.posicion, mas_tarde.posicion);
         assert_eq!(quieta.objetivo, mas_tarde.objetivo);
+    }
+
+    #[test]
+    fn en_el_arranque_cobre_sale_en_cuadro_y_cerca() {
+        for desde in [0.1, 0.5, 0.8] {
+            let tiempo = MOMENTO_DEL_ARRANQUE + desde;
+            let camara = camara_en(tiempo);
+            let cobre = lugar_de_cobre(tiempo);
+            let recorte = camara.vista_proyeccion(16.0 / 9.0) * cobre.extend(1.0);
+            let pantalla = recorte.truncate().truncate() / recorte.w;
+            assert!(recorte.w > 0.0);
+            assert!(pantalla.abs().max_element() < 0.6);
+            assert!(camara.posicion.distance(cobre) < 20.0);
+        }
     }
 }

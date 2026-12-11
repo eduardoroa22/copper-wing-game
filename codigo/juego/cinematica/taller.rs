@@ -2,6 +2,7 @@ use std::f32::consts::FRAC_PI_2;
 
 use glam::{Mat4, Quat, Vec3};
 
+use super::cajas::{caja_de_herramientas, moldear_cajas};
 use super::puestos::SUELO;
 use crate::juego::escenario::forma_de_la_terraza;
 use crate::juego::modelos::Modelos;
@@ -12,9 +13,9 @@ const TABLA_OSCURA: Tinte = Tinte::mate([106, 72, 44]);
 const MARCO: Tinte = Tinte::mate([62, 40, 26]);
 const CERCA: Tinte = Tinte::mate([120, 88, 58]);
 const MADERA: Tinte = Tinte::mate([150, 108, 64]);
-const FLEJE: Tinte = Tinte::mate([98, 68, 40]);
-const OXIDO: Tinte = Tinte::mate([140, 41, 26]);
-const ACERO: Tinte = Tinte::mate([140, 145, 153]);
+pub const FLEJE: Tinte = Tinte::mate([98, 68, 40]);
+pub const OXIDO: Tinte = Tinte::mate([140, 41, 26]);
+pub const ACERO: Tinte = Tinte::mate([140, 145, 153]);
 const HIERRO: Tinte = Tinte::mate([52, 50, 48]);
 const LUZ_DEL_FAROL: Tinte = Tinte::luminoso([70, 235, 210]);
 const TABLAS: usize = 12;
@@ -48,7 +49,7 @@ const ANILLOS: [(Vec3, f32); 2] = [
 const TAMANIO_DE_LOS_ANILLOS: f32 = 0.5;
 const GIRO_DE_LOS_ANILLOS: f32 = 0.1;
 const COLOR_DEL_FAROL: [f32; 4] = [0.25, 0.92, 0.82, 0.0];
-const RADIO_DEL_FAROL: f32 = 0.6;
+const RADIO_DEL_FAROL: f32 = 0.3;
 
 fn pieza(moldeador: &mut Moldeador, tinte: Tinte, centro: Vec3, tamanio: Vec3, giro: f32) {
     moldeador.caja(tinte, centro, tamanio, Quat::from_rotation_y(giro));
@@ -156,23 +157,7 @@ fn banco(moldeador: &mut Moldeador) {
     let tablero = BANCO.y + 0.95;
     for (x, z, giro) in [(-0.65, -0.05, 0.1), (0.5, 0.1, -0.25)] {
         let caja = Vec3::new(BANCO.x + x, tablero + 0.175, BANCO.z + z);
-        pieza(moldeador, OXIDO, caja, Vec3::new(0.6, 0.35, 0.35), giro);
-        pieza(
-            moldeador,
-            ACERO,
-            caja + Vec3::Y * 0.2,
-            Vec3::new(0.3, 0.04, 0.04),
-            giro,
-        );
-    }
-}
-
-fn cajas(moldeador: &mut Moldeador) {
-    for (base, lado, giro) in CAJAS {
-        let centro = base + Vec3::Y * lado * 0.5;
-        pieza(moldeador, MADERA, centro, Vec3::splat(lado), giro);
-        let fleje = Vec3::new(lado * 1.03, lado * 0.14, lado * 1.03);
-        pieza(moldeador, FLEJE, centro, fleje, giro);
+        caja_de_herramientas(moldeador, caja, giro);
     }
 }
 
@@ -224,7 +209,7 @@ fn moldear_taller() -> DatosModelo {
     plataforma(&mut moldeador);
     cerca(&mut moldeador);
     banco(&mut moldeador);
-    cajas(&mut moldeador);
+    moldear_cajas(&mut moldeador);
     farol_y_llave(&mut moldeador);
     moldeador.terminar()
 }

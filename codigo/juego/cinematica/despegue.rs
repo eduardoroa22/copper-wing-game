@@ -21,6 +21,7 @@ const CRECIMIENTO_DE_UNA_BOCANADA: f32 = 1.5;
 const SUBIDA_DEL_HUMO: f32 = 0.8;
 const DURACION_DEL_FOGONAZO: f32 = 0.15;
 const SEMILLA_DEL_HUMO: u32 = 55;
+const LARGO_MAXIMO_DE_LA_ESTELA: f32 = 3.0;
 
 struct Bocanada {
     nacimiento: f32,
@@ -87,7 +88,7 @@ fn nube_del_arranque() -> impl Iterator<Item = Bocanada> {
 fn tobera(tiempo: f32) -> Resplandor {
     let revoluciones = avance_entre(tiempo, INICIO_DE_LAS_REVOLUCIONES, MOMENTO_DEL_ARRANQUE);
     let desde_el_arranque = (tiempo - MOMENTO_DEL_ARRANQUE).max(0.0);
-    let estela = (desde_el_arranque * 6.0).min(5.0);
+    let estela = (desde_el_arranque * 6.0).min(LARGO_MAXIMO_DE_LA_ESTELA);
     let radio = 0.55 + 0.55 * revoluciones + 0.3 * f32::from(u8::from(desde_el_arranque > 0.0));
     let lugar = de_cobre(tiempo, TOBERA);
     Resplandor::redondo(lugar + Vec3::Z * estela, radio, HALO_DE_LA_TOBERA)

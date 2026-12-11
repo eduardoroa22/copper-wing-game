@@ -1,5 +1,6 @@
 mod aviso;
 mod brujula;
+mod cajas;
 mod camaras;
 mod despegue;
 mod guion;
