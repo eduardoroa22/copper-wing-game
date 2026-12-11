@@ -1,6 +1,7 @@
 use glam::{Vec2, Vec3};
 
 use super::Camara;
+use super::tablero::Recuadro;
 
 const PANTALLA_COMPLETA: [f32; 4] = [-1.0, -1.0, 1.0, 1.0];
 const IMAGEN_ENTERA: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
@@ -10,6 +11,13 @@ const DESPLAZAMIENTO_MAXIMO: f32 = 0.08;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct IdIlustracion(pub(super) usize);
 
+#[cfg(test)]
+impl IdIlustracion {
+    pub fn de_prueba(indice: usize) -> Self {
+        Self(indice)
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Ilustracion {
     pub id: IdIlustracion,
@@ -18,6 +26,7 @@ pub struct Ilustracion {
     pub zoom: f32,
     pub desplazamiento: Vec2,
     pub opacidad: f32,
+    pub marco: Option<Recuadro>,
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -38,7 +47,20 @@ impl Ilustracion {
             zoom: 1.0,
             desplazamiento: Vec2::ZERO,
             opacidad: 1.0,
+            marco: None,
         }
+    }
+
+    pub fn en_recuadro(id: IdIlustracion, marco: Recuadro) -> Self {
+        Self {
+            marco: Some(marco),
+            ..Self::a_pantalla_completa(id)
+        }
+    }
+
+    pub fn destino_en_pantalla(&self, aspecto_de_pantalla: f32) -> [f32; 4] {
+        self.marco
+            .map_or(self.destino, |marco| marco.en_pantalla(aspecto_de_pantalla))
     }
 
     pub fn con_acercamiento(self, avance: f32, zoom_final: f32, deriva: Vec2) -> Self {
@@ -53,7 +75,7 @@ impl Ilustracion {
     }
 
     pub fn aspecto_del_destino(&self, aspecto_de_pantalla: f32) -> f32 {
-        let [izquierda, abajo, derecha, arriba] = self.destino;
+        let [izquierda, abajo, derecha, arriba] = self.destino_en_pantalla(aspecto_de_pantalla);
         let alto = (arriba - abajo).abs().max(f32::EPSILON);
         (derecha - izquierda).abs() / alto * aspecto_de_pantalla
     }

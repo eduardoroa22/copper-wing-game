@@ -28,6 +28,7 @@ struct DatosDeInterfaz {
     efectos: [f32; 4],
     secuestro: [f32; 4],
     incursion: [f32; 4],
+    radio: [f32; 4],
 }
 
 pub struct CapaDeInterfaz {
@@ -142,6 +143,12 @@ fn con_transmision(
         caja: transmision.caja.en_pantalla(aspecto),
         placa: transmision.placa.en_pantalla(aspecto),
         animo: [rojo, verde, azul, transmision.tiempo.max(0.001)],
+        radio: [
+            f32::from(transmision.con_lamina),
+            transmision.interferencia,
+            0.0,
+            0.0,
+        ],
         ..datos
     }
 }

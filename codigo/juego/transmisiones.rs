@@ -1,3 +1,6 @@
+use super::gestos::{
+    COLOR_DE_BRUJULA, COLOR_DE_BRUJULA_CONTENTA, COLOR_DE_BRUJULA_EN_ALARMA, Gesto, GestoDeBrujula,
+};
 use super::radio::escribir_transmision;
 use super::sucesos::Suceso;
 use crate::motor::Escena;
@@ -7,16 +10,13 @@ const DURACION_MINIMA: f32 = 2.0;
 const DURACION_MAXIMA: f32 = 5.0;
 const DURACION_BASE: f32 = 1.2;
 const DURACION_POR_LETRA: f32 = 0.06;
+const MARGEN_PARA_ENLAZAR: f32 = 0.6;
 const LINEA_DE_SEMILLA: &str = "¡Semilla dorada! Germinación estimada: 98 %.";
 const LINEA_DE_SOBRECALENTAMIENTO: &str =
     "Temperatura del cañón: como el verano del 19. Suelta el gatillo.";
 const LINEA_DE_BIDON: &str = "Combustible de tractor. Octanaje dudoso, pero el cañón lo agradece.";
 const LINEA_DEL_BANCO_DE_NIEBLA: &str = "Banco de niebla. Fíate de las luces.";
 const LINEA_DE_LA_VIGA: &str = "Viga suelta al frente: 3,2 toneladas de acero templado. Esquívala.";
-const COLOR_DE_BRUJULA: [f32; 3] = [1.0, 0.75, 0.25];
-const COLOR_DE_BRUJULA_CONTENTA: [f32; 3] = [0.4, 1.0, 0.45];
-const COLOR_DE_BRUJULA_EN_ALARMA: [f32; 3] = [1.0, 0.2, 0.12];
-const COLOR_DE_RO: [f32; 3] = [0.35, 0.9, 0.82];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Hablante {
@@ -24,27 +24,33 @@ pub enum Hablante {
     Ro,
 }
 
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Semblante {
+    pub gesto: Gesto,
+    pub anterior: Option<Gesto>,
+    pub tiempo: f32,
+    pub reloj: f32,
+}
+
 #[derive(Default)]
 pub struct Transmisiones {
-    linea: Option<(Hablante, &'static str)>,
-    color: [f32; 3],
+    linea: Option<(Gesto, &'static str)>,
+    anterior: Option<Gesto>,
+    reciente: Option<Gesto>,
+    desde_la_ultima: f32,
     duracion: f32,
     tiempo_en_pantalla: f32,
     descanso: f32,
+    reloj: f32,
 }
 
 impl Transmisiones {
-    pub fn decir(&mut self, hablante: Hablante, texto: &'static str) {
-        let color = match hablante {
-            Hablante::Brujula => COLOR_DE_BRUJULA,
-            Hablante::Ro => COLOR_DE_RO,
-        };
-        self.decir_con_color(hablante, texto, color);
-    }
-
-    fn decir_con_color(&mut self, hablante: Hablante, texto: &'static str, color: [f32; 3]) {
-        self.color = color;
-        self.linea = Some((hablante, texto));
+    pub fn decir(&mut self, gesto: Gesto, texto: &'static str) {
+        let previo = self.linea.map(|(gesto, _)| gesto).or(self.reciente);
+        self.anterior =
+            previo.filter(|previo| previo.hablante() == gesto.hablante() && *previo != gesto);
+        self.linea = Some((gesto, texto));
+        self.reciente = None;
         self.tiempo_en_pantalla = 0.0;
         let letras = texto.chars().count() as f32;
         self.duracion =
@@ -55,37 +61,48 @@ impl Transmisiones {
         if self.linea.is_some() || self.descanso > 0.0 {
             return;
         }
-        if let Some((texto, color)) = sucesos.iter().find_map(linea_para) {
-            self.decir_con_color(Hablante::Brujula, texto, color);
+        if let Some((texto, animo)) = sucesos.iter().find_map(linea_para) {
+            self.decir(Gesto::Brujula(GestoDeBrujula::del_animo(animo)), texto);
         }
     }
 
     pub fn actualizar(&mut self, delta: f32) {
+        self.reloj += delta;
         self.descanso = (self.descanso - delta).max(0.0);
-        if self.linea.is_none() {
-            return;
+        self.desde_la_ultima += delta;
+        if self.desde_la_ultima > MARGEN_PARA_ENLAZAR {
+            self.reciente = None;
         }
+        let Some((gesto, _)) = self.linea else {
+            return;
+        };
         self.tiempo_en_pantalla += delta;
         if self.tiempo_en_pantalla >= self.duracion {
             self.linea = None;
+            self.reciente = Some(gesto);
+            self.desde_la_ultima = 0.0;
             self.descanso = DESCANSO_ENTRE_LINEAS;
         }
     }
 
-    pub fn hablante_en_pantalla(&self) -> Option<(Hablante, f32, [f32; 3])> {
-        self.linea
-            .map(|(hablante, _)| (hablante, self.tiempo_en_pantalla, self.color))
+    pub fn semblante(&self) -> Option<Semblante> {
+        self.linea.map(|(gesto, _)| Semblante {
+            gesto,
+            anterior: self.anterior,
+            tiempo: self.tiempo_en_pantalla,
+            reloj: self.reloj,
+        })
     }
 
     pub fn escribir(&self, escena: &mut Escena) {
-        let Some((hablante, texto)) = self.linea else {
+        let Some((gesto, texto)) = self.linea else {
             return;
         };
-        let nombre = match hablante {
+        let nombre = match gesto.hablante() {
             Hablante::Brujula => "BRÚJULA",
             Hablante::Ro => "RO",
         };
-        escribir_transmision(escena, nombre, texto, self.color);
+        escribir_transmision(escena, nombre, texto, gesto.color());
     }
 }
 
@@ -103,39 +120,5 @@ fn linea_para(suceso: &Suceso) -> Option<(&'static str, [f32; 3])> {
 }
 
 #[cfg(test)]
-mod pruebas {
-    use super::{
-        DESCANSO_ENTRE_LINEAS, DURACION_MAXIMA, Hablante, LINEA_DE_SEMILLA, Transmisiones,
-    };
-    use crate::juego::sucesos::Suceso;
-
-    fn texto(transmisiones: &Transmisiones) -> Option<&'static str> {
-        transmisiones.linea.map(|(_, texto)| texto)
-    }
-
-    #[test]
-    fn brujula_reacciona_una_vez_y_luego_descansa() {
-        let mut transmisiones = Transmisiones::default();
-        transmisiones.reaccionar(&[Suceso::Disparo]);
-        assert!(texto(&transmisiones).is_none());
-        transmisiones.reaccionar(&[Suceso::SemillaRecogida]);
-        assert_eq!(texto(&transmisiones), Some(LINEA_DE_SEMILLA));
-        transmisiones.actualizar(DURACION_MAXIMA + 0.1);
-        assert!(texto(&transmisiones).is_none());
-        transmisiones.reaccionar(&[Suceso::SemillaRecogida]);
-        assert!(texto(&transmisiones).is_none());
-        transmisiones.actualizar(DESCANSO_ENTRE_LINEAS + 0.1);
-        transmisiones.reaccionar(&[Suceso::BidonRecogido]);
-        assert!(texto(&transmisiones).is_some());
-    }
-
-    #[test]
-    fn una_linea_del_guion_se_impone_y_dura_segun_su_largo() {
-        let mut transmisiones = Transmisiones::default();
-        transmisiones.reaccionar(&[Suceso::SemillaRecogida]);
-        transmisiones.decir(Hablante::Ro, "Cuatro.");
-        assert_eq!(transmisiones.linea, Some((Hablante::Ro, "Cuatro.")));
-        transmisiones.actualizar(2.1);
-        assert!(texto(&transmisiones).is_none());
-    }
-}
+#[path = "pruebas_de_transmisiones.rs"]
+mod pruebas;

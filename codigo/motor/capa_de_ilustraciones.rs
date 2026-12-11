@@ -109,7 +109,7 @@ impl CapaDeIlustraciones {
             }
             let aspecto_del_destino = ilustracion.aspecto_del_destino(aspecto);
             datos.push(DatosDeIlustracion {
-                destino: ilustracion.destino,
+                destino: ilustracion.destino_en_pantalla(aspecto),
                 ventana: ventana_de_uv(ilustracion, textura.aspecto, aspecto_del_destino),
                 ajustes: [ilustracion.opacidad.min(1.0), 0.0, 0.0, 0.0],
             });

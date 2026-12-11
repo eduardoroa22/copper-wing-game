@@ -14,6 +14,7 @@ const COLOR_DEL_NOMBRE: [f32; 4] = [0.03, 0.05, 0.06, 1.0];
 const COLOR_DEL_NOMBRE_EN_ALARMA: [f32; 4] = [0.95, 0.92, 0.84, 1.0];
 const COLOR_DE_LA_LINEA: [f32; 4] = [0.95, 0.92, 0.82, 1.0];
 const LUMINANCIA_DE_ALARMA: f32 = 0.40;
+const DURACION_DE_LA_INTERFERENCIA: f32 = 0.15;
 
 const fn recuadro(izquierda: f32, abajo: f32, ancho: f32, alto: f32) -> Recuadro {
     Recuadro {
@@ -23,13 +24,23 @@ const fn recuadro(izquierda: f32, abajo: f32, ancho: f32, alto: f32) -> Recuadro
     }
 }
 
-pub fn transmision(color: [f32; 3], tiempo: f32) -> Transmision {
+pub fn transmision(color: [f32; 3], tiempo: f32, con_lamina: bool) -> Transmision {
     Transmision {
         caja: CAJA_DE_RADIO,
         retrato: MARCO_DEL_RETRATO,
         placa: PLACA_DEL_NOMBRE,
         color,
         tiempo,
+        con_lamina,
+        interferencia: interferencia_de_entrada(tiempo),
+    }
+}
+
+fn interferencia_de_entrada(tiempo: f32) -> f32 {
+    if (0.0..DURACION_DE_LA_INTERFERENCIA).contains(&tiempo) {
+        1.0 - tiempo / DURACION_DE_LA_INTERFERENCIA
+    } else {
+        0.0
     }
 }
 
@@ -64,7 +75,11 @@ pub fn escribir_transmision(escena: &mut Escena, nombre: &str, linea: &str, anim
 
 #[cfg(test)]
 mod pruebas {
-    use super::{COLOR_DEL_NOMBRE, COLOR_DEL_NOMBRE_EN_ALARMA, color_del_nombre};
+    use super::{
+        COLOR_DEL_NOMBRE, COLOR_DEL_NOMBRE_EN_ALARMA, DURACION_DE_LA_INTERFERENCIA,
+        color_del_nombre, interferencia_de_entrada,
+    };
+    use crate::juego::gestos::GestoDeBrujula;
 
     #[test]
     fn el_nombre_es_crema_sobre_la_alarma_y_oscuro_sobre_los_demas_animos() {
@@ -74,6 +89,22 @@ mod pruebas {
         );
         for animo in [[1.0, 0.75, 0.25], [0.4, 1.0, 0.45], [0.35, 0.9, 0.82]] {
             assert_eq!(color_del_nombre(animo), COLOR_DEL_NOMBRE);
+        }
+        assert_eq!(
+            color_del_nombre(GestoDeBrujula::Azul.color()),
+            COLOR_DEL_NOMBRE
+        );
+    }
+
+    #[test]
+    fn el_parpadeo_de_entrada_dura_quince_centesimas_y_se_apaga() {
+        assert!((DURACION_DE_LA_INTERFERENCIA - 0.15).abs() < 1e-6);
+        assert!((interferencia_de_entrada(0.0) - 1.0).abs() < 1e-6);
+        assert!(interferencia_de_entrada(0.075) > 0.4);
+        assert!(interferencia_de_entrada(0.14) > 0.0);
+        assert!(interferencia_de_entrada(0.14) < interferencia_de_entrada(0.05));
+        for tiempo in [0.15, 0.16, 1.0, 5.0] {
+            assert_eq!(interferencia_de_entrada(tiempo), 0.0);
         }
     }
 }

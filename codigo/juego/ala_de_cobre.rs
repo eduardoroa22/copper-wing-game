@@ -111,6 +111,7 @@ impl AlaDeCobre {
         self.partida.componer(escena);
         escena.borrar_textos();
         escena.retrato = None;
+        escena.quitar_ilustraciones();
         escena.interfaz.transmision = None;
         escena.interfaz.velo = VELO_DE_PAUSA;
         escena.interfaz.oculta_indicadores = true;

@@ -2,9 +2,13 @@ mod guion;
 mod guion_de_la_incursion;
 #[cfg(test)]
 mod pruebas;
+#[cfg(test)]
+mod pruebas_de_gestos;
 mod rotulos;
 
 use glam::Vec2;
+
+pub use self::guion::todas_las_frases;
 
 use self::guion::{
     COSECHADORA, CULTIVOS, ENJAMBRE, FINAL, FUMIGADORES, Frase, SILOS, TRILLADOR, TUTORIAL,
@@ -244,7 +248,7 @@ impl Nivel {
             if *momento > self.tiempo {
                 break;
             }
-            transmisiones.decir(frase.hablante, frase.texto);
+            transmisiones.decir(frase.gesto, frase.texto);
             self.dichas += 1;
         }
     }

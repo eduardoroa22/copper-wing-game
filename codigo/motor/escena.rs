@@ -76,6 +76,8 @@ pub struct Transmision {
     pub placa: Recuadro,
     pub color: [f32; 3],
     pub tiempo: f32,
+    pub con_lamina: bool,
+    pub interferencia: f32,
 }
 
 pub struct Panel {
@@ -116,6 +118,10 @@ impl Escena {
 
     pub fn mostrar(&mut self, ilustracion: Ilustracion) {
         self.ilustraciones.push(ilustracion);
+    }
+
+    pub fn quitar_ilustraciones(&mut self) {
+        self.ilustraciones.clear();
     }
 
     pub fn ilustraciones(&self) -> &[Ilustracion] {
