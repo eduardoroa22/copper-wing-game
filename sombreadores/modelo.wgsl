@@ -45,7 +45,7 @@ const PESO_DE_LA_CURVA: f32 = 0.92;
 const INICIO_DEL_FUNDIDO: f32 = 1.15;
 const FIN_DEL_FUNDIDO: f32 = 1.28;
 const LUZ_AMBIENTE_INTERIOR: f32 = 0.46;
-const TINTE_INTERIOR: vec3<f32> = vec3<f32>(1.0, 0.64, 0.48);
+const TINTE_INTERIOR: vec3<f32> = vec3<f32>(0.86, 0.8, 0.8);
 const INICIO_DE_LA_NIEBLA_INTERIOR: f32 = 20.0;
 
 @vertex

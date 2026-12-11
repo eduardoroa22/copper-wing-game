@@ -10,8 +10,8 @@ use crate::motor::{Resalte, Resplandor};
 
 const LADOS: usize = 8;
 const ROJO_DE_EMERGENCIA: [f32; 3] = [1.0, 0.1, 0.05];
-const BORDE_EN_REPOSO: f32 = 0.12;
-const BORDE_DEL_PULSO: f32 = 0.3;
+const BORDE_EN_REPOSO: f32 = 0.04;
+const BORDE_DEL_PULSO: f32 = 0.12;
 const BRILLO_MINIMO: f32 = 0.25;
 const FONDO_DE_LOS_BRILLOS: f32 = -150.0;
 const FRENTE_DE_LOS_BRILLOS: f32 = 8.0;

@@ -4,16 +4,16 @@ use glam::{Quat, Vec3};
 
 use crate::motor::{Moldeador, Tinte};
 
-pub const ACERO: Tinte = Tinte::mate([58, 76, 98]);
-pub const ACERO_OSCURO: Tinte = Tinte::mate([34, 42, 56]);
-pub const COSTILLA: Tinte = Tinte::mate([96, 116, 142]);
-pub const ACERO_CLARO: Tinte = Tinte::mate([168, 186, 214]);
-pub const ACERO_MEDIO: Tinte = Tinte::mate([112, 132, 162]);
-pub const JUNTA: Tinte = Tinte::mate([20, 24, 32]);
+pub const ACERO: Tinte = Tinte::mate([64, 68, 76]);
+pub const ACERO_OSCURO: Tinte = Tinte::mate([36, 38, 44]);
+pub const COSTILLA: Tinte = Tinte::mate([100, 106, 118]);
+pub const ACERO_CLARO: Tinte = Tinte::mate([170, 176, 188]);
+pub const ACERO_MEDIO: Tinte = Tinte::mate([116, 122, 134]);
+pub const JUNTA: Tinte = Tinte::mate([20, 21, 25]);
 pub const FRANJA_NARANJA: Tinte = Tinte::mate([255, 196, 70]);
 pub const FRANJA_NEGRA: Tinte = Tinte::mate([24, 28, 34]);
-pub const CARCASA: Tinte = Tinte::mate([44, 50, 62]);
-pub const TUBERIA: Tinte = Tinte::mate([132, 112, 112]);
+pub const CARCASA: Tinte = Tinte::mate([46, 48, 54]);
+pub const TUBERIA: Tinte = Tinte::mate([86, 84, 86]);
 pub const LAMPARA: Tinte = Tinte::luminoso([255, 46, 28]);
 pub const FILO: Tinte = Tinte::luminoso([255, 150, 40]);
 pub const PUNTA: Tinte = Tinte::luminoso([255, 112, 26]);
