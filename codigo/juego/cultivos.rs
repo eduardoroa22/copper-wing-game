@@ -7,7 +7,7 @@ use super::escenario::{
     ALTURA_DE_LA_CABEZA, RADIO_DE_LA_CABEZA, baliza_del_espantapajaros, boca_del_espantapajaros,
     forma_de_la_terraza, forma_del_espantapajaros,
 };
-use super::piezas::{Pieza, Piezas};
+use super::piezas::{DURACION_DEL_DESTELLO, Pieza, Piezas, apagar_destello, fuerza_del_destello};
 use super::proyectiles::Proyectiles;
 use super::sucesos::Suceso;
 use super::trampa::{Trampa, atrapa};
@@ -54,6 +54,7 @@ struct Espantapajaros {
     espera: f32,
     rumbo: f32,
     esta_apuntando: bool,
+    destello: f32,
 }
 
 pub struct Siembra<'a> {
@@ -93,6 +94,7 @@ impl Cultivos {
         for vigia in &mut self.espantapajaros {
             vigia.cabeza.z += avance;
             vigia.esta_apuntando = false;
+            apagar_destello(&mut vigia.destello, delta);
             if atrapa(siembra.trampa, vigia.cabeza) {
                 continue;
             }
@@ -125,9 +127,10 @@ impl Cultivos {
         let vigia = &mut self.espantapajaros[indice];
         vigia.vida -= 1;
         if vigia.vida > 0 {
+            vigia.destello = DURACION_DEL_DESTELLO;
             return Some(Baja {
                 lugar: punto,
-                suceso: Suceso::ImpactoEnSilo,
+                suceso: Suceso::ImpactoEnEnemigo,
             });
         }
         let caido = self.espantapajaros.swap_remove(indice);
@@ -150,11 +153,12 @@ impl Cultivos {
                 terraza.estiramiento,
                 terraza.giro,
             );
-            piezas.push((Pieza::TerrazaFlotante, forma));
+            piezas.push((Pieza::TerrazaFlotante, forma, 0.0));
         }
         for vigia in &self.espantapajaros {
             let forma = forma_del_espantapajaros(vigia.cabeza, vigia.rumbo);
-            piezas.push((Pieza::Espantapajaros, forma));
+            let fuerza = fuerza_del_destello(vigia.destello);
+            piezas.push((Pieza::Espantapajaros, forma, fuerza));
         }
     }
 
@@ -214,6 +218,7 @@ impl Cultivos {
             espera,
             rumbo: 0.0,
             esta_apuntando: false,
+            destello: 0.0,
         });
     }
 }

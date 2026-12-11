@@ -7,16 +7,22 @@ use crate::motor::{DatosModelo, Moldeador};
 
 pub const RADIO_DEL_ANILLO: f32 = 62.0;
 pub const GROSOR_DEL_ANILLO: f32 = 2.8;
-const TRAMOS: usize = 24;
+const TRAMOS: usize = 36;
 const FONDO_DEL_TUBO: f32 = 2.2;
-const TRAMOS_POR_JUNTA: usize = 2;
+const TRAMOS_POR_JUNTA: usize = 3;
+const TRAMOS_POR_BANDA: usize = 3;
+const LADOS_DE_LA_SECCION: usize = 8;
 
 pub fn anillo_de_riego() -> DatosModelo {
     let mut moldeador = Moldeador::nuevo();
     for tramo in 0..TRAMOS {
         let inicio = seccion(angulo_de(tramo), GROSOR_DEL_ANILLO, FONDO_DEL_TUBO);
         let fin = seccion(angulo_de(tramo + 1), GROSOR_DEL_ANILLO, FONDO_DEL_TUBO);
-        let tinte = if tramo % 2 == 0 { COBRE } else { COBRE_OSCURO };
+        let tinte = if (tramo / TRAMOS_POR_BANDA).is_multiple_of(2) {
+            COBRE
+        } else {
+            COBRE_OSCURO
+        };
         let medio = angulo_de(tramo) + TAU / TRAMOS as f32 * 0.5;
         let interior = direccion(medio) * RADIO_DEL_ANILLO;
         moldeador.franja(tinte, &inicio, &fin, interior);
@@ -52,19 +58,13 @@ fn direccion(angulo: f32) -> Vec3 {
     Vec3::new(angulo.cos(), angulo.sin(), 0.0)
 }
 
-fn seccion(angulo: f32, grosor: f32, fondo: f32) -> [Vec3; 4] {
+fn seccion(angulo: f32, grosor: f32, fondo: f32) -> [Vec3; LADOS_DE_LA_SECCION] {
     let radial = direccion(angulo);
-    let adentro = radial * (RADIO_DEL_ANILLO - grosor * 0.5);
-    let afuera = radial * (RADIO_DEL_ANILLO + grosor * 0.5);
-    let medio = Vec3::Z * fondo * 0.5;
-    [
-        adentro - medio,
-        afuera - medio,
-        afuera + medio,
-        adentro + medio,
-    ]
+    std::array::from_fn(|lado| {
+        let giro = lado as f32 / LADOS_DE_LA_SECCION as f32 * TAU;
+        radial * (RADIO_DEL_ANILLO + giro.cos() * grosor * 0.5) + Vec3::Z * giro.sin() * fondo * 0.5
+    })
 }
-
 #[cfg(test)]
 mod pruebas {
     use super::{GROSOR_DEL_ANILLO, RADIO_DEL_ANILLO, anillo_de_riego};
@@ -80,6 +80,6 @@ mod pruebas {
             .map(|vertice| Vec2::new(vertice.posicion[0], vertice.posicion[1]).length())
             .fold(f32::MAX, f32::min);
         assert!(mas_cerca > RADIO_DEL_ANILLO - GROSOR_DEL_ANILLO * 2.0);
-        assert!(pieza.vertices.len() / 3 < 700);
+        assert!(pieza.vertices.len() / 3 < 1200);
     }
 }

@@ -1,10 +1,32 @@
 use super::Simulacion;
+use crate::juego::fumigadores::PROFUNDIDAD_DEL_FUMIGADOR;
 use crate::motor::Interfaz;
 
+const RITMO_DEL_PARPADEO: f32 = 4.0;
+const PARTE_ENCENDIDA: f32 = 0.6;
+const INTENSIDAD_APAGADA: f32 = 0.3;
+const ALTURA_DEL_OJO: f32 = 2.0;
+const ALEJAMIENTO_DEL_OJO: f32 = 9.0;
+const ALTURA_MAXIMA_DEL_FLANCO: f32 = 0.8;
+
 impl Simulacion {
-    pub fn anotar_efectos_en(&self, _interfaz: &mut Interfaz) {}
+    pub fn anotar_efectos_en(&self, interfaz: &mut Interfaz) {
+        interfaz.bruma = self.efectos.bruma();
+        let Some((sentido, altura)) = self.amenazas.aviso_de_fumigador() else {
+            return;
+        };
+        let encendido = (self.persecucion.tiempo() * RITMO_DEL_PARPADEO).fract() < PARTE_ENCENDIDA;
+        let intensidad = if encendido { 1.0 } else { INTENSIDAD_APAGADA };
+        interfaz.flanco = -sentido * intensidad;
+        let camara = self.persecucion.camara(self.turbo.nivel());
+        let profundidad = ALEJAMIENTO_DEL_OJO - PROFUNDIDAD_DEL_FUMIGADOR;
+        let medio_alto = profundidad * (camara.campo_visual * 0.5).tan();
+        let relativa = altura - self.persecucion.centro().y - ALTURA_DEL_OJO;
+        interfaz.altura_del_flanco =
+            (relativa / medio_alto).clamp(-ALTURA_MAXIMA_DEL_FLANCO, ALTURA_MAXIMA_DEL_FLANCO);
+    }
 
     pub fn banco_de_niebla(&self) -> f32 {
-        0.0
+        self.banco.densidad()
     }
 }

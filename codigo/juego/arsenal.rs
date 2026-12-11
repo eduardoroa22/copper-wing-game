@@ -76,6 +76,10 @@ impl Arsenal {
         }
     }
 
+    pub fn refrescar(&mut self) {
+        self.canion.refrescar();
+    }
+
     pub fn laseres(&mut self) -> &mut Proyectiles {
         &mut self.laseres
     }

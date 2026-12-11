@@ -3,6 +3,7 @@ mod ambiente;
 mod amenazas;
 mod anillos_de_riego;
 mod arsenal;
+mod banco_de_niebla;
 mod bitacora;
 mod bomba_semilla;
 mod brillos;
@@ -21,6 +22,7 @@ mod ensayo;
 mod escenario;
 mod estela;
 mod fumigadores;
+mod luces_de_la_cosechadora;
 mod mira;
 mod modelos;
 mod nave;
@@ -38,6 +40,8 @@ mod proyectiles;
 mod pruebas_de_amenazas;
 #[cfg(test)]
 mod pruebas_de_cosechadora;
+#[cfg(test)]
+mod pruebas_de_fumigadores;
 mod puntaje;
 mod radio;
 mod recolectables;

@@ -22,7 +22,7 @@ const fn ro(momento: f32, texto: &'static str) -> Frase {
     }
 }
 
-pub const TUTORIAL: [Frase; 7] = [
+pub const TUTORIAL: [Frase; 8] = [
     brujula(
         1.5,
         "Despegue correcto. Para moverte: W A S D o las flechas. Viento del este, 3 nudos.",
@@ -45,6 +45,10 @@ pub const TUTORIAL: [Frase; 7] = [
         "Mayúscula: turbo. Los bidones recargan el derrape. Las semillas doradas, el casco.",
     ),
     ro(35.5, "Suficiente, Brújula."),
+    brujula(
+        37.5,
+        "Última cosa: un chorro de riego enfría el cañón un 30 %. Tú decides.",
+    ),
 ];
 
 pub const ENJAMBRE: [Frase; 1] = [ro(0.0, "Muchos. Bien.")];

@@ -6,6 +6,7 @@ use crate::juego::nave::RADIO_DE_CHOQUE;
 use crate::juego::sucesos::Suceso;
 
 const RADIO_DEL_LASER: f32 = 0.7;
+const SEMILLAS_POR_FUMIGADOR: usize = 2;
 
 impl Simulacion {
     pub(super) fn resolver_laseres(&mut self) {
@@ -34,8 +35,12 @@ impl Simulacion {
             let Some((suceso, lugar)) = impacto else {
                 return false;
             };
-            if suceso == Suceso::SiloRoto {
-                recolectables.soltar_semillas(lugar);
+            match suceso {
+                Suceso::SiloRoto => recolectables.soltar_semillas(lugar),
+                Suceso::FumigadorDerribadoATiempo => {
+                    recolectables.soltar(lugar, SEMILLAS_POR_FUMIGADOR)
+                }
+                _ => {}
             }
             efectos.estallar_por(suceso, lugar);
             sucesos.push(suceso);

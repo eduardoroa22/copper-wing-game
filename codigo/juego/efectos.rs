@@ -3,6 +3,7 @@ use glam::{Mat4, Vec3};
 use super::chispas::Chispas;
 use super::destellos::Destellos;
 use super::estela::Estela;
+use super::nubes_toxicas::COLOR_TOXICO;
 use super::sucesos::Suceso;
 use crate::motor::Resplandor;
 use crate::utilidades::{Azar, factor_de_suavizado};
@@ -24,6 +25,12 @@ const COLOR_DEL_GOLPE: [f32; 4] = [1.6, 0.75, 0.3, 0.45];
 const RADIO_DEL_GOLPE: f32 = 3.0;
 const COLOR_DEL_BRILLO_DE_CHISPA: [f32; 4] = [1.0, 0.5, 0.12, 0.0];
 const BRILLO_POR_TAMANIO_DE_CHISPA: f32 = 4.0;
+const BOCANADAS_DEL_ESTALLIDO_VERDE: usize = 12;
+const DISPERSION_DEL_ESTALLIDO_VERDE: f32 = 5.0;
+const RADIO_DEL_ESTALLIDO_VERDE: f32 = 7.0;
+const COBERTURA_DEL_ESTALLIDO_VERDE: f32 = 0.8;
+const BRUMA_DEL_RIEGO: f32 = 0.35;
+const DURACION_DE_LA_BRUMA: f32 = 0.6;
 
 pub struct Efectos {
     chispas: Chispas,
@@ -34,6 +41,7 @@ pub struct Efectos {
     lluvia_restante: f32,
     semillas_pendientes: f32,
     destello: f32,
+    bruma: f32,
 }
 
 impl Efectos {
@@ -47,6 +55,7 @@ impl Efectos {
             lluvia_restante: 0.0,
             semillas_pendientes: 0.0,
             destello: 0.0,
+            bruma: 0.0,
         }
     }
 
@@ -55,7 +64,9 @@ impl Efectos {
             Suceso::CascoBlindado => (2, 6.0, 2.0),
             Suceso::ImpactoEnSilo => (5, 9.0, 2.6),
             Suceso::ImpactoEnJefe => (5, 12.0, 3.2),
-            Suceso::SiloRoto | Suceso::FumigadorDerribado => (40, 28.0, 8.0),
+            Suceso::SiloRoto | Suceso::FumigadorDerribado | Suceso::FumigadorDerribadoATiempo => {
+                (40, 28.0, 8.0)
+            }
             Suceso::PuntoDebilRoto => (140, 45.0, 20.0),
             Suceso::JefeDerribado => (220, 45.0, 24.0),
             Suceso::CosechadoraVencida => (300, 65.0, 45.0),
@@ -66,6 +77,33 @@ impl Efectos {
         if suceso == Suceso::CosechadoraVencida {
             self.lluvia_restante = DURACION_DE_LA_LLUVIA;
         }
+        if suceso == Suceso::FumigadorDerribadoATiempo {
+            self.estallar_en_verde(lugar);
+        }
+    }
+
+    fn estallar_en_verde(&mut self, lugar: Vec3) {
+        let [rojo, verde, azul] = COLOR_TOXICO.map(|canal| canal * COBERTURA_DEL_ESTALLIDO_VERDE);
+        let color = [rojo, verde, azul, COBERTURA_DEL_ESTALLIDO_VERDE];
+        for _ in 0..BOCANADAS_DEL_ESTALLIDO_VERDE {
+            let mut desvio = || {
+                self.azar.entre(
+                    -DISPERSION_DEL_ESTALLIDO_VERDE,
+                    DISPERSION_DEL_ESTALLIDO_VERDE,
+                )
+            };
+            let lugar = lugar + Vec3::new(desvio(), desvio(), desvio());
+            self.destellos
+                .encender(lugar, RADIO_DEL_ESTALLIDO_VERDE, color);
+        }
+    }
+
+    pub fn rociar(&mut self) {
+        self.bruma = BRUMA_DEL_RIEGO;
+    }
+
+    pub fn bruma(&self) -> f32 {
+        self.bruma
     }
 
     pub fn ajustar_densidad(&mut self, densidad: f32) {
@@ -94,6 +132,7 @@ impl Efectos {
 
     pub fn actualizar(&mut self, velocidad_de_avance: f32, delta: f32) {
         self.destello -= self.destello * factor_de_suavizado(RAPIDEZ_DE_CALMA, delta);
+        self.bruma = (self.bruma - BRUMA_DEL_RIEGO / DURACION_DE_LA_BRUMA * delta).max(0.0);
         self.chispas.actualizar(velocidad_de_avance, delta);
         self.destellos.actualizar(velocidad_de_avance, delta);
         self.semillas.actualizar(velocidad_de_avance, delta);

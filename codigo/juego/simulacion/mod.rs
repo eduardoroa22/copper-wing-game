@@ -2,10 +2,12 @@ mod combate;
 mod pantalla;
 #[cfg(test)]
 mod pruebas;
+mod reacciones;
 
 use super::amenazas::Amenazas;
 use super::anillos_de_riego::AnillosDeRiego;
 use super::arsenal::Arsenal;
+use super::banco_de_niebla::BancoDeNiebla;
 use super::bitacora::Bitacora;
 use super::campo_de_silos::CampoDeSilos;
 use super::efectos::Efectos;
@@ -40,6 +42,7 @@ pub struct Simulacion {
     pub(super) recolectables: Recolectables,
     pub(super) transmisiones: Transmisiones,
     pub(super) efectos: Efectos,
+    banco: BancoDeNiebla,
     pub(super) persecucion: Persecucion,
     pub(super) puntaje: Puntaje,
     pub(super) bitacora: Bitacora,
@@ -71,6 +74,7 @@ impl Simulacion {
             recolectables: Recolectables::nuevos(),
             transmisiones: Transmisiones::default(),
             efectos: Efectos::nuevos(),
+            banco: BancoDeNiebla::default(),
             persecucion: Persecucion::default(),
             puntaje: Puntaje::default(),
             bitacora: Bitacora::default(),
@@ -96,6 +100,7 @@ impl Simulacion {
         self.resolver_laseres();
         self.resolver_golpes_a_la_nave();
         let sucesos = self.cerrar_sucesos();
+        self.reaccionar(&sucesos);
         if self.nivel.sector() != self.sector_conocido {
             self.sector_conocido = self.nivel.sector();
             self.puntos_del_sector = self.puntaje.actual();
@@ -145,8 +150,14 @@ impl Simulacion {
         let trampa = self.arsenal.trampa();
         self.silos.actualizar(velocidad_de_avance, delta);
         self.tunel.actualizar(velocidad_de_avance, delta);
-        self.riego
-            .actualizar(velocidad_de_avance, delta, self.nivel.hay_siembra());
+        let cruzo_un_chorro = self.riego.actualizar(
+            velocidad_de_avance,
+            delta,
+            self.nivel.hay_siembra(),
+            self.nave.posicion(),
+        );
+        self.refrescar_con_el_riego(cruzo_un_chorro);
+        self.banco.actualizar(delta);
         let mando = Mando {
             amenazas: &mut self.amenazas,
             transmisiones: &mut self.transmisiones,
