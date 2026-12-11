@@ -10,6 +10,7 @@ const FILAS_POR_LINEA: f32 = FILAS_POR_LETRA + 3.0;
 const COLOR_DE_SOMBRA: [f32; 3] = [0.0, 0.0, 0.0];
 const OPACIDAD_DE_SOMBRA: f32 = 0.75;
 const ANCHO_HABITUAL: f32 = 1.7;
+const ESPACIO_DURO: char = '\u{a0}';
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Alineacion {
@@ -89,7 +90,8 @@ pub fn partir_en_lineas(contenido: &str, letras_por_linea: usize) -> Vec<String>
     let mut lineas = Vec::new();
     for parrafo in contenido.to_uppercase().split('\n') {
         let mut linea = String::new();
-        for palabra in parrafo.split_whitespace() {
+        let separa = |letra: char| letra.is_whitespace() && letra != ESPACIO_DURO;
+        for palabra in parrafo.split(separa).filter(|palabra| !palabra.is_empty()) {
             let ocupadas = linea.chars().count() + palabra.chars().count();
             if !linea.is_empty() && ocupadas + 1 > letras_por_linea {
                 lineas.push(std::mem::take(&mut linea));
@@ -205,6 +207,12 @@ mod pruebas {
     fn parte_por_palabras_y_pasa_a_mayusculas() {
         let lineas = partir_en_lineas("Día perfecto para regar", 12);
         assert_eq!(lineas, vec!["DÍA PERFECTO", "PARA REGAR"]);
+    }
+
+    #[test]
+    fn el_espacio_duro_no_parte_la_linea() {
+        let lineas = partir_en_lineas("supervivencia: 3\u{a0}%.", 17);
+        assert_eq!(lineas, vec!["SUPERVIVENCIA:", "3\u{a0}%."]);
     }
 
     #[test]

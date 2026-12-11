@@ -1,6 +1,7 @@
 use super::Simulacion;
+use crate::juego::ambiente::{ambiente_de_verdeluz, ambiente_del_interior};
 use crate::juego::fumigadores::PROFUNDIDAD_DEL_FUMIGADOR;
-use crate::motor::Interfaz;
+use crate::motor::{Ambiente, Camara, Interfaz};
 
 const RITMO_DEL_PARPADEO: f32 = 4.0;
 const PARTE_ENCENDIDA: f32 = 0.6;
@@ -12,13 +13,14 @@ const ALTURA_MAXIMA_DEL_FLANCO: f32 = 0.8;
 impl Simulacion {
     pub fn anotar_efectos_en(&self, interfaz: &mut Interfaz) {
         interfaz.bruma = self.efectos.bruma();
+        self.anotar_la_incursion_en(interfaz);
         let Some((sentido, altura)) = self.amenazas.aviso_de_fumigador() else {
             return;
         };
         let encendido = (self.persecucion.tiempo() * RITMO_DEL_PARPADEO).fract() < PARTE_ENCENDIDA;
         let intensidad = if encendido { 1.0 } else { INTENSIDAD_APAGADA };
         interfaz.flanco = -sentido * intensidad;
-        let camara = self.persecucion.camara(self.turbo.nivel());
+        let camara = self.camara();
         let profundidad = ALEJAMIENTO_DEL_OJO - PROFUNDIDAD_DEL_FUMIGADOR;
         let medio_alto = profundidad * (camara.campo_visual * 0.5).tan();
         let relativa = altura - self.persecucion.centro().y - ALTURA_DEL_OJO;
@@ -26,7 +28,23 @@ impl Simulacion {
             (relativa / medio_alto).clamp(-ALTURA_MAXIMA_DEL_FLANCO, ALTURA_MAXIMA_DEL_FLANCO);
     }
 
-    pub fn banco_de_niebla(&self) -> f32 {
-        self.banco.densidad()
+    pub fn camara(&self) -> Camara {
+        let turbo = if self.efectos_de_velocidad {
+            self.turbo.nivel()
+        } else {
+            0.0
+        };
+        self.persecucion.camara(turbo)
+    }
+
+    pub fn ambiente(&self) -> Ambiente {
+        if self.incursion.en_interior() {
+            let alcance = self.presupuesto.alcance_de_niebla;
+            return ambiente_del_interior(self.incursion.apertura_de_salida(), alcance);
+        }
+        Ambiente {
+            banco_de_niebla: self.banco.densidad(),
+            ..ambiente_de_verdeluz()
+        }
     }
 }

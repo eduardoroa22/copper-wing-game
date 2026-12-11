@@ -16,6 +16,7 @@ pub struct Ambiente {
     pub distancia_de_niebla: f32,
     pub tormenta: f32,
     pub banco_de_niebla: f32,
+    pub interior: f32,
 }
 
 impl Default for Ambiente {
@@ -26,6 +27,7 @@ impl Default for Ambiente {
             distancia_de_niebla: 1000.0,
             tormenta: 0.0,
             banco_de_niebla: 0.0,
+            interior: 0.0,
         }
     }
 }
@@ -52,6 +54,9 @@ pub struct Interfaz {
     pub flanco: f32,
     pub altura_del_flanco: f32,
     pub secuestro: Option<Secuestro>,
+    pub lineas_de_velocidad: f32,
+    pub calor_ambiental: f32,
+    pub tiempo_de_efectos: f32,
 }
 
 const CENTRO_DEL_RENGLON: f32 = 0.6;

@@ -11,6 +11,15 @@ const SOL_DE_TORMENTA: vec3<f32> = vec3<f32>(1.0, 0.35, 0.20);
 const APAGON_DEL_SOL_EN_TORMENTA: f32 = 0.85;
 const COLOR_DEL_BANCO_DE_NIEBLA: vec3<f32> = vec3<f32>(0.50, 0.60, 0.24);
 const ESPESOR_DEL_BANCO_DE_NIEBLA: f32 = 0.55;
+const ACERO_DEL_HORNO: vec3<f32> = vec3<f32>(0.06, 0.012, 0.012);
+const ROJO_DEL_HORNO: vec3<f32> = vec3<f32>(0.24, 0.035, 0.02);
+const ABERTURA_DEL_HORNO: f32 = 5.0;
+
+fn color_del_horno(pantalla: vec2<f32>, aspecto: f32) -> vec3<f32> {
+    let distancia = length(vec2<f32>(pantalla.x * aspecto, pantalla.y));
+    let banda = mix(ACERO_DEL_HORNO, ROJO_DEL_HORNO, 1.0 - smoothstep(0.45, 1.3, distancia));
+    return mix(banda, camara.niebla.rgb, exp(-distancia * distancia * ABERTURA_DEL_HORNO));
+}
 
 fn color_del_cielo(pantalla: vec2<f32>) -> vec3<f32> {
     let tormenta = camara.pantalla.z;
@@ -31,5 +40,6 @@ fn color_del_cielo(pantalla: vec2<f32>) -> vec3<f32> {
     let hacia_el_sol = vec2<f32>(pantalla.x * aspecto, altura * 1.6);
     let resplandor = exp(-dot(hacia_el_sol, hacia_el_sol) * 2.2);
     color = color + sol * resplandor * 0.38;
-    return mix(color, COLOR_DEL_BANCO_DE_NIEBLA, ESPESOR_DEL_BANCO_DE_NIEBLA * banco);
+    let exterior = mix(color, COLOR_DEL_BANCO_DE_NIEBLA, ESPESOR_DEL_BANCO_DE_NIEBLA * banco);
+    return mix(exterior, color_del_horno(pantalla, aspecto), clamp(camara.luz.w, 0.0, 1.0));
 }

@@ -84,6 +84,10 @@ impl BombasSemilla {
         self.disponibles = (self.disponibles + cantidad).min(BOMBAS_MAXIMAS);
     }
 
+    pub fn asegurar(&mut self, minimo: u32) {
+        self.disponibles = self.disponibles.max(minimo.min(BOMBAS_MAXIMAS));
+    }
+
     pub fn llenado(&self) -> f32 {
         self.disponibles as f32 / BOMBAS_MAXIMAS as f32
     }

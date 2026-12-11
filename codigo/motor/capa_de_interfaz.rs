@@ -27,6 +27,7 @@ struct DatosDeInterfaz {
     mira_estado: [f32; 4],
     efectos: [f32; 4],
     secuestro: [f32; 4],
+    incursion: [f32; 4],
 }
 
 pub struct CapaDeInterfaz {
@@ -71,6 +72,12 @@ fn datos_de(interfaz: &Interfaz, aspecto: f32, camara: &Camara) -> DatosDeInterf
             0.0,
         ],
         secuestro: datos_del_secuestro(interfaz.secuestro.unwrap_or_default()),
+        incursion: [
+            interfaz.lineas_de_velocidad,
+            interfaz.calor_ambiental,
+            interfaz.tiempo_de_efectos,
+            0.0,
+        ],
         ..DatosDeInterfaz::zeroed()
     };
     let datos = match &interfaz.mira {
@@ -115,7 +122,7 @@ fn datos_del_secuestro(secuestro: Secuestro) -> [f32; 4] {
         secuestro.tiempo,
         secuestro.opacidad,
         secuestro.interferencia,
-        0.0,
+        f32::from(secuestro.compacto),
     ]
 }
 

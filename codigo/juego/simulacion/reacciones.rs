@@ -1,5 +1,9 @@
+use glam::Vec3;
+
 use super::Simulacion;
 use crate::juego::sucesos::Suceso;
+
+const LUGAR_DE_LA_SALIDA: Vec3 = Vec3::new(0.0, 0.0, -45.0);
 
 pub fn temblor_de(suceso: Suceso) -> Option<f32> {
     match suceso {
@@ -7,9 +11,17 @@ pub fn temblor_de(suceso: Suceso) -> Option<f32> {
         Suceso::EspantapajarosDerribado => Some(0.15),
         Suceso::FumigadorDerribado | Suceso::FumigadorDerribadoATiempo => Some(0.25),
         Suceso::SiloRoto => Some(0.30),
-        Suceso::PuntoDebilRoto => Some(0.40),
-        Suceso::JefeDerribado | Suceso::CosechadoraVencida => Some(0.90),
+        Suceso::PuntoDebilRoto | Suceso::BocaAbierta => Some(0.40),
+        Suceso::CompuertaDeFuga => Some(0.30),
+        Suceso::JefeDerribado | Suceso::CosechadoraVencida | Suceso::IncursionIniciada => {
+            Some(0.90)
+        }
         Suceso::Derrape => Some(0.08),
+        Suceso::RoceHeroico => Some(0.08),
+        Suceso::EngranajeAtascado => Some(0.35),
+        Suceso::ReguladorRoto => Some(0.45),
+        Suceso::SalidaAlCielo => Some(0.55),
+        Suceso::ChatarraAvisa => Some(0.12),
         _ => None,
     }
 }
@@ -23,6 +35,9 @@ impl Simulacion {
             }
             if *suceso == Suceso::FumigadorEscapa {
                 banco_nuevo |= self.banco.activar();
+            }
+            if *suceso == Suceso::SalidaAlCielo {
+                self.efectos.estallar_por(*suceso, LUGAR_DE_LA_SALIDA);
             }
         }
         if banco_nuevo {

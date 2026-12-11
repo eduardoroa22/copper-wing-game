@@ -1,4 +1,5 @@
 mod guion;
+mod guion_de_la_incursion;
 #[cfg(test)]
 mod pruebas;
 mod rotulos;
@@ -8,6 +9,7 @@ use glam::Vec2;
 use self::guion::{
     COSECHADORA, CULTIVOS, ENJAMBRE, FINAL, FUMIGADORES, Frase, SILOS, TRILLADOR, TUTORIAL,
 };
+use self::guion_de_la_incursion::{CAMARA, DIENTE_TRABADO, FUGA, INCURSION, SUCCION};
 use super::amenazas::Amenazas;
 use super::sucesos::Suceso;
 use super::transmisiones::Transmisiones;
@@ -39,6 +41,7 @@ pub enum Sector {
     Campos,
     Silos,
     Cosechadora,
+    Incursion,
     Final,
 }
 
@@ -90,10 +93,10 @@ impl Nivel {
     pub fn actualizar(&mut self, delta: f32, mando: Mando) {
         self.tiempo += delta;
         self.decir_frases_pendientes(mando.transmisiones);
-        if self.sector == Sector::Silos {
-            mando.tunel.abrir();
-        } else {
-            mando.tunel.cerrar();
+        match self.sector {
+            Sector::Silos => mando.tunel.abrir(),
+            Sector::Incursion => {}
+            _ => mando.tunel.cerrar(),
         }
         match self.sector {
             Sector::Campos => self.dirigir_los_campos(delta, mando),
@@ -115,8 +118,16 @@ impl Nivel {
         if self.sector == Sector::Campos && vencio_al_trillador {
             self.espera_tras_el_trillador = Some(ESPERA_TRAS_EL_TRILLADOR);
         }
-        if sucesos.contains(&Suceso::CosechadoraVencida) {
-            self.entrar(Sector::Final);
+        for suceso in sucesos {
+            match suceso {
+                Suceso::BocaAbierta => self.interrumpir_con(&SUCCION),
+                Suceso::IncursionIniciada => self.entrar(Sector::Incursion),
+                Suceso::CamaraDeCarga => self.interrumpir_con(&CAMARA),
+                Suceso::CompuertaDeFuga => self.interrumpir_con(&FUGA),
+                Suceso::EngranajeAtascado => self.intercalar(&DIENTE_TRABADO),
+                Suceso::CosechadoraVencida => self.entrar(Sector::Final),
+                _ => {}
+            }
         }
     }
 
@@ -126,7 +137,7 @@ impl Nivel {
                 self.tiempo >= self.segun_tutorial(OLEADAS_CON_TUTORIAL, OLEADAS_SIN_TUTORIAL)
             }
             Sector::Silos | Sector::Cosechadora => true,
-            Sector::Final => false,
+            Sector::Incursion | Sector::Final => false,
         }
     }
 
@@ -207,9 +218,20 @@ impl Nivel {
             }
             Sector::Silos => self.programar(0.0, &SILOS),
             Sector::Cosechadora => self.programar(0.0, &COSECHADORA),
+            Sector::Incursion => self.programar(0.0, &INCURSION),
             Sector::Final => self.programar(0.0, &FINAL),
         }
         self.frases.sort_by(|una, otra| una.0.total_cmp(&otra.0));
+    }
+
+    fn interrumpir_con(&mut self, bloque: &'static [Frase]) {
+        self.frases.truncate(self.dichas);
+        self.programar(self.tiempo, bloque);
+    }
+
+    fn intercalar(&mut self, bloque: &'static [Frase]) {
+        self.programar(self.tiempo, bloque);
+        self.frases[self.dichas..].sort_by(|una, otra| una.0.total_cmp(&otra.0));
     }
 
     fn programar(&mut self, inicio: f32, bloque: &'static [Frase]) {

@@ -79,6 +79,23 @@ impl Arsenal {
         }
     }
 
+    pub fn asegurar_bombas(&mut self, minimo: u32) {
+        self.bombas.asegurar(minimo);
+    }
+
+    pub fn bombas(&self) -> u32 {
+        (self.bombas.llenado() * BOMBAS_MAXIMAS as f32).round() as u32
+    }
+
+    pub fn llenar_derrape(&mut self) {
+        self.derrape.llenar();
+    }
+
+    pub fn fijar_ambiente_termico(&mut self, factor_de_enfriamiento: f32, calor_minimo: f32) {
+        self.canion
+            .fijar_ambiente_termico(factor_de_enfriamiento, calor_minimo);
+    }
+
     pub fn refrescar(&mut self) {
         self.canion.refrescar();
     }

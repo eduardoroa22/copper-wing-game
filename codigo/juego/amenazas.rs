@@ -71,6 +71,25 @@ impl Amenazas {
         }
     }
 
+    pub fn abrir_la_boca(&mut self) {
+        self.cosechadora.convocar(0);
+        self.cosechadora.abrir_la_boca();
+    }
+
+    pub fn tragar_a_cobre(&mut self) {
+        self.enjambre = Enjambre::nuevo();
+        self.fumigadores = Fumigadores::nuevos();
+        self.cosechadora.tragar();
+    }
+
+    pub fn retirar_la_cosechadora(&mut self) {
+        self.cosechadora.retirarse();
+    }
+
+    pub fn etapa_de_la_cosechadora(&self) -> Etapa {
+        self.cosechadora.etapa()
+    }
+
     pub fn actualizar(&mut self, delta: f32, mut acoso: Acoso, sucesos: &mut Vec<Suceso>) {
         let objetivo = acoso.objetivo;
         let trampa = acoso.trampa;
@@ -256,6 +275,9 @@ impl Amenazas {
     }
 
     fn cosechadora_pide_tregua(&self) -> bool {
-        !matches!(self.cosechadora.etapa(), Etapa::Lejana | Etapa::Compuertas)
+        !matches!(
+            self.cosechadora.etapa(),
+            Etapa::Lejana | Etapa::Compuertas | Etapa::Interior
+        )
     }
 }

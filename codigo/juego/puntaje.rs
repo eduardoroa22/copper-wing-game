@@ -9,6 +9,9 @@ const PUNTOS_POR_FUMIGADOR: u32 = 250;
 const PREMIO_POR_FUMIGADOR_A_TIEMPO: u32 = 150;
 const PUNTOS_POR_PUNTO_DEBIL: u32 = 500;
 const PUNTOS_POR_LA_COSECHADORA: u32 = 5000;
+const PUNTOS_POR_ROCE_HEROICO: u32 = 50;
+const PUNTOS_POR_ENGRANAJE_ATASCADO: u32 = 300;
+const PUNTOS_POR_REGULADOR_ROTO: u32 = 500;
 
 #[derive(Default)]
 pub struct Puntaje {
@@ -48,8 +51,11 @@ fn puntos_de(suceso: &Suceso) -> u32 {
         Suceso::EspantapajarosDerribado => PUNTOS_POR_ESPANTAPAJAROS,
         Suceso::FumigadorDerribado => PUNTOS_POR_FUMIGADOR,
         Suceso::FumigadorDerribadoATiempo => PUNTOS_POR_FUMIGADOR + PREMIO_POR_FUMIGADOR_A_TIEMPO,
-        Suceso::PuntoDebilRoto => PUNTOS_POR_PUNTO_DEBIL,
+        Suceso::PuntoDebilRoto | Suceso::BocaAbierta => PUNTOS_POR_PUNTO_DEBIL,
         Suceso::CosechadoraVencida => PUNTOS_POR_LA_COSECHADORA,
+        Suceso::RoceHeroico => PUNTOS_POR_ROCE_HEROICO,
+        Suceso::EngranajeAtascado => PUNTOS_POR_ENGRANAJE_ATASCADO,
+        Suceso::ReguladorRoto => PUNTOS_POR_REGULADOR_ROTO,
         _ => 0,
     }
 }

@@ -4,6 +4,7 @@ use super::guion::{
     AVISO_FINAL, AYUDA_PARA_REPETIR, COBRE_DERRIBADA, NIVEL_COMPLETADO, TITULO_DE_CAMPOS,
     TITULO_DE_COSECHADORA, TITULO_DE_SILOS,
 };
+use super::guion_de_la_incursion::TITULO_DE_INCURSION;
 use super::{MOMENTO_DE_LOS_ROTULOS, Nivel, Sector};
 use crate::motor::{Escena, Texto};
 use crate::utilidades::avance_entre;
@@ -73,6 +74,7 @@ impl Nivel {
             Sector::Campos => Some(TITULO_DE_CAMPOS),
             Sector::Silos => Some(TITULO_DE_SILOS),
             Sector::Cosechadora => Some(TITULO_DE_COSECHADORA),
+            Sector::Incursion => Some(TITULO_DE_INCURSION),
             Sector::Final => None,
         }
     }

@@ -1,6 +1,7 @@
 use glam::{Mat4, Vec2, Vec3};
 
 use super::amenazas::Baja;
+use super::incursion::DURACION_DE_SUCCION;
 use super::luces_de_la_cosechadora::luces_de_la_cosechadora;
 use super::proyectiles::Proyectiles;
 use super::sucesos::Suceso;
@@ -23,21 +24,16 @@ const FRENTE: f32 = 0.5 * TAMANIO_EN_COMBATE;
 const MEDIO_CASCO: Vec2 = Vec2::new(0.19 * TAMANIO_EN_COMBATE, 0.23 * TAMANIO_EN_COMBATE);
 const COMPUERTAS: [Vec2; 2] = [Vec2::new(-27.0, -2.0), Vec2::new(27.0, -2.0)];
 const TAMBOR: Vec2 = Vec2::new(0.0, 5.0);
-const HORNO: Vec2 = Vec2::new(0.0, -25.0);
-const OJOS: [Vec2; 2] = [Vec2::new(-10.0, 30.0), Vec2::new(10.0, 30.0)];
+pub const BOCA_DEL_MODELO: Vec3 = Vec3::new(0.0, -25.0 / TAMANIO_EN_COMBATE, 0.5);
 const RADIO_DE_COMPUERTA: f32 = 7.0;
 const RADIO_DEL_TAMBOR: f32 = 10.0;
-const RADIO_DEL_HORNO: f32 = 8.0;
 const VIDA_DE_COMPUERTA: u32 = 18;
 const VIDA_DEL_TAMBOR: u32 = 50;
-const VIDA_DEL_HORNO: u32 = 45;
 const VELOCIDAD_DEL_TIRO: f32 = 95.0;
 const APERTURA_DEL_ABANICO: f32 = 0.13;
 const ESPERA_DEL_TAMBOR: f32 = 1.5;
-const CICLO_DEL_HORNO: f32 = 6.5;
-const TIEMPO_CERRADO_DEL_HORNO: f32 = 3.0;
-const ESPERA_DE_LOS_OJOS: f32 = 0.5;
-const ESPERA_DEL_HORNO: f32 = 1.3;
+const LUGAR_AL_TRAGAR: Vec3 = Vec3::new(0.0, 33.0, -122.0);
+const TAMANIO_AL_TRAGAR: f32 = 220.0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Etapa {
@@ -45,7 +41,8 @@ pub enum Etapa {
     Llegada,
     Compuertas,
     Tambor,
-    Horno,
+    Succion,
+    Interior,
     Retirada,
 }
 
@@ -61,10 +58,8 @@ pub struct Cosechadora {
     centro: Vec2,
     vida_de_compuertas: [u32; 2],
     vida_del_tambor: u32,
-    vida_del_horno: u32,
     vida_total: u32,
     espera_de_tiro: f32,
-    tiros_dados: usize,
 }
 
 impl Cosechadora {
@@ -75,10 +70,8 @@ impl Cosechadora {
             centro: Vec2::new(0.0, ALTURA_EN_COMBATE),
             vida_de_compuertas: [0; 2],
             vida_del_tambor: 0,
-            vida_del_horno: 0,
             vida_total: 1,
             espera_de_tiro: 0.0,
-            tiros_dados: 0,
         }
     }
 
@@ -86,7 +79,6 @@ impl Cosechadora {
         let reforzar = |vida: u32| vida + vida * refuerzo / 3;
         self.vida_de_compuertas = [reforzar(VIDA_DE_COMPUERTA); 2];
         self.vida_del_tambor = reforzar(VIDA_DEL_TAMBOR);
-        self.vida_del_horno = reforzar(VIDA_DEL_HORNO);
         self.vida_total = self.vida_pendiente().max(1);
         self.pasar_a(Etapa::Llegada);
     }
@@ -101,8 +93,8 @@ impl Cosechadora {
             Etapa::Retirada if self.tiempo_en_etapa >= DURACION_DE_RETIRADA => {
                 self.pasar_a(Etapa::Lejana);
             }
-            Etapa::Llegada | Etapa::Retirada => {}
-            Etapa::Compuertas | Etapa::Tambor | Etapa::Horno => {
+            Etapa::Llegada | Etapa::Retirada | Etapa::Succion | Etapa::Interior => {}
+            Etapa::Compuertas | Etapa::Tambor => {
                 self.acompaniar(objetivo, delta);
                 self.atacar(delta, objetivo.extend(0.0), disparos);
             }
@@ -141,7 +133,6 @@ impl Cosechadora {
                 .map(|indice| debil(COMPUERTAS[indice], RADIO_DE_COMPUERTA, indice))
                 .collect(),
             Etapa::Tambor => vec![debil(TAMBOR, RADIO_DEL_TAMBOR, 0)],
-            Etapa::Horno if self.horno_esta_abierto() => vec![debil(HORNO, RADIO_DEL_HORNO, 0)],
             _ => Vec::new(),
         }
     }
@@ -151,7 +142,20 @@ impl Cosechadora {
     }
 
     pub fn esta_en_combate(&self) -> bool {
-        matches!(self.etapa, Etapa::Compuertas | Etapa::Tambor | Etapa::Horno)
+        matches!(self.etapa, Etapa::Compuertas | Etapa::Tambor)
+    }
+
+    pub fn abrir_la_boca(&mut self) {
+        self.pasar_a(Etapa::Succion);
+    }
+
+    pub fn tragar(&mut self) {
+        self.pasar_a(Etapa::Interior);
+    }
+
+    pub fn retirarse(&mut self) {
+        self.centro = Vec2::new(0.0, ALTURA_EN_COMBATE);
+        self.pasar_a(Etapa::Retirada);
     }
 
     pub fn vida_restante(&self) -> f32 {
@@ -177,6 +181,9 @@ impl Cosechadora {
     }
 
     pub fn transformacion(&self, centro_de_camara: Vec2) -> Mat4 {
+        if self.etapa == Etapa::Succion {
+            return self.transformacion_al_tragar();
+        }
         let cercania = self.cercania();
         let lejos = LUGAR_LEJANO + centro_de_camara.extend(0.0);
         let cerca = self.centro.extend(PROFUNDIDAD_EN_COMBATE);
@@ -202,6 +209,15 @@ impl Cosechadora {
         }
     }
 
+    fn transformacion_al_tragar(&self) -> Mat4 {
+        let avance = (self.tiempo_en_etapa / DURACION_DE_SUCCION).min(1.0);
+        let suave = avance * avance * (3.0 - 2.0 * avance);
+        let desde = self.centro.extend(PROFUNDIDAD_EN_COMBATE);
+        let tamanio = TAMANIO_EN_COMBATE + (TAMANIO_AL_TRAGAR - TAMANIO_EN_COMBATE) * suave;
+        Mat4::from_translation(desde.lerp(LUGAR_AL_TRAGAR, suave))
+            * Mat4::from_scale(Vec3::splat(tamanio))
+    }
+
     fn pasar_a(&mut self, etapa: Etapa) {
         self.etapa = etapa;
         self.tiempo_en_etapa = 0.0;
@@ -209,15 +225,11 @@ impl Cosechadora {
     }
 
     fn vida_pendiente(&self) -> u32 {
-        self.vida_de_compuertas.iter().sum::<u32>() + self.vida_del_tambor + self.vida_del_horno
+        self.vida_de_compuertas.iter().sum::<u32>() + self.vida_del_tambor
     }
 
     fn lugar_en_el_frente(&self, lugar: Vec2) -> Vec3 {
         (self.centro + lugar).extend(PROFUNDIDAD_EN_COMBATE + FRENTE)
-    }
-
-    fn horno_esta_abierto(&self) -> bool {
-        self.tiempo_en_etapa % CICLO_DEL_HORNO >= TIEMPO_CERRADO_DEL_HORNO
     }
 
     fn casco_detiene(&self, punto: Vec3) -> bool {
@@ -230,8 +242,7 @@ impl Cosechadora {
     fn daniar(&mut self, indice: usize) -> Suceso {
         let (vida, siguiente) = match self.etapa {
             Etapa::Compuertas => (&mut self.vida_de_compuertas[indice], Etapa::Tambor),
-            Etapa::Tambor => (&mut self.vida_del_tambor, Etapa::Horno),
-            _ => (&mut self.vida_del_horno, Etapa::Retirada),
+            _ => (&mut self.vida_del_tambor, Etapa::Succion),
         };
         *vida = vida.saturating_sub(1);
         if *vida > 0 {
@@ -242,8 +253,8 @@ impl Cosechadora {
         if !quedan_compuertas {
             self.pasar_a(siguiente);
         }
-        if self.etapa == Etapa::Retirada {
-            Suceso::CosechadoraVencida
+        if self.etapa == Etapa::Succion {
+            Suceso::BocaAbierta
         } else {
             Suceso::PuntoDebilRoto
         }
@@ -260,7 +271,6 @@ impl Cosechadora {
         if self.espera_de_tiro > 0.0 {
             return;
         }
-        self.tiros_dados += 1;
         match self.etapa {
             Etapa::Tambor => {
                 self.espera_de_tiro = ESPERA_DEL_TAMBOR;
@@ -271,15 +281,6 @@ impl Cosechadora {
                     Vec3::X,
                     2,
                 );
-            }
-            Etapa::Horno if self.horno_esta_abierto() => {
-                self.espera_de_tiro = ESPERA_DEL_HORNO;
-                lanzar_abanico(disparos, self.lugar_en_el_frente(HORNO), blanco, Vec3::Y, 1);
-            }
-            Etapa::Horno => {
-                self.espera_de_tiro = ESPERA_DE_LOS_OJOS;
-                let ojo = OJOS[self.tiros_dados % OJOS.len()];
-                lanzar_abanico(disparos, self.lugar_en_el_frente(ojo), blanco, Vec3::X, 0);
             }
             _ => self.espera_de_tiro = ESPERA_DEL_TAMBOR,
         }

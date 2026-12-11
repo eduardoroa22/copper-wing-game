@@ -17,7 +17,10 @@ impl DatosDeCamara {
         Self {
             vista_proyeccion: camara.vista_proyeccion(ancho / alto).to_cols_array_2d(),
             posicion: camara.posicion.extend(1.0).to_array(),
-            luz: ambiente.direccion_de_luz.extend(0.0).to_array(),
+            luz: ambiente
+                .direccion_de_luz
+                .extend(ambiente.interior)
+                .to_array(),
             niebla: ambiente
                 .color_de_niebla
                 .extend(ambiente.distancia_de_niebla)

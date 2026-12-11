@@ -1,5 +1,6 @@
-use super::ambiente::ambiente_de_verdeluz;
 use super::brillos;
+use super::cosechadora::Etapa;
+use super::incursion::{componer_incursion, inicio_de_depuracion};
 use super::mira::EstadoDeLaMira;
 use super::modelos::Modelos;
 use super::nave::CASCO_COMPLETO;
@@ -29,6 +30,7 @@ pub struct Partida {
     modelos: Modelos,
     mejor_guardado: u32,
     mira: EstadoDeLaMira,
+    quieta: bool,
 }
 
 impl Partida {
@@ -59,9 +61,18 @@ impl Partida {
         self.simulacion.aplicar_presupuesto(presupuesto);
     }
 
+    pub fn arranca_en_la_incursion() -> bool {
+        inicio_de_depuracion().is_some()
+    }
+
+    pub fn fijar_efectos_de_velocidad(&mut self, activos: bool) {
+        self.simulacion.fijar_efectos_de_velocidad(activos);
+    }
+
     pub fn volver_a_empezar(&mut self) {
         self.guardar_el_record();
         self.simulacion.volver_a_empezar();
+        self.sonidos.seguir_el_interior(false);
     }
 
     fn guardar_el_record(&mut self) {
@@ -78,7 +89,7 @@ impl Partida {
             destello: simulacion.efectos.destello(),
             barra: simulacion.nave.casco_restante(),
             segmentos_de_barra: CASCO_COMPLETO,
-            barra_superior: simulacion.amenazas.vida_del_jefe(),
+            barra_superior: simulacion.vida_del_jefe(),
             marcador: simulacion.puntaje.actual(),
             marcador_secundario: simulacion.puntaje.mejor(),
             ..Interfaz::default()
@@ -93,7 +104,10 @@ impl Partida {
 impl Partida {
     pub fn crear(almacen: &mut Almacen) -> Resultado<Self> {
         let mejor_guardado = leer_numero(ARCHIVO_DEL_RECORD).unwrap_or(0);
-        let mut simulacion = Simulacion::nueva();
+        let inicio = inicio_de_depuracion();
+        let mut simulacion = inicio.map_or_else(Simulacion::nueva, |inicio| {
+            Simulacion::desde_la_incursion(inicio.acto, inicio.segundos)
+        });
         simulacion.puntaje = Puntaje::con_mejor(mejor_guardado);
         Ok(Self {
             simulacion,
@@ -101,11 +115,17 @@ impl Partida {
             sonidos: Sonidos::crear(almacen.altavoz),
             modelos: Modelos::cargar(almacen)?,
             mira: EstadoDeLaMira::default(),
+            quieta: inicio.is_some_and(|inicio| inicio.quieta),
         })
     }
 
     pub fn actualizar(&mut self, entrada: &Entrada, altavoz: &mut Altavoz, delta: f32) {
+        if self.quieta {
+            return;
+        }
         let sucesos = self.simulacion.avanzar(entrada, delta);
+        self.sonidos
+            .seguir_el_interior(self.simulacion.incursion.en_interior());
         self.mira.actualizar(&sucesos, &self.simulacion, delta);
         self.sonidos.anunciar(&sucesos, altavoz);
         let termino_un_intento = sucesos
@@ -122,10 +142,9 @@ impl Partida {
         let amenazas = &simulacion.amenazas;
         let arsenal = &simulacion.arsenal;
         let recolectables = &simulacion.recolectables;
-        escena.camara = simulacion.persecucion.camara(simulacion.turbo.nivel());
+        escena.camara = simulacion.camara();
         escena.interfaz = self.interfaz();
-        escena.ambiente = ambiente_de_verdeluz();
-        escena.ambiente.banco_de_niebla = simulacion.banco_de_niebla();
+        escena.ambiente = simulacion.ambiente();
         let nave = &simulacion.nave;
         escena.agregar_resaltado(
             modelos.nave,
@@ -136,16 +155,18 @@ impl Partida {
             escena.agregar_resplandor(brillos::de_la_tobera(nave.tobera(), intensidad));
         }
         let centro_de_camara = simulacion.persecucion.centro();
-        escena.agregar_resaltado(
-            modelos.cosechadora,
-            amenazas.cosechadora(centro_de_camara),
-            resalte_de_la_cosechadora(amenazas.lejania_de_la_cosechadora()),
-        );
-        escena.agregar_resplandores(
-            amenazas
-                .resplandores_de_la_cosechadora(centro_de_camara)
-                .into_iter(),
-        );
+        if amenazas.etapa_de_la_cosechadora() != Etapa::Interior {
+            escena.agregar_resaltado(
+                modelos.cosechadora,
+                amenazas.cosechadora(centro_de_camara),
+                resalte_de_la_cosechadora(amenazas.lejania_de_la_cosechadora()),
+            );
+            escena.agregar_resplandores(
+                amenazas
+                    .resplandores_de_la_cosechadora(centro_de_camara)
+                    .into_iter(),
+            );
+        }
         escena.agregar_varios(modelos.punto_debil, amenazas.seniales_de_puntos_debiles());
         escena.agregar_varios_resaltados(
             modelos.silo,
@@ -169,9 +190,12 @@ impl Partida {
                 escena.agregar_resaltado(modelos.de_pieza(pieza), transformacion, resalte);
             }
         }
-        escena.agregar_varios(modelos.panel_claro, simulacion.tunel.paneles(true));
-        escena.agregar_varios(modelos.panel_oscuro, simulacion.tunel.paneles(false));
-        escena.agregar_varios(modelos.luz_de_riego, simulacion.tunel.luces());
+        if !simulacion.incursion.en_interior() {
+            escena.agregar_varios(modelos.panel_claro, simulacion.tunel.paneles(true));
+            escena.agregar_varios(modelos.panel_oscuro, simulacion.tunel.paneles(false));
+            escena.agregar_varios(modelos.luz_de_riego, simulacion.tunel.luces());
+        }
+        componer_incursion(simulacion, modelos, escena);
         escena.agregar_varios_resaltados(
             modelos.escenario.anillo_de_riego,
             simulacion.riego.transformaciones(),
@@ -203,7 +227,7 @@ impl Partida {
             escena.retrato = Some(retrato_de(hablante, tiempo, modelos));
             escena.interfaz.transmision = Some(transmision(color, tiempo));
         }
-        if simulacion.amenazas.vida_del_jefe() > 0.0 {
+        if simulacion.vida_del_jefe() > 0.0 {
             escribir_nombre_del_jefe(escena, simulacion.amenazas.hay_trillador());
         }
         let puntos = simulacion.puntaje.actual();

@@ -1,4 +1,5 @@
 mod combate;
+mod interior;
 mod pantalla;
 #[cfg(test)]
 mod pruebas;
@@ -12,6 +13,7 @@ use super::bitacora::Bitacora;
 use super::campo_de_silos::CampoDeSilos;
 use super::efectos::Efectos;
 use super::enjambre::Acoso;
+use super::incursion::Incursion;
 use super::nave::Nave;
 use super::nivel::{Mando, Nivel, Sector};
 use super::persecucion::Persecucion;
@@ -38,6 +40,7 @@ pub struct Simulacion {
     pub(super) turbo: Turbo,
     pub(super) silos: CampoDeSilos,
     pub(super) amenazas: Amenazas,
+    pub(super) incursion: Incursion,
     pub(super) tiros_enemigos: Proyectiles,
     pub(super) recolectables: Recolectables,
     pub(super) transmisiones: Transmisiones,
@@ -51,6 +54,7 @@ pub struct Simulacion {
     puntos_del_sector: u32,
     sucesos: Vec<Suceso>,
     presupuesto: Presupuesto,
+    pub(super) efectos_de_velocidad: bool,
 }
 
 impl Simulacion {
@@ -59,7 +63,7 @@ impl Simulacion {
     }
 
     fn empezar(nivel: Nivel) -> Self {
-        Self {
+        let mut simulacion = Self {
             sector_conocido: nivel.sector(),
             puntos_del_sector: 0,
             nivel,
@@ -70,6 +74,7 @@ impl Simulacion {
             turbo: Turbo::default(),
             silos: CampoDeSilos::nuevo(),
             amenazas: Amenazas::nuevas(),
+            incursion: Incursion::nueva(),
             tiros_enemigos: Proyectiles::nuevos(0.45, 2.6, 5.0),
             recolectables: Recolectables::nuevos(),
             transmisiones: Transmisiones::default(),
@@ -81,7 +86,12 @@ impl Simulacion {
             semillas_recogidas: 0,
             sucesos: Vec::new(),
             presupuesto: Presupuesto::default(),
+            efectos_de_velocidad: true,
+        };
+        if simulacion.nivel.sector() == Sector::Incursion {
+            simulacion.preparar_la_boca();
         }
+        simulacion
     }
 
     pub fn aplicar_presupuesto(&mut self, presupuesto: Presupuesto) {
@@ -89,10 +99,13 @@ impl Simulacion {
         self.silos.ajustar_densidad(presupuesto.densidad_de_silos);
         self.efectos
             .ajustar_densidad(presupuesto.densidad_de_particulas);
+        self.incursion
+            .ajustar_densidad(presupuesto.densidad_de_particulas);
     }
 
     pub fn avanzar(&mut self, entrada: &Entrada, delta: f32) -> Vec<Suceso> {
         self.regular_turbo(entrada, delta);
+        self.preparar_el_vuelo(delta);
         self.nave.actualizar(entrada.direccion(), delta);
         self.arsenal
             .actualizar(entrada, &mut self.nave, delta, &mut self.sucesos);
@@ -128,9 +141,11 @@ impl Simulacion {
         let mut puntaje = std::mem::take(&mut self.puntaje);
         puntaje.volver_a(puntos);
         let presupuesto = self.presupuesto;
+        let efectos_de_velocidad = self.efectos_de_velocidad;
         *self = Self {
             puntaje,
             puntos_del_sector: puntos,
+            efectos_de_velocidad,
             ..Self::empezar(Nivel::desde(sector))
         };
         self.aplicar_presupuesto(presupuesto);
@@ -145,11 +160,15 @@ impl Simulacion {
     }
 
     fn mover_el_mundo(&mut self, delta: f32) {
-        let velocidad_de_avance =
-            self.turbo.velocidad_de_avance() * self.nivel.factor_de_velocidad();
+        let velocidad_de_avance = self
+            .incursion
+            .ajustar_avance(self.turbo.velocidad_de_avance() * self.nivel.factor_de_velocidad());
         let trampa = self.arsenal.trampa();
-        self.silos.actualizar(velocidad_de_avance, delta);
+        if !self.incursion.en_interior() {
+            self.silos.actualizar(velocidad_de_avance, delta);
+        }
         self.tunel.actualizar(velocidad_de_avance, delta);
+        self.guiar_la_incursion(velocidad_de_avance, delta);
         let cruzo_un_chorro = self.riego.actualizar(
             velocidad_de_avance,
             delta,
@@ -172,7 +191,7 @@ impl Simulacion {
             objetivo: self.nave.posicion(),
             velocidad_de_avance,
             disparos: &mut self.tiros_enemigos,
-            hay_tregua: !self.nivel.hay_oleadas(),
+            hay_tregua: !(self.nivel.hay_oleadas() || self.incursion.pide_segadores()),
             trampa,
         };
         self.amenazas.actualizar(delta, acoso, &mut self.sucesos);
@@ -193,6 +212,7 @@ impl Simulacion {
 
     fn cerrar_sucesos(&mut self) -> Vec<Suceso> {
         let sucesos = std::mem::take(&mut self.sucesos);
+        self.reaccionar_a_la_incursion(&sucesos);
         if sucesos.contains(&Suceso::CosechadoraVencida) {
             self.nave.reparar();
             self.tiros_enemigos.vaciar();

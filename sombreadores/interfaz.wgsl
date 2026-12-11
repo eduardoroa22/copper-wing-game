@@ -15,6 +15,7 @@ struct Interfaz {
     mira_estado: vec4<f32>,
     efectos: vec4<f32>,
     secuestro: vec4<f32>,
+    incursion: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> interfaz: Interfaz;

@@ -13,6 +13,7 @@ impl Simulacion {
         let Self {
             arsenal,
             amenazas,
+            incursion,
             silos,
             efectos,
             recolectables,
@@ -20,8 +21,9 @@ impl Simulacion {
             ..
         } = self;
         arsenal.laseres().retirar_si(|punto| {
-            let impacto = amenazas
+            let impacto = incursion
                 .recibir_disparo(punto, RADIO_DEL_LASER)
+                .or_else(|| amenazas.recibir_disparo(punto, RADIO_DEL_LASER))
                 .map(|baja| (baja.suceso, baja.lugar))
                 .or_else(|| {
                     let impacto = silos.recibir_disparo(punto, RADIO_DEL_LASER)?;
@@ -54,12 +56,20 @@ impl Simulacion {
         }
         let lugar = self.nave.posicion().extend(0.0);
         self.recolectables.recoger(lugar, &mut self.sucesos);
+        if self.incursion.protege_a_la_nave() {
+            return;
+        }
         let mut golpes: Vec<(Vec3, Origen)> = Vec::new();
         if let Some(alejamiento) = self.silos.chocar_con(lugar, RADIO_DE_CHOQUE) {
             golpes.push((alejamiento, Origen::Silo));
         }
         if let Some(origen) = self.amenazas.embestir(lugar, RADIO_DE_CHOQUE) {
             golpes.push((lugar - origen, Origen::Embestida));
+        }
+        if let Some(choque) = self.incursion.evaluar_choque(lugar, RADIO_DE_CHOQUE)
+            && !choque.es_roce
+        {
+            golpes.push((choque.alejamiento.extend(0.0), Origen::ObstaculoInterior));
         }
         self.tiros_enemigos.retirar_si(|punto| {
             let acierta = punto.distance(lugar) <= RADIO_DE_CHOQUE;
