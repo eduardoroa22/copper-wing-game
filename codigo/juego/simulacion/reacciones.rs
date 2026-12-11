@@ -1,5 +1,9 @@
+use glam::Vec3;
+
 use super::Simulacion;
 use crate::juego::sucesos::Suceso;
+
+const LUGAR_DE_LA_SALIDA: Vec3 = Vec3::new(0.0, 0.0, -45.0);
 
 pub fn temblor_de(suceso: Suceso) -> Option<f32> {
     match suceso {
@@ -13,6 +17,8 @@ pub fn temblor_de(suceso: Suceso) -> Option<f32> {
             Some(0.90)
         }
         Suceso::Derrape => Some(0.08),
+        Suceso::SalidaAlCielo => Some(0.55),
+        Suceso::ChatarraAvisa => Some(0.12),
         _ => None,
     }
 }
@@ -26,6 +32,9 @@ impl Simulacion {
             }
             if *suceso == Suceso::FumigadorEscapa {
                 banco_nuevo |= self.banco.activar();
+            }
+            if *suceso == Suceso::SalidaAlCielo {
+                self.efectos.estallar_por(*suceso, LUGAR_DE_LA_SALIDA);
             }
         }
         if banco_nuevo {

@@ -1,4 +1,4 @@
-use crate::utilidades::{Azar, FRECUENCIA_DE_MUESTREO, barrido, estallido, mezclar};
+use crate::utilidades::{Azar, barrido, estallido, mezclar, retrasar};
 
 const SEMILLA_DEL_TELETIPO: u32 = 707;
 const SEMILLA_DE_LA_LLAVE: u32 = 1919;
@@ -6,13 +6,6 @@ const DURACION_DEL_TECLAZO: f32 = 0.014;
 const DURACION_DEL_DIENTE: f32 = 0.015;
 const SEPARACION_DE_LOS_DIENTES: f32 = 0.04;
 const DIENTES_DEL_TRINQUETE: usize = 3;
-
-fn retrasar(onda: &[f32], segundos: f32) -> Vec<f32> {
-    let silencio = (segundos * FRECUENCIA_DE_MUESTREO as f32) as usize;
-    std::iter::repeat_n(0.0, silencio)
-        .chain(onda.iter().copied())
-        .collect()
-}
 
 pub fn sonido_del_teletipo() -> Vec<f32> {
     let mut azar = Azar::nuevo(SEMILLA_DEL_TELETIPO);

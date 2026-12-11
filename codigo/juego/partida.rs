@@ -72,6 +72,7 @@ impl Partida {
     pub fn volver_a_empezar(&mut self) {
         self.guardar_el_record();
         self.simulacion.volver_a_empezar();
+        self.sonidos.seguir_el_interior(false);
     }
 
     fn guardar_el_record(&mut self) {
@@ -123,6 +124,8 @@ impl Partida {
             return;
         }
         let sucesos = self.simulacion.avanzar(entrada, delta);
+        self.sonidos
+            .seguir_el_interior(self.simulacion.incursion.en_interior());
         self.mira.actualizar(&sucesos, &self.simulacion, delta);
         self.sonidos.anunciar(&sucesos, altavoz);
         let termino_un_intento = sucesos

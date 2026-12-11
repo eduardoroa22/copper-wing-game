@@ -35,4 +35,6 @@ pub enum Suceso {
     CamaraDeCarga,
     AvisoAnexoTres,
     CompuertaDeFuga,
+    ChatarraAvisa,
+    SalidaAlCielo,
 }

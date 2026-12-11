@@ -34,7 +34,9 @@ pub fn componer_incursion(simulacion: &Simulacion, modelos: &Modelos, escena: &m
 
 pub fn componer_sabotaje(_simulacion: &Simulacion, _modelos: &Modelos, _escena: &mut Escena) {}
 
-pub fn componer_fuga(_simulacion: &Simulacion, _modelos: &Modelos, _escena: &mut Escena) {}
+pub fn componer_fuga(simulacion: &Simulacion, modelos: &Modelos, escena: &mut Escena) {
+    super::escena_de_fuga::componer_la_fuga(simulacion, modelos, escena);
+}
 
 pub fn pulso_de_emergencia(tiempo: f32) -> f32 {
     0.5 + 0.5 * (tiempo * TAU * RITMO_DE_EMERGENCIA).sin()
