@@ -1,3 +1,4 @@
+use super::capa_de_animados::CapaDeAnimados;
 use super::capa_de_ilustraciones::{CapaDeIlustraciones, Disposiciones};
 use super::capa_de_interfaz::CapaDeInterfaz;
 use super::capa_de_reescalado::CapaDeReescalado;
@@ -9,6 +10,7 @@ use super::tuberias;
 pub struct Trazos {
     pub cielo: wgpu::RenderPipeline,
     pub modelos: wgpu::RenderPipeline,
+    pub animados: CapaDeAnimados,
     pub resplandor: CapaDeResplandor,
     pub ilustraciones: CapaDeIlustraciones,
     pub interfaz: CapaDeInterfaz,
@@ -34,10 +36,11 @@ impl Trazos {
             ),
             modelos: tuberias::crear_tuberia_de_modelos(
                 dispositivo,
-                formato,
-                muestras,
+                (formato, muestras),
+                false,
                 &[Some(camara), Some(textura)],
             ),
+            animados: CapaDeAnimados::crear(dispositivo, (formato, muestras), camara, textura),
             resplandor: CapaDeResplandor::crear(dispositivo, formato, muestras, camara),
             ilustraciones: CapaDeIlustraciones::crear(
                 dispositivo,

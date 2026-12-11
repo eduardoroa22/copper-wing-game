@@ -18,6 +18,22 @@ pub struct Instancia {
     resalte: Resalte,
 }
 
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+pub struct Atadura {
+    pub huesos: [u8; 4],
+    pub pesos: [u16; 4],
+}
+
+impl Atadura {
+    pub fn nueva(huesos: [u16; 4], pesos: [f32; 4]) -> Self {
+        Self {
+            huesos: huesos.map(|hueso| hueso.min(u16::from(u8::MAX)) as u8),
+            pesos: pesos.map(|peso| (peso.clamp(0.0, 1.0) * f32::from(u16::MAX)).round() as u16),
+        }
+    }
+}
+
 impl Instancia {
     pub fn nueva(transformacion: Mat4, resalte: Resalte) -> Self {
         Self {
@@ -38,6 +54,17 @@ const ATRIBUTOS_DE_INSTANCIA: [wgpu::VertexAttribute; 6] = wgpu::vertex_attr_arr
     7 => Float32x4,
     8 => Float32x4
 ];
+
+const ATRIBUTOS_DE_ATADURA: [wgpu::VertexAttribute; 2] =
+    wgpu::vertex_attr_array![9 => Uint8x4, 10 => Unorm16x4];
+
+pub fn disposicion_de_ataduras() -> wgpu::VertexBufferLayout<'static> {
+    wgpu::VertexBufferLayout {
+        array_stride: size_of::<Atadura>() as wgpu::BufferAddress,
+        step_mode: wgpu::VertexStepMode::Vertex,
+        attributes: &ATRIBUTOS_DE_ATADURA,
+    }
+}
 
 pub fn disposicion_de_vertices() -> wgpu::VertexBufferLayout<'static> {
     wgpu::VertexBufferLayout {

@@ -3,19 +3,23 @@ use std::path::Path;
 use glam::{Mat4, Vec3};
 use gltf::image::Format;
 
-use super::malla::Vertice;
+use super::carga_de_esqueleto::{datos_del_bufer, leer_esqueleto};
+use super::esqueleto::Esqueleto;
+use super::malla::{Atadura, Vertice};
 use crate::utilidades::{ImagenColor, Resultado};
 
 const GAMA: f32 = 2.2;
 
 pub struct DatosPieza {
     pub vertices: Vec<Vertice>,
+    pub ataduras: Vec<Atadura>,
     pub indices: Vec<u32>,
     pub imagen: ImagenColor,
 }
 
 pub struct DatosModelo {
     pub piezas: Vec<DatosPieza>,
+    pub esqueleto: Option<Esqueleto>,
 }
 
 struct Fuentes {
@@ -24,6 +28,18 @@ struct Fuentes {
 }
 
 impl DatosModelo {
+    pub fn de_una_pieza(vertices: Vec<Vertice>, indices: Vec<u32>, imagen: ImagenColor) -> Self {
+        Self {
+            piezas: vec![DatosPieza {
+                vertices,
+                ataduras: Vec::new(),
+                indices,
+                imagen,
+            }],
+            esqueleto: None,
+        }
+    }
+
     pub fn desde_archivo(ruta: &Path) -> Resultado<Self> {
         let (documento, bufers, imagenes) = gltf::import(ruta)
             .map_err(|causa| format!("no se pudo abrir {}: {causa}", ruta.display()))?;
@@ -37,8 +53,14 @@ impl DatosModelo {
         if piezas.is_empty() {
             return Err(format!("{} no tiene mallas", ruta.display()).into());
         }
-        normalizar_tamanio(&mut piezas);
-        Ok(Self { piezas })
+        let normalizacion = normalizar_tamanio(&mut piezas);
+        let esqueleto = leer_esqueleto(&documento, &fuentes.bufers)
+            .filter(|_| piezas.iter().all(|pieza| !pieza.ataduras.is_empty()))
+            .map(|esqueleto| Esqueleto {
+                normalizacion,
+                ..esqueleto
+            });
+        Ok(Self { piezas, esqueleto })
     }
 }
 
@@ -51,8 +73,13 @@ fn recoger_nodo(
     let local = Mat4::from_cols_array_2d(&nodo.transform().matrix());
     let transformacion = transformacion_padre * local;
     if let Some(malla) = nodo.mesh() {
+        let propia = if nodo.skin().is_some() {
+            Mat4::IDENTITY
+        } else {
+            transformacion
+        };
         for primitiva in malla.primitives() {
-            piezas.extend(leer_primitiva(&primitiva, transformacion, fuentes));
+            piezas.extend(leer_primitiva(&primitiva, propia, fuentes));
         }
     }
     for hijo in nodo.children() {
@@ -65,12 +92,7 @@ fn leer_primitiva(
     transformacion: Mat4,
     fuentes: &Fuentes,
 ) -> Option<DatosPieza> {
-    let lector = primitiva.reader(|bufer| {
-        fuentes
-            .bufers
-            .get(bufer.index())
-            .map(|datos| datos.0.as_slice())
-    });
+    let lector = primitiva.reader(|bufer| datos_del_bufer(&fuentes.bufers, &bufer));
     let posiciones: Vec<[f32; 3]> = lector.read_positions()?.collect();
     let normales: Vec<[f32; 3]> = lector
         .read_normals()
@@ -83,6 +105,14 @@ fn leer_primitiva(
     let indices = match lector.read_indices() {
         Some(indices) => indices.into_u32().collect(),
         None => (0..posiciones.len() as u32).collect(),
+    };
+    let ataduras = match (lector.read_joints(0), lector.read_weights(0)) {
+        (Some(huesos), Some(pesos)) => huesos
+            .into_u16()
+            .zip(pesos.into_f32())
+            .map(|(huesos, pesos)| Atadura::nueva(huesos, pesos))
+            .collect(),
+        _ => Vec::new(),
     };
     let vertices = posiciones
         .iter()
@@ -103,6 +133,7 @@ fn leer_primitiva(
         .collect();
     Some(DatosPieza {
         vertices,
+        ataduras,
         indices,
         imagen: imagen_del_material(&primitiva.material(), fuentes),
     })
@@ -146,7 +177,7 @@ fn color_en_bytes(color_lineal: [f32; 4]) -> [u8; 4] {
     ]
 }
 
-fn normalizar_tamanio(piezas: &mut [DatosPieza]) {
+fn normalizar_tamanio(piezas: &mut [DatosPieza]) -> Mat4 {
     let mut minimo = Vec3::splat(f32::MAX);
     let mut maximo = Vec3::splat(f32::MIN);
     for vertice in piezas.iter().flat_map(|pieza| &pieza.vertices) {
@@ -160,4 +191,5 @@ fn normalizar_tamanio(piezas: &mut [DatosPieza]) {
         let posicion = (Vec3::from(vertice.posicion) - centro) / lado_mayor;
         vertice.posicion = posicion.to_array();
     }
+    Mat4::from_scale(Vec3::splat(1.0 / lado_mayor)) * Mat4::from_translation(-centro)
 }

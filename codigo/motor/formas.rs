@@ -1,7 +1,7 @@
 use glam::Vec3;
 
 use super::malla::Vertice;
-use super::modelo::{DatosModelo, DatosPieza};
+use super::modelo::DatosModelo;
 use crate::utilidades::ImagenColor;
 
 const CARAS_DE_LA_CAJA: [(Vec3, Vec3, Vec3); 6] = [
@@ -30,13 +30,7 @@ pub fn caja(imagen: ImagenColor) -> DatosModelo {
             });
         }
     }
-    DatosModelo {
-        piezas: vec![DatosPieza {
-            vertices,
-            indices,
-            imagen,
-        }],
-    }
+    DatosModelo::de_una_pieza(vertices, indices, imagen)
 }
 
 #[cfg(test)]

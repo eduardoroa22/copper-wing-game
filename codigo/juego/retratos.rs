@@ -3,10 +3,11 @@ use glam::{Mat4, Vec3};
 use super::modelos::Modelos;
 use super::radio::{MARCO_DEL_RETRATO, transmision};
 use super::transmisiones::{Hablante, Semblante};
-use crate::motor::{Camara, Escena, Retrato};
+use crate::motor::{Actuacion, Camara, Escena, Movimiento, Retrato};
 
 const GIRO_DE_RO: f32 = 0.0;
 const GIRO_DE_BRUJULA: f32 = 0.0;
+const ANIMACION_DE_RO: &str = "idle";
 const VAIVEN_DE_RO: f32 = 0.12;
 const VAIVEN_DE_BRUJULA: f32 = 0.25;
 const FLOTACION_DE_BRUJULA: f32 = 0.03;
@@ -42,6 +43,10 @@ fn retrato_de(hablante: Hablante, tiempo: f32, modelos: &Modelos) -> Retrato {
         Hablante::Ro => Retrato {
             modelo: modelos.ro,
             transformacion: Mat4::from_rotation_y(GIRO_DE_RO + (tiempo * 0.8).sin() * VAIVEN_DE_RO),
+            actuacion: Some(Actuacion::de(Movimiento {
+                nombre: ANIMACION_DE_RO,
+                instante: tiempo,
+            })),
             camara: camara(Vec3::new(0.0, 0.36, 0.8), Vec3::new(0.0, 0.35, 0.0), 32.0),
             marco: MARCO_DEL_RETRATO,
         },
@@ -52,6 +57,7 @@ fn retrato_de(hablante: Hablante, tiempo: f32, modelos: &Modelos) -> Retrato {
             ) * Mat4::from_rotation_y(
                 GIRO_DE_BRUJULA + (tiempo * 0.9).sin() * VAIVEN_DE_BRUJULA,
             ),
+            actuacion: None,
             camara: camara(Vec3::new(0.0, 0.08, 1.7), Vec3::ZERO, 36.0),
             marco: MARCO_DEL_RETRATO,
         },
