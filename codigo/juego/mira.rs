@@ -40,7 +40,9 @@ pub struct EstadoDeLaMira {
 impl EstadoDeLaMira {
     pub fn actualizar(&mut self, sucesos: &[Suceso], simulacion: &Simulacion, delta: f32) {
         let blancos = if puede_apuntar(simulacion) {
-            simulacion.amenazas.blancos()
+            let mut blancos = simulacion.amenazas.blancos();
+            blancos.extend(simulacion.incursion.blancos());
+            blancos
         } else {
             Vec::new()
         };
@@ -145,6 +147,7 @@ fn acierto_de(suceso: &Suceso) -> Option<Acierto> {
         | Suceso::FumigadorDerribadoATiempo
         | Suceso::SiloRoto
         | Suceso::PuntoDebilRoto
+        | Suceso::BocaAbierta
         | Suceso::JefeDerribado
         | Suceso::CosechadoraVencida => Some(Acierto::Derribo),
         _ => None,

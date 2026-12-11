@@ -176,7 +176,11 @@ impl Sonidos {
             Suceso::AnilloRefresca => self.refresco,
             Suceso::Teletipo => self.teletipo,
             Suceso::Llave => self.llave,
-            Suceso::BancoDeNiebla => return None,
+            Suceso::BocaAbierta => self.bocina,
+            Suceso::IncursionIniciada => self.golpe,
+            Suceso::AvisoAnexoTres => self.alarma,
+            Suceso::CompuertaDeFuga => self.silo_roto,
+            _ => return None,
         };
         Some(sonido)
     }

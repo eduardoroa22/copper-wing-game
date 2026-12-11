@@ -7,8 +7,11 @@ pub fn temblor_de(suceso: Suceso) -> Option<f32> {
         Suceso::EspantapajarosDerribado => Some(0.15),
         Suceso::FumigadorDerribado | Suceso::FumigadorDerribadoATiempo => Some(0.25),
         Suceso::SiloRoto => Some(0.30),
-        Suceso::PuntoDebilRoto => Some(0.40),
-        Suceso::JefeDerribado | Suceso::CosechadoraVencida => Some(0.90),
+        Suceso::PuntoDebilRoto | Suceso::BocaAbierta => Some(0.40),
+        Suceso::CompuertaDeFuga => Some(0.30),
+        Suceso::JefeDerribado | Suceso::CosechadoraVencida | Suceso::IncursionIniciada => {
+            Some(0.90)
+        }
         Suceso::Derrape => Some(0.08),
         _ => None,
     }

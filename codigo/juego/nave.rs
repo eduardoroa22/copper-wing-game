@@ -9,7 +9,7 @@ pub const CASCO_COMPLETO: u32 = 5;
 
 const VELOCIDAD_MAXIMA: f32 = 22.0;
 const RAPIDEZ_DE_RESPUESTA: f32 = 4.5;
-const LIMITE_DEL_CAMPO: Vec2 = Vec2::new(34.0, 20.0);
+pub const LIMITE_DEL_CAMPO: Vec2 = Vec2::new(34.0, 20.0);
 const MARGEN_DE_AVISO: f32 = 7.0;
 const FUERZA_DE_RETORNO: f32 = 5.0;
 const ALABEO_MAXIMO: f32 = 0.75;
@@ -40,6 +40,7 @@ pub struct Nave {
     tiempo_de_caida: f32,
     tiempo_de_derrape: f32,
     sentido_del_derrape: f32,
+    limite: Vec2,
 }
 
 impl Default for Nave {
@@ -53,6 +54,7 @@ impl Default for Nave {
             tiempo_de_caida: 0.0,
             tiempo_de_derrape: 0.0,
             sentido_del_derrape: 0.0,
+            limite: LIMITE_DEL_CAMPO,
         }
     }
 }
@@ -70,6 +72,16 @@ impl Nave {
         self.posicion += self.velocidad * delta;
         self.tiempo_invulnerable = (self.tiempo_invulnerable - delta).max(0.0);
         self.tiempo_de_derrape = (self.tiempo_de_derrape - delta).max(0.0);
+    }
+
+    pub fn fijar_limite(&mut self, limite: Vec2) {
+        self.limite = limite;
+    }
+
+    pub fn aplicar_deriva(&mut self, empuje: Vec2, delta: f32) {
+        if !self.esta_derribada() {
+            self.posicion += empuje * delta;
+        }
     }
 
     pub fn derrapar(&mut self, sentido: f32) {
@@ -102,6 +114,12 @@ impl Nave {
     pub fn curar(&mut self) {
         if !self.esta_derribada() {
             self.casco = (self.casco + 1).min(CASCO_COMPLETO);
+        }
+    }
+
+    pub fn asegurar_casco(&mut self, minimo: u32) {
+        if !self.esta_derribada() {
+            self.casco = self.casco.max(minimo.min(CASCO_COMPLETO));
         }
     }
 
@@ -141,10 +159,10 @@ impl Nave {
 
     pub fn avisos_de_borde(&self) -> [f32; 4] {
         [
-            aviso_de_borde(-self.posicion.x, LIMITE_DEL_CAMPO.x),
-            aviso_de_borde(self.posicion.x, LIMITE_DEL_CAMPO.x),
-            aviso_de_borde(self.posicion.y, LIMITE_DEL_CAMPO.y),
-            aviso_de_borde(-self.posicion.y, LIMITE_DEL_CAMPO.y),
+            aviso_de_borde(-self.posicion.x, self.limite.x),
+            aviso_de_borde(self.posicion.x, self.limite.x),
+            aviso_de_borde(self.posicion.y, self.limite.y),
+            aviso_de_borde(-self.posicion.y, self.limite.y),
         ]
     }
 
@@ -167,7 +185,7 @@ impl Nave {
     }
 
     fn exceso(&self) -> Vec2 {
-        self.posicion - self.posicion.clamp(-LIMITE_DEL_CAMPO, LIMITE_DEL_CAMPO)
+        self.posicion - self.posicion.clamp(-self.limite, self.limite)
     }
 
     fn caer(&mut self, delta: f32) {

@@ -6,7 +6,7 @@ pub struct Frase {
     pub texto: &'static str,
 }
 
-const fn brujula(momento: f32, texto: &'static str) -> Frase {
+pub(super) const fn brujula(momento: f32, texto: &'static str) -> Frase {
     Frase {
         momento,
         hablante: Hablante::Brujula,
@@ -14,7 +14,7 @@ const fn brujula(momento: f32, texto: &'static str) -> Frase {
     }
 }
 
-const fn ro(momento: f32, texto: &'static str) -> Frase {
+pub(super) const fn ro(momento: f32, texto: &'static str) -> Frase {
     Frase {
         momento,
         hablante: Hablante::Ro,
@@ -117,9 +117,10 @@ pub const COBRE_DERRIBADA: &str = "COBRE DERRIBADA";
 #[cfg(test)]
 mod pruebas {
     use super::{COSECHADORA, CULTIVOS, FINAL, FUMIGADORES, Frase, SILOS, TRILLADOR, TUTORIAL};
+    use crate::juego::nivel::guion_de_la_incursion::{CAMARA, FUGA, INCURSION, SUCCION};
     use crate::juego::transmisiones::Hablante;
 
-    fn bloques() -> [&'static [Frase]; 7] {
+    fn bloques() -> [&'static [Frase]; 11] {
         [
             &TUTORIAL,
             &CULTIVOS,
@@ -127,6 +128,10 @@ mod pruebas {
             &TRILLADOR,
             &SILOS,
             &COSECHADORA,
+            &SUCCION,
+            &INCURSION,
+            &CAMARA,
+            &FUGA,
             &FINAL,
         ]
     }

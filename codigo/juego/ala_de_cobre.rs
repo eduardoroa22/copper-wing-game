@@ -76,6 +76,7 @@ impl AlaDeCobre {
             }
             Cambio::PantallaCompleta(activa) => return Estado::PantallaCompleta(activa),
             Cambio::Calidad(preferencia) => return Estado::Calidad(preferencia),
+            Cambio::EfectosDeVelocidad(activos) => self.partida.fijar_efectos_de_velocidad(activos),
             Cambio::Volver => {
                 self.opciones.guardar();
                 self.momento = Momento::Portada;
@@ -132,9 +133,10 @@ impl AlaDeCobre {
 
 impl Juego for AlaDeCobre {
     fn crear(almacen: &mut Almacen) -> Resultado<Self> {
-        let partida = Partida::crear(almacen)?;
+        let mut partida = Partida::crear(almacen)?;
         let cinematica = Cinematica::crear(almacen, partida.modelos())?;
         let opciones = Opciones::cargar();
+        partida.fijar_efectos_de_velocidad(opciones.efectos_de_velocidad);
         almacen
             .altavoz
             .fijar_niveles(opciones.nivel_de_musica(), opciones.nivel_de_efectos());
@@ -144,7 +146,9 @@ impl Juego for AlaDeCobre {
             pendientes.push(Estado::PantallaCompleta(true));
         }
         Ok(Self {
-            momento: if Cinematica::arranca_directo() {
+            momento: if Partida::arranca_en_la_incursion() {
+                Momento::Partida
+            } else if Cinematica::arranca_directo() {
                 Momento::Cinematica
             } else {
                 Momento::Portada

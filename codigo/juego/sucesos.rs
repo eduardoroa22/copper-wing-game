@@ -30,4 +30,9 @@ pub enum Suceso {
     AnilloRefresca,
     Teletipo,
     Llave,
+    BocaAbierta,
+    IncursionIniciada,
+    CamaraDeCarga,
+    AvisoAnexoTres,
+    CompuertaDeFuga,
 }

@@ -70,6 +70,10 @@ impl CampoDeSilos {
         self.llenar_hasta_la_entrada();
     }
 
+    pub fn vaciar(&mut self) {
+        self.silos.clear();
+    }
+
     pub fn chocar_con(&mut self, punto: Vec3, radio: f32) -> Option<Vec3> {
         let silo = self
             .silos

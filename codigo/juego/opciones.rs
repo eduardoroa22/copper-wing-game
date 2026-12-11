@@ -5,7 +5,8 @@ use crate::motor::{Calidad, Entrada, Escena, Tecla, Texto, guardar_texto, leer_t
 const ARCHIVO_DE_OPCIONES: &str = "opciones.txt";
 const NIVEL_MAXIMO: u32 = 10;
 const NIVEL_INICIAL: u32 = 8;
-const RENGLONES: usize = 5;
+const RENGLONES: usize = 6;
+const SEPARACION_DE_RENGLONES: f32 = 0.1;
 const TECLAS_ARRIBA: [Tecla; 2] = [Tecla::KeyW, Tecla::ArrowUp];
 const TECLAS_ABAJO: [Tecla; 2] = [Tecla::KeyS, Tecla::ArrowDown];
 const TECLAS_IZQUIERDA: [Tecla; 2] = [Tecla::KeyA, Tecla::ArrowLeft];
@@ -31,6 +32,7 @@ pub enum Cambio {
     Volumenes,
     PantallaCompleta(bool),
     Calidad(Option<Calidad>),
+    EfectosDeVelocidad(bool),
     Volver,
 }
 
@@ -41,6 +43,7 @@ pub struct Opciones {
     pub pantalla_completa: bool,
     pub calidad: Option<Calidad>,
     pub calidad_en_uso: Option<Calidad>,
+    pub efectos_de_velocidad: bool,
     seleccion: usize,
 }
 
@@ -84,8 +87,8 @@ impl Opciones {
         }
         if alguna(entrada, &TECLAS_PARA_ACEPTAR) {
             return match self.seleccion {
-                2 | 3 => self.cambiar(1),
-                4 => Cambio::Volver,
+                2..=4 => self.cambiar(1),
+                5 => Cambio::Volver,
                 _ => Cambio::Nada,
             };
         }
@@ -93,7 +96,8 @@ impl Opciones {
     }
 
     pub fn escribir(&self, escena: &mut Escena) {
-        let pantalla = if self.pantalla_completa { "SÍ" } else { "NO" };
+        let pantalla = si_o_no(self.pantalla_completa);
+        let velocidad = si_o_no(self.efectos_de_velocidad);
         let renglones = [
             format!("MÚSICA   < {:>2} >", self.musica),
             format!("EFECTOS  < {:>2} >", self.efectos),
@@ -102,6 +106,7 @@ impl Opciones {
                 "CALIDAD  < {} >",
                 nombre_de_calidad(self.calidad, self.calidad_en_uso)
             ),
+            format!("EFECTOS DE VELOCIDAD  < {velocidad} >"),
             "VOLVER".to_string(),
         ];
         escena.escribir(Texto::centrado(
@@ -116,7 +121,7 @@ impl Opciones {
             } else {
                 COLOR_NORMAL
             };
-            let altura = 0.12 - numero as f32 * 0.11;
+            let altura = 0.12 - numero as f32 * SEPARACION_DE_RENGLONES;
             if numero == self.seleccion {
                 escena.interfaz.resaltar_renglon(altura, 0.055);
             }
@@ -142,6 +147,7 @@ impl Opciones {
             pantalla_completa: false,
             calidad: None,
             calidad_en_uso: None,
+            efectos_de_velocidad: true,
             seleccion: 0,
         }
     }
@@ -155,6 +161,7 @@ impl Opciones {
                 "efectos" => opciones.efectos = leer_nivel(valor, opciones.efectos),
                 "pantalla_completa" => opciones.pantalla_completa = valor == "si",
                 "calidad" => opciones.calidad = Calidad::desde_clave(valor),
+                "efectos_de_velocidad" => opciones.efectos_de_velocidad = valor != "no",
                 _ => {}
             }
         }
@@ -164,8 +171,13 @@ impl Opciones {
     fn a_texto(&self) -> String {
         let pantalla = if self.pantalla_completa { "si" } else { "no" };
         let calidad = self.calidad.map_or(CALIDAD_AUTOMATICA, Calidad::clave);
+        let velocidad = if self.efectos_de_velocidad {
+            "si"
+        } else {
+            "no"
+        };
         format!(
-            "musica={}\nefectos={}\npantalla_completa={pantalla}\ncalidad={calidad}\n",
+            "musica={}\nefectos={}\npantalla_completa={pantalla}\ncalidad={calidad}\nefectos_de_velocidad={velocidad}\n",
             self.musica, self.efectos
         )
     }
@@ -183,10 +195,18 @@ impl Opciones {
                 self.calidad = calidad_vecina(self.calidad, paso);
                 return Cambio::Calidad(self.calidad);
             }
+            4 => {
+                self.efectos_de_velocidad = !self.efectos_de_velocidad;
+                return Cambio::EfectosDeVelocidad(self.efectos_de_velocidad);
+            }
             _ => return Cambio::Nada,
         }
         Cambio::Volumenes
     }
+}
+
+fn si_o_no(valor: bool) -> &'static str {
+    if valor { "SÍ" } else { "NO" }
 }
 
 fn nombre_de_calidad(calidad: Option<Calidad>, en_uso: Option<Calidad>) -> String {
@@ -230,6 +250,7 @@ mod pruebas {
         opciones.pantalla_completa = true;
         assert_eq!(Opciones::desde_texto(&opciones.a_texto()), opciones);
         opciones.calidad = Some(Calidad::Medio);
+        opciones.efectos_de_velocidad = false;
         assert_eq!(Opciones::desde_texto(&opciones.a_texto()), opciones);
     }
 
@@ -264,6 +285,11 @@ mod pruebas {
         assert_eq!(
             pulsar(&mut opciones, Tecla::Enter),
             Cambio::Calidad(Some(Calidad::Bajo))
+        );
+        pulsar(&mut opciones, Tecla::ArrowDown);
+        assert_eq!(
+            pulsar(&mut opciones, Tecla::Enter),
+            Cambio::EfectosDeVelocidad(false)
         );
         pulsar(&mut opciones, Tecla::ArrowDown);
         assert_eq!(pulsar(&mut opciones, Tecla::Enter), Cambio::Volver);

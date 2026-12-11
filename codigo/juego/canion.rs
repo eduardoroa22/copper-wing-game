@@ -9,6 +9,8 @@ pub struct Canion {
     esta_sobrecalentado: bool,
     espera: f32,
     lado: f32,
+    factor_de_enfriamiento: f32,
+    calor_minimo: f32,
 }
 
 impl Default for Canion {
@@ -18,6 +20,8 @@ impl Default for Canion {
             esta_sobrecalentado: false,
             espera: 0.0,
             lado: 1.0,
+            factor_de_enfriamiento: 1.0,
+            calor_minimo: 0.0,
         }
     }
 }
@@ -25,7 +29,9 @@ impl Default for Canion {
 impl Canion {
     pub fn actualizar(&mut self, gatillo: bool, delta: f32) -> Option<f32> {
         self.espera = (self.espera - delta).max(0.0);
-        self.calor = (self.calor - ENFRIAMIENTO_POR_SEGUNDO * delta).max(0.0);
+        let piso = self.calor_minimo.min(self.calor);
+        let enfriamiento = ENFRIAMIENTO_POR_SEGUNDO * self.factor_de_enfriamiento * delta;
+        self.calor = (self.calor - enfriamiento).max(piso);
         if self.calor <= CALOR_DE_RECUPERACION {
             self.esta_sobrecalentado = false;
         }
@@ -37,6 +43,11 @@ impl Canion {
         self.esta_sobrecalentado = self.calor >= 1.0;
         self.lado = -self.lado;
         Some(self.lado)
+    }
+
+    pub fn fijar_ambiente_termico(&mut self, factor_de_enfriamiento: f32, calor_minimo: f32) {
+        self.factor_de_enfriamiento = factor_de_enfriamiento;
+        self.calor_minimo = calor_minimo;
     }
 
     pub fn enfriar(&mut self) {

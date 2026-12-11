@@ -11,6 +11,10 @@ const COLOR_DE_ENREDADERA: [u8; 3] = [70, 215, 90];
 const COLOR_DE_PANEL_CLARO: [u8; 3] = [176, 104, 62];
 const COLOR_DE_PANEL_OSCURO: [u8; 3] = [70, 78, 74];
 const COLOR_DE_LUZ_DE_RIEGO: [u8; 3] = [60, 230, 210];
+const COLOR_DEL_ACERO_DEL_CONDUCTO: [u8; 3] = [30, 32, 38];
+const COLOR_DE_LA_COSTILLA_DEL_CONDUCTO: [u8; 3] = [70, 44, 36];
+const COLOR_DE_LA_LUZ_DE_EMERGENCIA: [u8; 3] = [120, 20, 14];
+const COLOR_DE_LA_CHATARRA: [u8; 3] = [62, 58, 56];
 
 #[derive(Clone, Copy)]
 pub struct Modelos {
@@ -31,6 +35,10 @@ pub struct Modelos {
     pub panel_claro: IdModelo,
     pub panel_oscuro: IdModelo,
     pub luz_de_riego: IdModelo,
+    pub acero_del_conducto: IdModelo,
+    pub costilla_del_conducto: IdModelo,
+    pub luz_de_emergencia: IdModelo,
+    pub chatarra: IdModelo,
     pub escenario: ModelosDelEscenario,
 }
 
@@ -54,6 +62,10 @@ impl Modelos {
             panel_claro: almacen.crear_caja(COLOR_DE_PANEL_CLARO),
             panel_oscuro: almacen.crear_caja(COLOR_DE_PANEL_OSCURO),
             luz_de_riego: almacen.crear_caja_luminosa(COLOR_DE_LUZ_DE_RIEGO),
+            acero_del_conducto: almacen.crear_caja(COLOR_DEL_ACERO_DEL_CONDUCTO),
+            costilla_del_conducto: almacen.crear_caja(COLOR_DE_LA_COSTILLA_DEL_CONDUCTO),
+            luz_de_emergencia: almacen.crear_caja(COLOR_DE_LA_LUZ_DE_EMERGENCIA),
+            chatarra: almacen.crear_caja(COLOR_DE_LA_CHATARRA),
             escenario: ModelosDelEscenario::cargar(almacen)?,
         })
     }

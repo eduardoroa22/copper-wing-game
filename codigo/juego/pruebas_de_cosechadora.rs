@@ -73,7 +73,7 @@ fn el_casco_detiene_los_disparos_fuera_de_los_puntos_debiles() {
 }
 
 #[test]
-fn las_tres_fases_se_vencen_en_orden() {
+fn las_dos_fases_abren_la_boca_y_la_cosechadora_se_traga_a_cobre() {
     let (mut cosechadora, mut disparos) = en_combate();
     let compuertas = golpear_hasta_cambiar(&mut cosechadora);
     let rotas = compuertas
@@ -81,19 +81,26 @@ fn las_tres_fases_se_vencen_en_orden() {
         .filter(|suceso| **suceso == Suceso::PuntoDebilRoto);
     assert_eq!(rotas.count(), 2);
     assert_eq!(cosechadora.etapa(), Etapa::Tambor);
-    golpear_hasta_cambiar(&mut cosechadora);
-    assert_eq!(cosechadora.etapa(), Etapa::Horno);
+    let tambor = golpear_hasta_cambiar(&mut cosechadora);
+    assert_eq!(tambor.last(), Some(&Suceso::BocaAbierta));
+    assert_eq!(cosechadora.etapa(), Etapa::Succion);
     assert!(cosechadora.puntos_debiles().is_empty());
-    avanzar(&mut cosechadora, &mut disparos, 3.2);
-    let final_del_combate = golpear_hasta_cambiar(&mut cosechadora);
-    assert_eq!(final_del_combate.last(), Some(&Suceso::CosechadoraVencida));
-    assert_eq!(cosechadora.etapa(), Etapa::Retirada);
+    assert!(cosechadora.recibir_disparo(Vec3::ZERO, 500.0).is_none());
+    let antes = cosechadora.transformacion(Vec2::ZERO);
+    avanzar(&mut cosechadora, &mut disparos, 6.0);
+    let despues = cosechadora.transformacion(Vec2::ZERO);
+    assert!(despues.w_axis.z > antes.w_axis.z);
+    assert!(despues.x_axis.length() > antes.x_axis.length());
+    assert_eq!(cosechadora.etapa(), Etapa::Succion);
+    cosechadora.tragar();
+    assert_eq!(cosechadora.etapa(), Etapa::Interior);
+    cosechadora.retirarse();
     avanzar(&mut cosechadora, &mut disparos, 8.5);
     assert_eq!(cosechadora.etapa(), Etapa::Lejana);
 }
 
 #[test]
-fn el_tambor_y_el_horno_disparan() {
+fn el_tambor_dispara() {
     let (mut cosechadora, mut disparos) = en_combate();
     avanzar(&mut cosechadora, &mut disparos, 4.0);
     assert_eq!(disparos.transformaciones().count(), 0);

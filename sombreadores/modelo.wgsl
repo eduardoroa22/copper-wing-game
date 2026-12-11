@@ -44,6 +44,9 @@ const CURVA_DE_LA_NIEBLA: f32 = 1.6;
 const PESO_DE_LA_CURVA: f32 = 0.92;
 const INICIO_DEL_FUNDIDO: f32 = 1.15;
 const FIN_DEL_FUNDIDO: f32 = 1.28;
+const LUZ_AMBIENTE_INTERIOR: f32 = 0.46;
+const TINTE_INTERIOR: vec3<f32> = vec3<f32>(1.0, 0.64, 0.48);
+const INICIO_DE_LA_NIEBLA_INTERIOR: f32 = 20.0;
 
 @vertex
 fn vertice(entrada: EntradaVertice) -> SalidaVertice {
@@ -75,7 +78,10 @@ fn fragmento(entrada: SalidaVertice) -> @location(0) vec4<f32> {
     let silueta = pow(rasante, AGUDEZA_DEL_BORDE);
     let tormenta = camara.pantalla.z;
     let luz_directa = LUZ_DIRECTA * (1.0 - APAGON_DE_TORMENTA * tormenta);
-    let con_borde = color * (LUZ_AMBIENTE + luz_directa * difusa)
+    let interior = clamp(camara.luz.w, 0.0, 1.0);
+    let ambiente = mix(LUZ_AMBIENTE, LUZ_AMBIENTE_INTERIOR, interior);
+    let tinte = mix(vec3<f32>(1.0), TINTE_INTERIOR, interior);
+    let con_borde = color * tinte * (ambiente + luz_directa * difusa)
         + entrada.borde.rgb * entrada.borde.a * silueta;
     let fuerza_del_destello = entrada.destello.a * (1.0 - BORDE_DEL_DESTELLO + BORDE_DEL_DESTELLO * silueta);
     let iluminado = mix(con_borde, entrada.destello.rgb, clamp(fuerza_del_destello, 0.0, 1.0))
@@ -93,7 +99,8 @@ fn pantalla_de(pixel: vec2<f32>) -> vec2<f32> {
 
 fn mezcla_de_niebla(distancia: f32) -> f32 {
     let alcance = mix(camara.niebla.w, ALCANCE_DEL_BANCO_DE_NIEBLA, camara.pantalla.w);
-    let avance = clamp((distancia - INICIO_DE_LA_NIEBLA) / max(alcance - INICIO_DE_LA_NIEBLA, 1.0), 0.0, 1.0);
+    let inicio = mix(INICIO_DE_LA_NIEBLA, INICIO_DE_LA_NIEBLA_INTERIOR, clamp(camara.luz.w, 0.0, 1.0));
+    let avance = clamp((distancia - inicio) / max(alcance - inicio, 1.0), 0.0, 1.0);
     let curva = pow(avance, CURVA_DE_LA_NIEBLA);
     let cola = smoothstep(INICIO_DEL_FUNDIDO * alcance, FIN_DEL_FUNDIDO * alcance, distancia);
     return min(PESO_DE_LA_CURVA * curva + (1.0 - PESO_DE_LA_CURVA) * cola, 1.0);

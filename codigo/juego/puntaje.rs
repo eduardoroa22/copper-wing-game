@@ -48,7 +48,7 @@ fn puntos_de(suceso: &Suceso) -> u32 {
         Suceso::EspantapajarosDerribado => PUNTOS_POR_ESPANTAPAJAROS,
         Suceso::FumigadorDerribado => PUNTOS_POR_FUMIGADOR,
         Suceso::FumigadorDerribadoATiempo => PUNTOS_POR_FUMIGADOR + PREMIO_POR_FUMIGADOR_A_TIEMPO,
-        Suceso::PuntoDebilRoto => PUNTOS_POR_PUNTO_DEBIL,
+        Suceso::PuntoDebilRoto | Suceso::BocaAbierta => PUNTOS_POR_PUNTO_DEBIL,
         Suceso::CosechadoraVencida => PUNTOS_POR_LA_COSECHADORA,
         _ => 0,
     }
