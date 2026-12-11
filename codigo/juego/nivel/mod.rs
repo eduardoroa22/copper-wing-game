@@ -9,7 +9,7 @@ use glam::Vec2;
 use self::guion::{
     COSECHADORA, CULTIVOS, ENJAMBRE, FINAL, FUMIGADORES, Frase, SILOS, TRILLADOR, TUTORIAL,
 };
-use self::guion_de_la_incursion::{CAMARA, FUGA, INCURSION, SUCCION};
+use self::guion_de_la_incursion::{CAMARA, DIENTE_TRABADO, FUGA, INCURSION, SUCCION};
 use super::amenazas::Amenazas;
 use super::sucesos::Suceso;
 use super::transmisiones::Transmisiones;
@@ -124,6 +124,7 @@ impl Nivel {
                 Suceso::IncursionIniciada => self.entrar(Sector::Incursion),
                 Suceso::CamaraDeCarga => self.interrumpir_con(&CAMARA),
                 Suceso::CompuertaDeFuga => self.interrumpir_con(&FUGA),
+                Suceso::EngranajeAtascado => self.intercalar(&DIENTE_TRABADO),
                 Suceso::CosechadoraVencida => self.entrar(Sector::Final),
                 _ => {}
             }
@@ -226,6 +227,11 @@ impl Nivel {
     fn interrumpir_con(&mut self, bloque: &'static [Frase]) {
         self.frases.truncate(self.dichas);
         self.programar(self.tiempo, bloque);
+    }
+
+    fn intercalar(&mut self, bloque: &'static [Frase]) {
+        self.programar(self.tiempo, bloque);
+        self.frases[self.dichas..].sort_by(|una, otra| una.0.total_cmp(&otra.0));
     }
 
     fn programar(&mut self, inicio: f32, bloque: &'static [Frase]) {

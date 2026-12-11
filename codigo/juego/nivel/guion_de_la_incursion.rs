@@ -40,11 +40,13 @@ pub const FUGA: [Frase; 3] = [
     ),
 ];
 
+pub const DIENTE_TRABADO: [Frase; 1] = [ro(0.4, "Diente trabado.")];
+
 pub const TITULO_DE_INCURSION: &str = "INTERIOR · LA COSECHADORA";
 
 #[cfg(test)]
 mod pruebas {
-    use super::{CAMARA, FUGA, INCURSION, SUCCION};
+    use super::{CAMARA, DIENTE_TRABADO, FUGA, INCURSION, SUCCION};
     use crate::juego::transmisiones::Hablante;
 
     #[test]
@@ -52,6 +54,13 @@ mod pruebas {
         let linea = SUCCION[0].texto;
         assert!(linea.contains("3\u{a0}%"));
         assert!(!linea.contains("3 %"));
+    }
+
+    #[test]
+    fn ro_celebra_el_diente_trabado_en_pocas_palabras() {
+        let [frase] = DIENTE_TRABADO;
+        assert_eq!(frase.hablante, Hablante::Ro);
+        assert!(frase.texto.split_whitespace().count() <= 6);
     }
 
     #[test]

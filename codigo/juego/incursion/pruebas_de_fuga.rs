@@ -242,3 +242,22 @@ fn la_fuga_cabe_en_el_presupuesto_y_respeta_la_calidad() {
     }
     assert!(picos[0] > picos[1] && picos[1] > picos[2]);
 }
+
+#[test]
+fn el_punto_seguro_de_la_fuga_saca_a_la_nave_de_cada_viga() {
+    let mut fuga = FugaInterior::default();
+    let mut banco = Banco::nuevo();
+    fuga.activar();
+    for plan in PLAN_DE_VIGAS {
+        while fuga.vigas.iter().all(|viga| viga.plan.paso != plan.paso) {
+            fuga.actualizar(&mut banco.paso());
+        }
+        let viga = fuga.vigas.iter().find(|viga| viga.plan.paso == plan.paso);
+        let alcance = viga.map_or(0.0, |viga| viga.profundidad - 1.0);
+        let seguro = fuga
+            .punto_seguro(plan.centro, alcance)
+            .unwrap_or(plan.centro);
+        let hueco = (seguro - plan.centro).abs() - plan.medio * REDUCCION_DEL_CHOQUE;
+        assert!(hueco.max_element() > 1.0, "{seguro:?} {hueco:?}");
+    }
+}

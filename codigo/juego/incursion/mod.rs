@@ -3,6 +3,8 @@ mod camara_de_carga;
 mod compuerta;
 mod consultas;
 #[cfg(test)]
+mod consultas_de_fuga;
+#[cfg(test)]
 mod consultas_de_sabotaje;
 mod contacto;
 mod contrato;

@@ -26,7 +26,6 @@ pub struct Rodillo {
     centro: f32,
     amplitud: f32,
     periodo: f32,
-    fase: f32,
     tiempo: f32,
     marcas: Marcas,
 }
@@ -40,7 +39,6 @@ impl Rodillo {
             centro,
             amplitud,
             periodo,
-            fase: 0.0,
             tiempo: 0.0,
             marcas: Marcas::default(),
         }
@@ -58,7 +56,7 @@ impl Rodillo {
     }
 
     pub fn lugar_dentro_de(&self, segundos: f32) -> f32 {
-        let angulo = TAU * (self.tiempo + segundos) / self.periodo + self.fase;
+        let angulo = TAU * (self.tiempo + segundos) / self.periodo;
         self.centro + self.amplitud * angulo.sin()
     }
 

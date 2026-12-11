@@ -12,8 +12,10 @@ const FRENTE: f32 = 1.0;
 
 impl Incursion {
     pub fn punto_seguro(&self, yo: Vec2, alcance: f32, velocidad: f32) -> Option<Vec2> {
-        if self.acto != ActoInterior::Conducto {
-            return None;
+        match self.acto {
+            ActoInterior::Conducto => {}
+            ActoInterior::Fuga => return self.fuga.punto_seguro(yo, alcance),
+            _ => return None,
         }
         let obstaculos = &self.obstaculos;
         let llegada = |z: f32| (-z / velocidad.max(1.0)).max(0.0);
