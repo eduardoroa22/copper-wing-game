@@ -155,6 +155,7 @@ impl Incursion {
 
     pub fn ajustar_densidad(&mut self, densidad: f32) {
         self.succion.ajustar_densidad(densidad);
+        self.fuga.ajustar_densidad(densidad);
     }
 
     pub fn piezas_succionadas(&self, semillas: bool) -> impl Iterator<Item = Mat4> + '_ {

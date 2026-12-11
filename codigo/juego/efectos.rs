@@ -70,6 +70,7 @@ impl Efectos {
             Suceso::PuntoDebilRoto | Suceso::BocaAbierta => (140, 45.0, 20.0),
             Suceso::JefeDerribado => (220, 45.0, 24.0),
             Suceso::CosechadoraVencida => (300, 65.0, 45.0),
+            Suceso::SalidaAlCielo => (180, 70.0, 60.0),
             _ => (22, 20.0, 7.0),
         };
         self.chispas.estallar(lugar, cantidad, fuerza);

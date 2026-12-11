@@ -1,3 +1,4 @@
+use super::incursion::SonidosDelInterior;
 use super::sucesos::Suceso;
 use crate::motor::{Altavoz, IdBucle, IdSonido};
 use crate::utilidades::{Azar, barrido, estallido, mezclar, ronroneo, zumbido};
@@ -35,15 +36,56 @@ pub struct Sonidos {
     teletipo: IdSonido,
     llave: IdSonido,
     impacto_en_enemigo: IdSonido,
+    interior: SonidosDelInterior,
+    dentro: bool,
 }
 
 impl Sonidos {
     pub fn crear(altavoz: &mut Altavoz) -> Self {
         let mut azar = Azar::nuevo(SEMILLA);
         let motor = altavoz.registrar_bucle(&ronroneo(120.0, 240, 24, 0.5));
+        let laser = barrido(1500.0, 320.0, 0.14, 0.1);
+        let golpe = mezclar(
+            &estallido(0.35, 0.1, 0.5, &mut azar),
+            &barrido(180.0, 50.0, 0.4, 0.45),
+        );
+        let explosion = mezclar(
+            &estallido(0.45, 0.15, 0.32, &mut azar),
+            &barrido(300.0, 70.0, 0.35, 0.25),
+        );
+        let impacto_en_jefe = mezclar(
+            &barrido(950.0, 600.0, 0.07, 0.14),
+            &estallido(0.08, 0.5, 0.1, &mut azar),
+        );
+        let derrape = mezclar(
+            &estallido(0.28, 0.7, 0.16, &mut azar),
+            &barrido(420.0, 980.0, 0.22, 0.12),
+        );
+        let bomba_florece = mezclar(
+            &estallido(0.9, 0.12, 0.3, &mut azar),
+            &barrido(140.0, 560.0, 0.7, 0.28),
+        );
+        let teletipo = super::cinematica::sonido_del_teletipo();
+        let impacto_en_enemigo = mezclar(
+            &barrido(1300.0, 1100.0, 0.03, 0.12),
+            &estallido(0.03, 0.6, 0.08, &mut azar),
+        );
+        let interior = SonidosDelInterior::crear(
+            altavoz,
+            &[
+                (Suceso::Disparo, &laser),
+                (Suceso::GolpeALaNave, &golpe),
+                (Suceso::SegadorDerribado, &explosion),
+                (Suceso::ImpactoEnJefe, &impacto_en_jefe),
+                (Suceso::Derrape, &derrape),
+                (Suceso::BombaFlorece, &bomba_florece),
+                (Suceso::Teletipo, &teletipo),
+                (Suceso::ImpactoEnEnemigo, &impacto_en_enemigo),
+            ],
+        );
         Self {
             motor: altavoz.iniciar_bucle(motor, SILENCIO_EN_DECIBELIOS),
-            laser: altavoz.registrar(&barrido(1500.0, 320.0, 0.14, 0.1)),
+            laser: altavoz.registrar(&laser),
             sobrecalentamiento: altavoz.registrar(&mezclar(
                 &barrido(420.0, 180.0, 0.45, 0.25),
                 &estallido(0.5, 0.5, 0.06, &mut azar),
@@ -53,14 +95,8 @@ impl Sonidos {
                 &estallido(0.8, 0.06, 0.4, &mut azar),
                 &barrido(140.0, 45.0, 0.6, 0.3),
             )),
-            explosion: altavoz.registrar(&mezclar(
-                &estallido(0.45, 0.15, 0.32, &mut azar),
-                &barrido(300.0, 70.0, 0.35, 0.25),
-            )),
-            golpe: altavoz.registrar(&mezclar(
-                &estallido(0.35, 0.1, 0.5, &mut azar),
-                &barrido(180.0, 50.0, 0.4, 0.45),
-            )),
+            explosion: altavoz.registrar(&explosion),
+            golpe: altavoz.registrar(&golpe),
             derribo: altavoz.registrar(&barrido(700.0, 50.0, 1.6, 0.4)),
             alarma: altavoz.registrar(&mezclar(
                 &barrido(330.0, 660.0, 0.9, 0.3),
@@ -70,23 +106,14 @@ impl Sonidos {
                 &barrido(70.0, 420.0, 0.7, 0.4),
                 &estallido(0.7, 0.08, 0.25, &mut azar),
             )),
-            impacto_en_jefe: altavoz.registrar(&mezclar(
-                &barrido(950.0, 600.0, 0.07, 0.14),
-                &estallido(0.08, 0.5, 0.1, &mut azar),
-            )),
+            impacto_en_jefe: altavoz.registrar(&impacto_en_jefe),
             jefe_derribado: altavoz.registrar(&mezclar(
                 &estallido(1.8, 0.05, 0.55, &mut azar),
                 &barrido(260.0, 30.0, 1.6, 0.4),
             )),
-            derrape: altavoz.registrar(&mezclar(
-                &estallido(0.28, 0.7, 0.16, &mut azar),
-                &barrido(420.0, 980.0, 0.22, 0.12),
-            )),
+            derrape: altavoz.registrar(&derrape),
             bomba_lanzada: altavoz.registrar(&barrido(320.0, 150.0, 0.25, 0.3)),
-            bomba_florece: altavoz.registrar(&mezclar(
-                &estallido(0.9, 0.12, 0.3, &mut azar),
-                &barrido(140.0, 560.0, 0.7, 0.28),
-            )),
+            bomba_florece: altavoz.registrar(&bomba_florece),
             bidon: altavoz.registrar(&mezclar(
                 &barrido(220.0, 520.0, 0.3, 0.3),
                 &barrido(330.0, 780.0, 0.45, 0.2),
@@ -111,12 +138,11 @@ impl Sonidos {
                 &estallido(0.35, 0.25, 0.2, &mut azar),
                 &barrido(660.0, 990.0, 0.3, 0.08),
             )),
-            teletipo: altavoz.registrar(&super::cinematica::sonido_del_teletipo()),
+            teletipo: altavoz.registrar(&teletipo),
             llave: altavoz.registrar(&super::cinematica::sonido_de_la_llave()),
-            impacto_en_enemigo: altavoz.registrar(&mezclar(
-                &barrido(1300.0, 1100.0, 0.03, 0.12),
-                &estallido(0.03, 0.6, 0.08, &mut azar),
-            )),
+            impacto_en_enemigo: altavoz.registrar(&impacto_en_enemigo),
+            interior,
+            dentro: false,
         }
     }
 
@@ -135,6 +161,12 @@ impl Sonidos {
             None => (SILENCIO_EN_DECIBELIOS, RITMO_EN_REPOSO),
         };
         altavoz.ajustar_bucle(motor, volumen, ritmo);
+        self.interior
+            .ajustar_horno(altavoz, self.dentro && intensidad.is_some());
+    }
+
+    pub fn seguir_el_interior(&mut self, dentro: bool) {
+        self.dentro = dentro;
     }
 
     pub fn empezar_musica(&self, altavoz: &mut Altavoz) {
@@ -142,9 +174,20 @@ impl Sonidos {
     }
 
     pub fn anunciar(&self, sucesos: &[Suceso], altavoz: &mut Altavoz) {
-        for sonido in sucesos.iter().filter_map(|suceso| self.sonido_de(*suceso)) {
+        for sonido in sucesos
+            .iter()
+            .filter_map(|suceso| self.sonido_con_eco(*suceso))
+        {
             altavoz.reproducir(sonido);
         }
+    }
+
+    fn sonido_con_eco(&self, suceso: Suceso) -> Option<IdSonido> {
+        let eco = self.dentro.then(|| self.interior.eco_de(suceso)).flatten();
+        self.interior
+            .propio_de(suceso)
+            .or(eco)
+            .or_else(|| self.sonido_de(suceso))
     }
 
     fn sonido_de(&self, suceso: Suceso) -> Option<IdSonido> {

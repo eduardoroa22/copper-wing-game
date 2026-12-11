@@ -38,4 +38,6 @@ pub enum Suceso {
     RoceHeroico,
     EngranajeAtascado,
     ReguladorRoto,
+    ChatarraAvisa,
+    SalidaAlCielo,
 }

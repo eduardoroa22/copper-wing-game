@@ -15,4 +15,5 @@ pub struct Secuestro {
     pub tiempo: f32,
     pub opacidad: f32,
     pub interferencia: f32,
+    pub compacto: bool,
 }

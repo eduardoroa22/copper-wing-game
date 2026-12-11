@@ -122,7 +122,7 @@ fn datos_del_secuestro(secuestro: Secuestro) -> [f32; 4] {
         secuestro.tiempo,
         secuestro.opacidad,
         secuestro.interferencia,
-        0.0,
+        f32::from(secuestro.compacto),
     ]
 }
 

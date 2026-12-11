@@ -33,6 +33,7 @@ pub fn secuestro_en(tiempo: f32) -> Secuestro {
         tiempo,
         opacidad: 1.0 - salida,
         interferencia: entrada.max(salida),
+        compacto: false,
     }
 }
 

@@ -13,6 +13,11 @@ const HUESO_DEL_SECUESTRO: vec3<f32> = vec3<f32>(0.93, 0.90, 0.78);
 const CENTRO_DEL_SELLO: vec2<f32> = vec2<f32>(0.78, -0.03);
 const DIENTES_DEL_SELLO: f32 = 12.0;
 const VUELTA_COMPLETA: f32 = 6.2831853;
+const ALTURA_COMPACTA: f32 = 0.58;
+const ESCALA_COMPACTA: f32 = 0.62;
+const SOMBRA_COMPACTA: f32 = 0.25;
+const PIE_DE_LA_SOMBRA_COMPACTA: vec2<f32> = vec2<f32>(0.18, 0.5);
+const PIE_DE_LA_INTERFERENCIA_COMPACTA: vec2<f32> = vec2<f32>(0.2, 0.36);
 
 fn ruido_del_secuestro(punto: vec2<f32>) -> f32 {
     return fract(sin(dot(punto, vec2<f32>(12.9898, 78.233))) * 43758.5453);
@@ -114,10 +119,19 @@ fn color_del_secuestro(pantalla: vec2<f32>, plano: vec2<f32>, pixel: f32) -> vec
     if (opacidad <= 0.0) {
         return vec4<f32>(0.0);
     }
+    let compacto = interfaz.secuestro.w;
+    let tamanio = mix(1.0, ESCALA_COMPACTA, compacto);
+    let centro = vec2<f32>(0.0, ALTURA_COMPACTA * compacto);
     let banda = floor((pantalla.y * 0.5 + 0.5) * 8.0);
     let desvio = sin(banda * 7.31 + floor(tiempo * 30.0) * 3.7) * 12.0 * pixel * fuerza;
-    let punto = local_de(plano + vec2<f32>(desvio, 0.0), vec2<f32>(0.0));
-    let panel = panel_del_secuestro(punto, pantalla, tiempo, pixel / escala(), pixel);
-    let capa = encimar(panel, interferencia_del_secuestro(pantalla, tiempo, fuerza, pixel));
+    let punto = (local_de(plano + vec2<f32>(desvio, 0.0), vec2<f32>(0.0)) - centro) / tamanio;
+    let panel = panel_del_secuestro(punto, pantalla, tiempo, pixel / escala() / tamanio, pixel);
+    let interferencia = interferencia_del_secuestro(pantalla, tiempo, fuerza, pixel);
+    let pie_de_la_interferencia = smoothstep(PIE_DE_LA_INTERFERENCIA_COMPACTA.x, PIE_DE_LA_INTERFERENCIA_COMPACTA.y, pantalla.y);
+    let alcance = mix(1.0, pie_de_la_interferencia, compacto);
+    let pie_de_la_sombra = smoothstep(PIE_DE_LA_SOMBRA_COMPACTA.x, PIE_DE_LA_SOMBRA_COMPACTA.y, pantalla.y);
+    let sombra = vec4<f32>(0.0, 0.0, 0.0, SOMBRA_COMPACTA * compacto * pie_de_la_sombra);
+    let fondo = select(panel, encimar(sombra, panel), compacto > 0.5);
+    let capa = encimar(fondo, vec4<f32>(interferencia.rgb, interferencia.a * alcance));
     return vec4<f32>(capa.rgb, capa.a * opacidad);
 }
