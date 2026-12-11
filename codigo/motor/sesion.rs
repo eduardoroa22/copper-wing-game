@@ -103,6 +103,7 @@ impl<J: Juego> Sesion<J> {
             self.pintor.rehacer_tuberias(&self.lienzo);
         }
         if calidad != antes.0 {
+            self.pintor.ajustar_ilustraciones(&self.lienzo);
             self.juego.aplicar_calidad(calidad);
         }
     }

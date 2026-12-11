@@ -24,6 +24,15 @@ const SOMBREADOR_DE_INTERFAZ: &str = concat!(
 const SOMBREADOR_DE_TEXTO: &str = include_str!("../../sombreadores/texto.wgsl");
 const SOMBREADOR_DE_RESPLANDOR: &str = include_str!("../../sombreadores/resplandor.wgsl");
 const SOMBREADOR_DE_REESCALADO: &str = include_str!("../../sombreadores/reescalado.wgsl");
+const SOMBREADOR_DE_ILUSTRACIONES: &str = concat!(
+    include_str!("../../sombreadores/ilustracion_comun.wgsl"),
+    include_str!("../../sombreadores/ilustracion.wgsl"),
+);
+const SOMBREADOR_DEL_ASTRO: &str = concat!(
+    include_str!("../../sombreadores/astro.wgsl"),
+    include_str!("../../sombreadores/ilustracion_comun.wgsl"),
+    include_str!("../../sombreadores/cielo_comun.wgsl"),
+);
 
 pub fn crear_disposicion_de_uniforme(dispositivo: &wgpu::Device) -> wgpu::BindGroupLayout {
     dispositivo.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
@@ -185,6 +194,31 @@ pub fn crear_tuberia_de_reescalado(
         escribe_profundidad: false,
         comparacion: wgpu::CompareFunction::Always,
         mezcla: None,
+    };
+    plano.construir(dispositivo)
+}
+
+pub fn crear_tuberia_de_ilustraciones(
+    dispositivo: &wgpu::Device,
+    (formato, muestras): (wgpu::TextureFormat, u32),
+    del_astro: bool,
+    disposiciones: &[Option<&wgpu::BindGroupLayout>],
+    bufers: &[Option<wgpu::VertexBufferLayout>],
+) -> wgpu::RenderPipeline {
+    let plano = Plano {
+        muestras,
+        codigo: if del_astro {
+            SOMBREADOR_DEL_ASTRO
+        } else {
+            SOMBREADOR_DE_ILUSTRACIONES
+        },
+        formato,
+        disposiciones,
+        bufers,
+        caras_ocultas: None,
+        escribe_profundidad: false,
+        comparacion: wgpu::CompareFunction::Always,
+        mezcla: Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING),
     };
     plano.construir(dispositivo)
 }

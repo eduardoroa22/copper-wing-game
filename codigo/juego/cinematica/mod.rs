@@ -9,6 +9,7 @@ mod puestos;
 mod ruidos;
 mod sombras;
 mod taller;
+mod vinetas;
 
 use glam::Vec2;
 
@@ -37,6 +38,7 @@ const COLOR_DEL_DIALOGO: [f32; 3] = [0.95, 0.92, 0.82];
 const COLOR_DEL_TITULO: [f32; 3] = [0.95, 0.6, 0.3];
 const COLOR_DE_LA_SOMBRA: [f32; 3] = [0.02, 0.02, 0.07];
 const FRANJAS: f32 = 0.24;
+const AJUSTE_DEL_GIGANTE: Vec2 = Vec2::new(0.06, -0.16);
 const OSCURIDAD_DE_LA_SOMBRA: f32 = 0.2;
 const OSCURIDAD_DE_LA_LLEGADA: f32 = 0.15;
 const DISTANCIA_DE_NIEBLA: f32 = 1100.0;
@@ -137,6 +139,7 @@ impl Cinematica {
 
     pub fn componer(&self, escena: &mut Escena) {
         let tiempo = self.tiempo;
+        let vineta = vinetas::vineta_en(&self.reparto.modelos.laminas, tiempo);
         escena.ambiente = ambiente_de_verdeluz();
         escena.ambiente.distancia_de_niebla = DISTANCIA_DE_NIEBLA;
         escena.ambiente.tormenta = tormenta(tiempo);
@@ -144,12 +147,19 @@ impl Cinematica {
         let en_el_aviso = (0.0..DURACION_DEL_SECUESTRO).contains(&desde_el_aviso);
         escena.interfaz = Interfaz {
             oculta_indicadores: true,
-            franjas_de_cine: FRANJAS,
+            franjas_de_cine: if vineta.is_some() { 0.0 } else { FRANJAS },
             velo: self.velo(),
             secuestro: en_el_aviso.then(|| secuestro_en(desde_el_aviso)),
             ..Interfaz::default()
         };
         planos::componer_plano(escena, &self.reparto, tiempo);
+        let laminas = &self.reparto.modelos.laminas;
+        if tiempo < INICIO_DE_LA_SOMBRA {
+            laminas.poner_gigante_gaseoso(escena, AJUSTE_DEL_GIGANTE);
+        }
+        if let Some(vineta) = vineta {
+            escena.mostrar(vineta);
+        }
         if en_el_aviso {
             escribir_aviso(escena, desde_el_aviso);
         }

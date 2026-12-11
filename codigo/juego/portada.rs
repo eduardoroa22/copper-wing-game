@@ -114,6 +114,7 @@ impl Portada {
             * Mat4::from_rotation_z((tiempo * 0.7).sin() * 0.18)
             * Mat4::from_rotation_y(PI)
             * Mat4::from_scale(Vec3::splat(TAMANIO_DE_COBRE));
+        modelos.laminas.poner_gigante_gaseoso(escena, Vec2::ZERO);
         escena.agregar(modelos.nave, cobre);
         escena.agregar(
             modelos.cosechadora,

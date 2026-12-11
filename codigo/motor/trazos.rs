@@ -1,3 +1,4 @@
+use super::capa_de_ilustraciones::{CapaDeIlustraciones, Disposiciones};
 use super::capa_de_interfaz::CapaDeInterfaz;
 use super::capa_de_reescalado::CapaDeReescalado;
 use super::capa_de_resplandor::CapaDeResplandor;
@@ -9,6 +10,7 @@ pub struct Trazos {
     pub cielo: wgpu::RenderPipeline,
     pub modelos: wgpu::RenderPipeline,
     pub resplandor: CapaDeResplandor,
+    pub ilustraciones: CapaDeIlustraciones,
     pub interfaz: CapaDeInterfaz,
     pub texto: CapaDeTexto,
     pub reescalado: CapaDeReescalado,
@@ -19,6 +21,7 @@ impl Trazos {
         lienzo: &Lienzo,
         camara: &wgpu::BindGroupLayout,
         textura: &wgpu::BindGroupLayout,
+        ilustracion: &wgpu::BindGroupLayout,
     ) -> Self {
         let dispositivo = &lienzo.dispositivo;
         let (formato, muestras) = (lienzo.formato(), lienzo.muestras());
@@ -36,6 +39,14 @@ impl Trazos {
                 &[Some(camara), Some(textura)],
             ),
             resplandor: CapaDeResplandor::crear(dispositivo, formato, muestras, camara),
+            ilustraciones: CapaDeIlustraciones::crear(
+                dispositivo,
+                (formato, muestras),
+                Disposiciones {
+                    camara,
+                    textura: ilustracion,
+                },
+            ),
             interfaz: CapaDeInterfaz::crear(dispositivo, formato, muestras),
             texto: CapaDeTexto::crear(dispositivo, formato, muestras),
             reescalado: CapaDeReescalado::crear(lienzo),
