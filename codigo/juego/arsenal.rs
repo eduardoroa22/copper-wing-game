@@ -12,8 +12,10 @@ use crate::motor::{Entrada, Interfaz, Tecla};
 const TECLA_DE_DISPARO: Tecla = Tecla::Space;
 const TECLA_DE_BOMBA: Tecla = Tecla::KeyF;
 const TECLAS_DE_DERRAPE: [(Tecla, f32); 2] = [(Tecla::KeyQ, -1.0), (Tecla::KeyE, 1.0)];
-const VELOCIDAD_DEL_LASER: f32 = 240.0;
-const SALIDA_DEL_LASER: Vec3 = Vec3::new(1.05, -0.1, -1.6);
+pub const VELOCIDAD_DEL_LASER: f32 = 240.0;
+pub const VIDA_DEL_LASER: f32 = 1.7;
+pub const SALIDA_DEL_LASER: Vec3 = Vec3::new(1.05, -0.1, -1.6);
+const CONVERGENCIA: f32 = 250.0;
 const SALIDA_DE_LA_BOMBA: Vec3 = Vec3::new(0.0, -0.3, -2.0);
 const BOMBAS_POR_JEFE: u32 = 1;
 
@@ -28,7 +30,7 @@ impl Arsenal {
     pub fn nuevo() -> Self {
         Self {
             canion: Canion::default(),
-            laseres: Proyectiles::nuevos(0.5, 8.0, 1.7),
+            laseres: Proyectiles::nuevos(0.5, 8.0, VIDA_DEL_LASER),
             derrape: Derrape::default(),
             bombas: BombasSemilla::default(),
         }
@@ -108,17 +110,19 @@ impl Arsenal {
     fn disparar(&mut self, gatillo: bool, lugar: Vec3, delta: f32, sucesos: &mut Vec<Suceso>) {
         let estaba_sobrecalentado = self.canion.esta_sobrecalentado();
         if let Some(lado) = self.canion.actualizar(gatillo, delta) {
-            let salida = Vec3::new(
-                SALIDA_DEL_LASER.x * lado,
-                SALIDA_DEL_LASER.y,
-                SALIDA_DEL_LASER.z,
-            );
-            self.laseres
-                .lanzar(lugar + salida, Vec3::NEG_Z * VELOCIDAD_DEL_LASER);
+            let (salida, velocidad) = trayectoria_del_laser(lugar, lado);
+            self.laseres.lanzar(salida, velocidad);
             sucesos.push(Suceso::Disparo);
         }
         if self.canion.esta_sobrecalentado() && !estaba_sobrecalentado {
             sucesos.push(Suceso::Sobrecalentamiento);
         }
     }
+}
+
+pub fn trayectoria_del_laser(lugar: Vec3, lado: f32) -> (Vec3, Vec3) {
+    let salida = lugar + SALIDA_DEL_LASER * Vec3::new(lado, 1.0, 1.0);
+    let convergencia = lugar + Vec3::new(0.0, SALIDA_DEL_LASER.y, -CONVERGENCIA);
+    let rumbo = (convergencia - salida).normalize();
+    (salida, rumbo * VELOCIDAD_DEL_LASER)
 }
