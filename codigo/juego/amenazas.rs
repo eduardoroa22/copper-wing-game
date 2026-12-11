@@ -169,7 +169,7 @@ impl Amenazas {
 
     pub fn blancos(&self) -> Vec<Blanco> {
         let avance = self.avance;
-        let quieto = Vec3::new(0.0, 0.0, avance);
+        let quieto = Vec3::ZERO;
         let jefe = self.jefe.iter().map(|jefe| Blanco {
             centro: jefe.posicion(),
             velocidad: quieto,

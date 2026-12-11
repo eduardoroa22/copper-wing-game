@@ -30,8 +30,9 @@ const CAIDA_DEL_HALO: f32 = 1.5;
 const ADELANTO_MAXIMO: f32 = 1.5;
 const ALCANCE_DEL_BANCO_DE_NIEBLA: f32 = 140.0;
 
-fn transparencia_por_niebla(distancia: f32) -> f32 {
-    let alcance = mix(camara.niebla.w, ALCANCE_DEL_BANCO_DE_NIEBLA, camara.pantalla.w);
+fn transparencia_por_niebla(distancia: f32, es_luz: bool) -> f32 {
+    let banco = select(camara.pantalla.w, 0.0, es_luz);
+    let alcance = mix(camara.niebla.w, ALCANCE_DEL_BANCO_DE_NIEBLA, banco);
     let lejania = clamp(distancia / alcance, 0.0, 1.0);
     return 1.0 - lejania * lejania;
 }
@@ -88,7 +89,7 @@ fn vertice(@builtin(vertex_index) indice: u32, instancia: EntradaInstancia) -> S
     salida.medidas = vec2<f32>(largo, radio);
     salida.color = instancia.color;
     salida.nucleo = instancia.nucleo;
-    salida.niebla = transparencia_por_niebla(distancia);
+    salida.niebla = transparencia_por_niebla(distancia, instancia.nucleo.a > 0.0);
     return salida;
 }
 

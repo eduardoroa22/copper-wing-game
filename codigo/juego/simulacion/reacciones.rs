@@ -15,14 +15,18 @@ pub fn temblor_de(suceso: Suceso) -> Option<f32> {
 }
 
 impl Simulacion {
-    pub(super) fn reaccionar(&mut self, sucesos: &[Suceso]) {
-        for suceso in sucesos {
+    pub(super) fn reaccionar(&mut self, sucesos: &mut Vec<Suceso>) {
+        let mut banco_nuevo = false;
+        for suceso in sucesos.iter() {
             if let Some(fuerza) = temblor_de(*suceso) {
                 self.persecucion.sacudir(fuerza);
             }
             if *suceso == Suceso::FumigadorEscapa {
-                self.banco.activar();
+                banco_nuevo |= self.banco.activar();
             }
+        }
+        if banco_nuevo {
+            sucesos.push(Suceso::BancoDeNiebla);
         }
     }
 

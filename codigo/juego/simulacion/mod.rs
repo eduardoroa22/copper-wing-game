@@ -99,8 +99,8 @@ impl Simulacion {
         self.mover_el_mundo(delta);
         self.resolver_laseres();
         self.resolver_golpes_a_la_nave();
-        let sucesos = self.cerrar_sucesos();
-        self.reaccionar(&sucesos);
+        let mut sucesos = self.cerrar_sucesos();
+        self.reaccionar(&mut sucesos);
         if self.nivel.sector() != self.sector_conocido {
             self.sector_conocido = self.nivel.sector();
             self.puntos_del_sector = self.puntaje.actual();

@@ -142,13 +142,13 @@ impl Sonidos {
     }
 
     pub fn anunciar(&self, sucesos: &[Suceso], altavoz: &mut Altavoz) {
-        for suceso in sucesos {
-            altavoz.reproducir(self.sonido_de(*suceso));
+        for sonido in sucesos.iter().filter_map(|suceso| self.sonido_de(*suceso)) {
+            altavoz.reproducir(sonido);
         }
     }
 
-    fn sonido_de(&self, suceso: Suceso) -> IdSonido {
-        match suceso {
+    fn sonido_de(&self, suceso: Suceso) -> Option<IdSonido> {
+        let sonido = match suceso {
             Suceso::Disparo => self.laser,
             Suceso::Sobrecalentamiento => self.sobrecalentamiento,
             Suceso::ImpactoEnSilo => self.impacto,
@@ -176,6 +176,8 @@ impl Sonidos {
             Suceso::AnilloRefresca => self.refresco,
             Suceso::Teletipo => self.teletipo,
             Suceso::Llave => self.llave,
-        }
+            Suceso::BancoDeNiebla => return None,
+        };
+        Some(sonido)
     }
 }

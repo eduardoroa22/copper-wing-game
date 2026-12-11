@@ -25,6 +25,7 @@ pub enum Suceso {
     ImpactoEnEnemigo,
     FumigadorAvisa,
     FumigadorEscapa,
+    BancoDeNiebla,
     FumigadorDerribadoATiempo,
     AnilloRefresca,
     Teletipo,

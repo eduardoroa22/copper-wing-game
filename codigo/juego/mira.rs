@@ -169,7 +169,7 @@ pub fn hay_blanco_en_la_linea(origen: Vec2, blancos: &[Blanco], holgura: f32) ->
 
 fn esta_en_la_linea(origen: Vec2, blanco: &Blanco, holgura: f32) -> bool {
     let centro = blanco.centro;
-    let cierre = VELOCIDAD_DEL_LASER - blanco.velocidad.z;
+    let cierre = VELOCIDAD_DEL_LASER + blanco.velocidad.z;
     if centro.z >= -CERCANIA_MINIMA || cierre <= 0.0 {
         return false;
     }

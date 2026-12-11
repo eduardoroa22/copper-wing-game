@@ -10,10 +10,12 @@ pub struct BancoDeNiebla {
 }
 
 impl BancoDeNiebla {
-    pub fn activar(&mut self) {
-        if self.tiempo.is_none() && self.enfriamiento <= 0.0 {
+    pub fn activar(&mut self) -> bool {
+        let libre = self.tiempo.is_none() && self.enfriamiento <= 0.0;
+        if libre {
             self.tiempo = Some(0.0);
         }
+        libre
     }
 
     pub fn actualizar(&mut self, delta: f32) {
@@ -64,9 +66,9 @@ mod pruebas {
     #[test]
     fn no_se_acumula_dentro_del_enfriamiento() {
         let mut banco = BancoDeNiebla::default();
-        banco.activar();
+        assert!(banco.activar());
         avanzar(&mut banco, 2.0);
-        banco.activar();
+        assert!(!banco.activar());
         avanzar(&mut banco, 6.0);
         assert_eq!(banco.densidad(), 0.0);
         banco.activar();

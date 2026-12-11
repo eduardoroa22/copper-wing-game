@@ -34,6 +34,7 @@ fn apuntar_durante(mira: &mut EstadoDeLaMira, blancos: &[Blanco], cuadros: u32) 
 fn ve_al_segador_de_frente_y_no_al_de_al_lado_ni_al_lejano() {
     let linea = |blancos: &[Blanco]| hay_blanco_en_la_linea(Vec2::ZERO, blancos, 0.3);
     assert!(linea(&[segador(0.0, -200.0)]));
+    assert!(linea(&[segador(0.0, -400.0)]));
     assert!(!linea(&[segador(6.0, -200.0)]));
     assert!(!linea(&[segador(0.0, -600.0)]));
     assert!(!linea(&[segador(0.0, 5.0)]));

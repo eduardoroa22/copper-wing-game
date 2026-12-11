@@ -101,7 +101,11 @@ fn con_mira(
     DatosDeInterfaz {
         mira_puntos: [cercana.x, cercana.y, lejana.x, lejana.y],
         mira_estado: [mira.alerta, mira.acierto, mira.retroceso, mira.derribo],
-        efectos: [bruma, flanco, altura_del_flanco, f32::from(visible)],
+        efectos: if interfaz.oculta_indicadores {
+            [0.0, 0.0, altura_del_flanco, 0.0]
+        } else {
+            [bruma, flanco, altura_del_flanco, f32::from(visible)]
+        },
         ..datos
     }
 }

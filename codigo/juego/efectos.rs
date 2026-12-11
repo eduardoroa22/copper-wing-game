@@ -62,7 +62,7 @@ impl Efectos {
     pub fn estallar_por(&mut self, suceso: Suceso, lugar: Vec3) {
         let (cantidad, fuerza, radio) = match suceso {
             Suceso::CascoBlindado => (2, 6.0, 2.0),
-            Suceso::ImpactoEnSilo => (5, 9.0, 2.6),
+            Suceso::ImpactoEnSilo | Suceso::ImpactoEnEnemigo => (5, 9.0, 2.6),
             Suceso::ImpactoEnJefe => (5, 12.0, 3.2),
             Suceso::SiloRoto | Suceso::FumigadorDerribado | Suceso::FumigadorDerribadoATiempo => {
                 (40, 28.0, 8.0)

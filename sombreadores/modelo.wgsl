@@ -93,7 +93,7 @@ fn pantalla_de(pixel: vec2<f32>) -> vec2<f32> {
 
 fn mezcla_de_niebla(distancia: f32) -> f32 {
     let alcance = mix(camara.niebla.w, ALCANCE_DEL_BANCO_DE_NIEBLA, camara.pantalla.w);
-    let avance = clamp((distancia - INICIO_DE_LA_NIEBLA) / (alcance - INICIO_DE_LA_NIEBLA), 0.0, 1.0);
+    let avance = clamp((distancia - INICIO_DE_LA_NIEBLA) / max(alcance - INICIO_DE_LA_NIEBLA, 1.0), 0.0, 1.0);
     let curva = pow(avance, CURVA_DE_LA_NIEBLA);
     let cola = smoothstep(INICIO_DEL_FUNDIDO * alcance, FIN_DEL_FUNDIDO * alcance, distancia);
     return min(PESO_DE_LA_CURVA * curva + (1.0 - PESO_DE_LA_CURVA) * cola, 1.0);
