@@ -1,3 +1,5 @@
+use glam::Vec2;
+
 use super::brillos;
 use super::cosechadora::Etapa;
 use super::incursion::{componer_incursion, inicio_de_depuracion};
@@ -145,6 +147,7 @@ impl Partida {
         escena.camara = simulacion.camara();
         escena.interfaz = self.interfaz();
         escena.ambiente = simulacion.ambiente();
+        modelos.laminas.poner_gigante_gaseoso(escena, Vec2::ZERO);
         let nave = &simulacion.nave;
         escena.agregar_resaltado(
             modelos.nave,

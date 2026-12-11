@@ -1,5 +1,6 @@
 use glam::{Mat4, Vec2, Vec3};
 
+use super::ilustracion::{Astro, Ilustracion};
 use super::malla::Instancia;
 use super::resalte::Resalte;
 use super::resplandor::Resplandor;
@@ -96,6 +97,8 @@ pub struct Escena {
     pub ambiente: Ambiente,
     pub interfaz: Interfaz,
     pub retrato: Option<Retrato>,
+    pub astro: Option<Astro>,
+    ilustraciones: Vec<Ilustracion>,
     textos: Vec<Texto>,
     instancias: Vec<(IdModelo, Instancia)>,
     resplandores: Vec<Resplandor>,
@@ -107,6 +110,16 @@ impl Escena {
         self.resplandores.clear();
         self.textos.clear();
         self.retrato = None;
+        self.astro = None;
+        self.ilustraciones.clear();
+    }
+
+    pub fn mostrar(&mut self, ilustracion: Ilustracion) {
+        self.ilustraciones.push(ilustracion);
+    }
+
+    pub fn ilustraciones(&self) -> &[Ilustracion] {
+        &self.ilustraciones
     }
 
     pub fn borrar_textos(&mut self) {

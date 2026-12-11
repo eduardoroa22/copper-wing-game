@@ -23,6 +23,7 @@ mod escenario;
 mod estela;
 mod fumigadores;
 mod incursion;
+mod laminas;
 mod luces_de_la_cosechadora;
 mod mira;
 mod modelos;

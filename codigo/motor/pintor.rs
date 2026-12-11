@@ -2,10 +2,13 @@ use bytemuck::Zeroable;
 use wgpu::util::{BufferInitDescriptor, DeviceExt};
 
 use super::altavoz::Altavoz;
+use super::capa_de_ilustraciones::Lote;
 use super::capa_de_retrato::{CapaDeRetrato, Pincel};
 use super::datos_de_camara::DatosDeCamara;
 use super::escena::{Escena, IdModelo};
 use super::formas;
+use super::galeria::Galeria;
+use super::ilustracion::IdIlustracion;
 use super::lienzo::{Cuadro, Lienzo};
 use super::modelo::DatosModelo;
 use super::modelo_gpu::{MaterialCompartido, ModeloGpu};
@@ -23,6 +26,7 @@ pub struct Pintor {
     disposicion_de_textura: wgpu::BindGroupLayout,
     muestreador: wgpu::Sampler,
     modelos: Vec<ModeloGpu>,
+    galeria: Galeria,
     capa_de_retrato: CapaDeRetrato,
 }
 
@@ -36,6 +40,14 @@ impl Almacen<'_> {
     pub fn cargar_modelo(&mut self, nombre: &str) -> Resultado<IdModelo> {
         let datos = DatosModelo::desde_archivo(&ruta_de_modelo(nombre))?;
         Ok(self.registrar(&datos))
+    }
+
+    pub fn cargar_ilustracion(&mut self, nombre: &str) -> IdIlustracion {
+        self.pintor.galeria.registrar(self.lienzo, nombre)
+    }
+
+    pub fn ilustracion_cargada(&self, id: IdIlustracion) -> bool {
+        self.pintor.galeria.textura(id).is_some()
     }
 
     pub fn crear_caja_luminosa(&mut self, color: [u8; 3]) -> IdModelo {
@@ -81,8 +93,15 @@ impl Pintor {
                 resource: bufer_de_camara.as_entire_binding(),
             }],
         });
+        let galeria = Galeria::crear(dispositivo);
         Self {
-            trazos: Trazos::crear(lienzo, &disposicion_de_camara, &disposicion_de_textura),
+            trazos: Trazos::crear(
+                lienzo,
+                &disposicion_de_camara,
+                &disposicion_de_textura,
+                galeria.disposicion(),
+            ),
+            galeria,
             capa_de_retrato: CapaDeRetrato::crear(dispositivo, &disposicion_de_camara),
             disposicion_de_camara,
             bufer_de_camara,
@@ -98,7 +117,12 @@ impl Pintor {
             lienzo,
             &self.disposicion_de_camara,
             &self.disposicion_de_textura,
+            self.galeria.disposicion(),
         );
+    }
+
+    pub fn ajustar_ilustraciones(&mut self, lienzo: &Lienzo) {
+        self.galeria.ajustar_a_la_calidad(lienzo);
     }
 
     pub fn dibujar(&self, lienzo: &mut Lienzo, escena: &Escena) {
@@ -139,8 +163,13 @@ impl Pintor {
         cuadro: &Cuadro,
         escena: &Escena,
     ) {
+        let (ancho, alto) = lienzo.tamanio();
+        let lote =
+            self.trazos
+                .ilustraciones
+                .preparar(&lienzo.cola, escena, &self.galeria, ancho / alto);
         let mut pase = lienzo.abrir_pase_del_mundo(codificador, cuadro);
-        self.pintar_mundo(&mut pase, lienzo, escena);
+        self.pintar_mundo(&mut pase, lienzo, escena, &lote);
         if let Some(grupo) = lienzo.grupo_intermedio() {
             drop(pase);
             pase = lienzo.abrir_pase_final(
@@ -150,7 +179,9 @@ impl Pintor {
             );
             self.trazos.reescalado.dibujar(&mut pase, grupo);
         }
-        let (ancho, alto) = lienzo.tamanio();
+        self.trazos
+            .ilustraciones
+            .dibujar_pantalla(&mut pase, &lote, &self.grupo_de_camara);
         self.trazos.interfaz.dibujar(
             &lienzo.cola,
             &mut pase,
@@ -163,10 +194,17 @@ impl Pintor {
             .dibujar(&lienzo.cola, &mut pase, escena.textos(), ancho / alto);
     }
 
-    fn pintar_mundo(&self, pase: &mut wgpu::RenderPass, lienzo: &Lienzo, escena: &Escena) {
+    fn pintar_mundo(
+        &self,
+        pase: &mut wgpu::RenderPass,
+        lienzo: &Lienzo,
+        escena: &Escena,
+        lote: &Lote,
+    ) {
         pase.set_bind_group(0, &self.grupo_de_camara, &[]);
         pase.set_pipeline(&self.trazos.cielo);
         pase.draw(0..3, 0..1);
+        self.trazos.ilustraciones.dibujar_astro(pase, lote);
         pase.set_pipeline(&self.trazos.modelos);
         for (indice, modelo) in self.modelos.iter().enumerate() {
             let instancias = escena.instancias_de(IdModelo(indice));

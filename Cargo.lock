@@ -328,6 +328,7 @@ dependencies = [
  "gilrs",
  "glam",
  "gltf",
+ "image",
  "kira",
  "pollster",
  "wgpu",

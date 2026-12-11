@@ -68,6 +68,14 @@ impl Calidad {
         }
     }
 
+    pub fn lado_maximo_de_ilustracion(self) -> u32 {
+        match self {
+            Calidad::Bajo => 1024,
+            Calidad::Medio => 1536,
+            Calidad::Alto | Calidad::Ultra => 2048,
+        }
+    }
+
     pub fn presupuesto(self) -> Presupuesto {
         let (densidad_de_particulas, densidad_de_silos, alcance_de_niebla) = match self {
             Calidad::Bajo => (0.4, 0.6, 0.8),
@@ -143,6 +151,17 @@ mod pruebas {
             Calidad::Ultra.tamanio_interno(1920, 1080, 2048),
             (2048, 1152)
         );
+    }
+
+    #[test]
+    fn las_ilustraciones_se_achican_en_calidad_baja() {
+        assert_eq!(Calidad::Bajo.lado_maximo_de_ilustracion(), 1024);
+        assert_eq!(Calidad::Alto.lado_maximo_de_ilustracion(), 2048);
+        for pareja in Calidad::TODAS.windows(2) {
+            assert!(
+                pareja[0].lado_maximo_de_ilustracion() <= pareja[1].lado_maximo_de_ilustracion()
+            );
+        }
     }
 
     #[test]
