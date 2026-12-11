@@ -107,8 +107,8 @@ impl Sonidos {
             )),
             zumbido: altavoz.registrar(&barrido(90.0, 110.0, 1.2, 0.3)),
             refresco: altavoz.registrar(&estallido(0.5, 0.8, 0.15, &mut azar)),
-            teletipo: altavoz.registrar(&estallido(0.02, 0.9, 0.2, &mut azar)),
-            llave: altavoz.registrar(&barrido(2400.0, 2100.0, 0.09, 0.2)),
+            teletipo: altavoz.registrar(&super::cinematica::sonido_del_teletipo()),
+            llave: altavoz.registrar(&super::cinematica::sonido_de_la_llave()),
         }
     }
 
