@@ -21,6 +21,7 @@ mod ensayo;
 mod escenario;
 mod estela;
 mod fumigadores;
+mod mira;
 mod modelos;
 mod nave;
 mod nivel;
@@ -32,6 +33,8 @@ mod piezas;
 mod piloto_de_ensayo;
 mod portada;
 mod proyectiles;
+#[cfg(test)]
+mod pruebas_de_amenazas;
 #[cfg(test)]
 mod pruebas_de_cosechadora;
 mod puntaje;

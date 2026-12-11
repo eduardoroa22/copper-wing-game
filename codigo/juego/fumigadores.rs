@@ -1,6 +1,6 @@
 use glam::Vec3;
 
-use super::amenazas::Baja;
+use super::amenazas::{Baja, Blanco};
 use super::escenario::{RADIO_DEL_FUMIGADOR, boquillas_del_fumigador, forma_del_fumigador};
 use super::piezas::{Pieza, Piezas};
 use super::sucesos::Suceso;
@@ -152,6 +152,18 @@ impl Fumigadores {
                     ],
                 )
             })
+        })
+    }
+
+    pub fn blancos(&self, avance: f32) -> impl Iterator<Item = Blanco> + '_ {
+        self.fumigadores.iter().map(move |fumigador| Blanco {
+            centro: fumigador.posicion,
+            velocidad: Vec3::new(
+                fumigador.sentido * VELOCIDAD_LATERAL,
+                0.0,
+                avance * FRACCION_DEL_AVANCE,
+            ),
+            radio: RADIO_DEL_FUMIGADOR,
         })
     }
 

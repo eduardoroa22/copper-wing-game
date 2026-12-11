@@ -1,3 +1,4 @@
+mod pantalla;
 #[cfg(test)]
 mod pruebas;
 

@@ -36,6 +36,8 @@ const LUZ_DIRECTA: f32 = 0.45;
 const BRILLO_LUMINOSO: f32 = 1.7;
 const AGUDEZA_DEL_BORDE: f32 = 2.6;
 const BORDE_DEL_DESTELLO: f32 = 0.6;
+const APAGON_DE_TORMENTA: f32 = 0.6;
+const TINTE_DE_TORMENTA: vec3<f32> = vec3<f32>(0.62, 0.66, 0.78);
 
 @vertex
 fn vertice(entrada: EntradaVertice) -> SalidaVertice {
@@ -65,10 +67,13 @@ fn fragmento(entrada: SalidaVertice) -> @location(0) vec4<f32> {
     let hacia_camara = normalize(camara.posicion.xyz - entrada.mundo);
     let rasante = 1.0 - clamp(dot(normal, hacia_camara), 0.0, 1.0);
     let silueta = pow(rasante, AGUDEZA_DEL_BORDE);
-    let con_borde = color * (LUZ_AMBIENTE + LUZ_DIRECTA * difusa)
+    let tormenta = camara.pantalla.z;
+    let luz_directa = LUZ_DIRECTA * (1.0 - APAGON_DE_TORMENTA * tormenta);
+    let con_borde = color * (LUZ_AMBIENTE + luz_directa * difusa)
         + entrada.borde.rgb * entrada.borde.a * silueta;
     let fuerza_del_destello = entrada.destello.a * (1.0 - BORDE_DEL_DESTELLO + BORDE_DEL_DESTELLO * silueta);
-    let iluminado = mix(con_borde, entrada.destello.rgb, clamp(fuerza_del_destello, 0.0, 1.0));
+    let iluminado = mix(con_borde, entrada.destello.rgb, clamp(fuerza_del_destello, 0.0, 1.0))
+        * mix(vec3<f32>(1.0), TINTE_DE_TORMENTA, tormenta);
     let distancia = distance(entrada.mundo, camara.posicion.xyz);
     let lejania = clamp(distancia / camara.niebla.w, 0.0, 1.0);
     let mezcla = lejania * lejania;

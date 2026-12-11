@@ -1,7 +1,10 @@
 use bytemuck::{Pod, Zeroable};
+use glam::{Mat4, Vec2, Vec3};
 use wgpu::util::{BufferInitDescriptor, DeviceExt};
 
+use super::Camara;
 use super::escena::{Interfaz, Panel, Transmision};
+use super::superposiciones::{Mira, Secuestro};
 use super::tablero::escala_del_tablero;
 use super::tuberias;
 
@@ -20,6 +23,10 @@ struct DatosDeInterfaz {
     animo: [f32; 4],
     panel: [f32; 4],
     resaltado: [f32; 4],
+    mira_puntos: [f32; 4],
+    mira_estado: [f32; 4],
+    efectos: [f32; 4],
+    secuestro: [f32; 4],
 }
 
 pub struct CapaDeInterfaz {
@@ -28,7 +35,7 @@ pub struct CapaDeInterfaz {
     grupo: wgpu::BindGroup,
 }
 
-fn datos_de(interfaz: &Interfaz, aspecto: f32) -> DatosDeInterfaz {
+fn datos_de(interfaz: &Interfaz, aspecto: f32, camara: &Camara) -> DatosDeInterfaz {
     let reservas = interfaz.reservas;
     let datos = DatosDeInterfaz {
         bordes: interfaz.avisos_de_borde,
@@ -57,7 +64,18 @@ fn datos_de(interfaz: &Interfaz, aspecto: f32) -> DatosDeInterfaz {
             reservas[1].0,
             reservas[1].1 as f32,
         ],
+        efectos: [
+            interfaz.bruma,
+            interfaz.flanco,
+            interfaz.altura_del_flanco,
+            0.0,
+        ],
+        secuestro: datos_del_secuestro(interfaz.secuestro.unwrap_or_default()),
         ..DatosDeInterfaz::zeroed()
+    };
+    let datos = match &interfaz.mira {
+        Some(mira) => con_mira(datos, mira, interfaz, camara.vista_proyeccion(aspecto)),
+        None => datos,
     };
     let datos = match &interfaz.transmision {
         Some(transmision) => con_transmision(datos, transmision, aspecto),
@@ -67,6 +85,39 @@ fn datos_de(interfaz: &Interfaz, aspecto: f32) -> DatosDeInterfaz {
         Some(panel) => con_panel(datos, panel),
         None => datos,
     }
+}
+
+fn con_mira(
+    datos: DatosDeInterfaz,
+    mira: &Mira,
+    interfaz: &Interfaz,
+    vista_proyeccion: Mat4,
+) -> DatosDeInterfaz {
+    let puntos =
+        proyectar(mira.cercana, vista_proyeccion).zip(proyectar(mira.lejana, vista_proyeccion));
+    let visible = puntos.is_some() && !interfaz.oculta_indicadores;
+    let (cercana, lejana) = puntos.unwrap_or_default();
+    let [bruma, flanco, altura_del_flanco, _] = datos.efectos;
+    DatosDeInterfaz {
+        mira_puntos: [cercana.x, cercana.y, lejana.x, lejana.y],
+        mira_estado: [mira.alerta, mira.acierto, mira.retroceso, mira.derribo],
+        efectos: [bruma, flanco, altura_del_flanco, f32::from(visible)],
+        ..datos
+    }
+}
+
+fn datos_del_secuestro(secuestro: Secuestro) -> [f32; 4] {
+    [
+        secuestro.tiempo,
+        secuestro.opacidad,
+        secuestro.interferencia,
+        0.0,
+    ]
+}
+
+fn proyectar(punto: Vec3, vista_proyeccion: Mat4) -> Option<Vec2> {
+    let recorte = vista_proyeccion * punto.extend(1.0);
+    (recorte.w > 0.01).then(|| Vec2::new(recorte.x, recorte.y) / recorte.w)
 }
 
 fn con_transmision(
@@ -135,12 +186,28 @@ impl CapaDeInterfaz {
         cola: &wgpu::Queue,
         pase: &mut wgpu::RenderPass,
         interfaz: &Interfaz,
+        camara: &Camara,
         aspecto: f32,
     ) {
-        let datos = datos_de(interfaz, aspecto);
+        let datos = datos_de(interfaz, aspecto, camara);
         cola.write_buffer(&self.bufer, 0, bytemuck::bytes_of(&datos));
         pase.set_pipeline(&self.tuberia);
         pase.set_bind_group(0, &self.grupo, &[]);
         pase.draw(0..3, 0..1);
+    }
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::proyectar;
+    use crate::motor::Camara;
+    use glam::{Vec2, Vec3};
+
+    #[test]
+    fn proyecta_lo_de_delante_al_centro_y_descarta_lo_de_detras() {
+        let vista_proyeccion = Camara::default().vista_proyeccion(16.0 / 9.0);
+        let centro = proyectar(Vec3::ZERO, vista_proyeccion);
+        assert!(centro.is_some_and(|punto| punto.abs_diff_eq(Vec2::ZERO, 1e-5)));
+        assert_eq!(proyectar(Vec3::new(0.0, 0.0, 20.0), vista_proyeccion), None);
     }
 }

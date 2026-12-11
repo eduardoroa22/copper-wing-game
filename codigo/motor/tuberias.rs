@@ -2,8 +2,14 @@ use super::malla::{disposicion_de_instancias, disposicion_de_vertices};
 use super::resplandor::disposicion_de_resplandores;
 use super::textura::FORMATO_DE_PROFUNDIDAD;
 
-const SOMBREADOR_DE_MODELOS: &str = include_str!("../../sombreadores/modelo.wgsl");
-const SOMBREADOR_DE_CIELO: &str = include_str!("../../sombreadores/cielo.wgsl");
+const SOMBREADOR_DE_MODELOS: &str = concat!(
+    include_str!("../../sombreadores/modelo.wgsl"),
+    include_str!("../../sombreadores/cielo_comun.wgsl"),
+);
+const SOMBREADOR_DE_CIELO: &str = concat!(
+    include_str!("../../sombreadores/cielo.wgsl"),
+    include_str!("../../sombreadores/cielo_comun.wgsl"),
+);
 const SOMBREADOR_DE_INTERFAZ: &str = concat!(
     include_str!("../../sombreadores/interfaz.wgsl"),
     include_str!("../../sombreadores/interfaz_formas.wgsl"),
@@ -11,6 +17,9 @@ const SOMBREADOR_DE_INTERFAZ: &str = concat!(
     include_str!("../../sombreadores/interfaz_tablero.wgsl"),
     include_str!("../../sombreadores/interfaz_marcadores.wgsl"),
     include_str!("../../sombreadores/interfaz_radio.wgsl"),
+    include_str!("../../sombreadores/interfaz_mira.wgsl"),
+    include_str!("../../sombreadores/interfaz_efectos.wgsl"),
+    include_str!("../../sombreadores/interfaz_secuestro.wgsl"),
 );
 const SOMBREADOR_DE_TEXTO: &str = include_str!("../../sombreadores/texto.wgsl");
 const SOMBREADOR_DE_RESPLANDOR: &str = include_str!("../../sombreadores/resplandor.wgsl");

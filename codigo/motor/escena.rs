@@ -3,6 +3,7 @@ use glam::{Mat4, Vec2, Vec3};
 use super::malla::Instancia;
 use super::resalte::Resalte;
 use super::resplandor::Resplandor;
+use super::superposiciones::{Mira, Secuestro};
 use super::tablero::Recuadro;
 use super::{Camara, Texto};
 
@@ -13,6 +14,8 @@ pub struct Ambiente {
     pub direccion_de_luz: Vec3,
     pub color_de_niebla: Vec3,
     pub distancia_de_niebla: f32,
+    pub tormenta: f32,
+    pub banco_de_niebla: f32,
 }
 
 impl Default for Ambiente {
@@ -21,6 +24,8 @@ impl Default for Ambiente {
             direccion_de_luz: Vec3::Y,
             color_de_niebla: Vec3::ONE,
             distancia_de_niebla: 1000.0,
+            tormenta: 0.0,
+            banco_de_niebla: 0.0,
         }
     }
 }
@@ -42,6 +47,11 @@ pub struct Interfaz {
     pub transmision: Option<Transmision>,
     pub panel: Option<Panel>,
     pub franjas_de_cine: f32,
+    pub mira: Option<Mira>,
+    pub bruma: f32,
+    pub flanco: f32,
+    pub altura_del_flanco: f32,
+    pub secuestro: Option<Secuestro>,
 }
 
 const CENTRO_DEL_RENGLON: f32 = 0.6;

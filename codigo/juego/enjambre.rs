@@ -2,6 +2,7 @@ use std::f32::consts::PI;
 
 use glam::{Mat4, Vec2, Vec3};
 
+use super::amenazas::Blanco;
 use super::proyectiles::Proyectiles;
 use super::trampa::{Trampa, atrapa};
 use crate::utilidades::Azar;
@@ -126,6 +127,14 @@ impl Enjambre {
         self.segadores.iter().map(Segador::transformacion)
     }
 
+    pub fn blancos(&self, avance: f32) -> impl Iterator<Item = Blanco> + '_ {
+        self.segadores.iter().map(move |segador| Blanco {
+            centro: segador.posicion(),
+            velocidad: segador.velocidad(avance),
+            radio: RADIO_DE_CHOQUE,
+        })
+    }
+
     fn lanzar_oleada(&mut self, objetivo: Vec2) {
         let desvio = Vec2::new(
             self.azar
@@ -163,6 +172,15 @@ impl Segador {
 
     fn posicion(&self) -> Vec3 {
         self.ancla + (self.vaiven() * AMPLITUD_DEL_VAIVEN).extend(0.0)
+    }
+
+    fn velocidad(&self, avance: f32) -> Vec3 {
+        let ritmo = Vec2::new(
+            (self.tiempo * RITMO_DEL_VAIVEN.x + self.fase).cos(),
+            -(self.tiempo * RITMO_DEL_VAIVEN.y + self.fase).sin(),
+        ) * RITMO_DEL_VAIVEN
+            * AMPLITUD_DEL_VAIVEN;
+        ritmo.extend(avance * self.fraccion_del_avance())
     }
 
     fn fraccion_del_avance(&self) -> f32 {

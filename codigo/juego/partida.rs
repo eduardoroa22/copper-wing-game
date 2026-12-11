@@ -2,6 +2,7 @@ use glam::{Mat4, Vec3};
 
 use super::ambiente::ambiente_de_verdeluz;
 use super::brillos;
+use super::mira::EstadoDeLaMira;
 use super::modelos::Modelos;
 use super::nave::CASCO_COMPLETO;
 use super::piezas::TODAS_LAS_PIEZAS;
@@ -32,6 +33,7 @@ pub struct Partida {
     sonidos: Sonidos,
     modelos: Modelos,
     mejor_guardado: u32,
+    mira: EstadoDeLaMira,
 }
 
 impl Partida {
@@ -87,6 +89,8 @@ impl Partida {
             ..Interfaz::default()
         };
         simulacion.arsenal.anotar_en(&mut interfaz);
+        simulacion.anotar_efectos_en(&mut interfaz);
+        self.mira.anotar_en(&mut interfaz, simulacion);
         interfaz
     }
 
@@ -112,11 +116,13 @@ impl Partida {
             mejor_guardado,
             sonidos: Sonidos::crear(almacen.altavoz),
             modelos: Modelos::cargar(almacen)?,
+            mira: EstadoDeLaMira::default(),
         })
     }
 
     pub fn actualizar(&mut self, entrada: &Entrada, altavoz: &mut Altavoz, delta: f32) {
         let sucesos = self.simulacion.avanzar(entrada, delta);
+        self.mira.actualizar(&sucesos, &self.simulacion, delta);
         self.sonidos.anunciar(&sucesos, altavoz);
         let termino_un_intento = sucesos
             .iter()
@@ -135,6 +141,7 @@ impl Partida {
         escena.camara = simulacion.persecucion.camara(simulacion.turbo.nivel());
         escena.interfaz = self.interfaz();
         escena.ambiente = ambiente_de_verdeluz();
+        escena.ambiente.banco_de_niebla = simulacion.banco_de_niebla();
         let nave = &simulacion.nave;
         escena.agregar_resaltado(
             modelos.nave,
@@ -152,6 +159,11 @@ impl Partida {
             modelos.cosechadora,
             amenazas.cosechadora(centro_de_camara),
             RESALTE_ENEMIGO,
+        );
+        escena.agregar_resplandores(
+            amenazas
+                .resplandores_de_la_cosechadora(centro_de_camara)
+                .into_iter(),
         );
         escena.agregar_varios(modelos.punto_debil, amenazas.seniales_de_puntos_debiles());
         escena.agregar_varios_resaltados(

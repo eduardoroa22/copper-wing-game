@@ -98,6 +98,10 @@ impl Trillador {
         self.posicion
     }
 
+    pub fn radio(&self) -> f32 {
+        RADIO_DE_CHOQUE
+    }
+
     pub fn vida_restante(&self) -> f32 {
         self.vida as f32 / self.vida_inicial.max(1) as f32
     }

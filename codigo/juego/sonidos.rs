@@ -30,6 +30,10 @@ pub struct Sonidos {
     bomba_florece: IdSonido,
     bidon: IdSonido,
     semilla: IdSonido,
+    zumbido: IdSonido,
+    refresco: IdSonido,
+    teletipo: IdSonido,
+    llave: IdSonido,
 }
 
 impl Sonidos {
@@ -101,6 +105,10 @@ impl Sonidos {
                 ),
                 &barrido(220.0, 660.0, 2.4, 0.25),
             )),
+            zumbido: altavoz.registrar(&barrido(90.0, 110.0, 1.2, 0.3)),
+            refresco: altavoz.registrar(&estallido(0.5, 0.8, 0.15, &mut azar)),
+            teletipo: altavoz.registrar(&estallido(0.02, 0.9, 0.2, &mut azar)),
+            llave: altavoz.registrar(&barrido(2400.0, 2100.0, 0.09, 0.2)),
         }
     }
 
@@ -153,6 +161,13 @@ impl Sonidos {
             Suceso::BombaFlorece => self.bomba_florece,
             Suceso::BidonRecogido => self.bidon,
             Suceso::SemillaRecogida => self.semilla,
+            Suceso::ImpactoEnEnemigo => self.impacto,
+            Suceso::FumigadorDerribadoATiempo => self.silo_roto,
+            Suceso::FumigadorAvisa => self.zumbido,
+            Suceso::FumigadorEscapa => self.zumbido,
+            Suceso::AnilloRefresca => self.refresco,
+            Suceso::Teletipo => self.teletipo,
+            Suceso::Llave => self.llave,
         }
     }
 }

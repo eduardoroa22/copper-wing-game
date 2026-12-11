@@ -164,6 +164,11 @@ impl Lienzo {
         &self.muestreo.disposicion
     }
 
+    pub fn tamanio_del_mundo(&self) -> (f32, f32) {
+        let (ancho, alto) = self.tamanio_interno();
+        (ancho as f32, alto as f32)
+    }
+
     pub fn tamanio(&self) -> (f32, f32) {
         (
             self.configuracion.width as f32,

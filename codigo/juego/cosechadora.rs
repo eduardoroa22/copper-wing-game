@@ -3,6 +3,7 @@ use glam::{Mat4, Vec2, Vec3};
 use super::amenazas::Baja;
 use super::proyectiles::Proyectiles;
 use super::sucesos::Suceso;
+use crate::motor::Resplandor;
 use crate::utilidades::factor_de_suavizado;
 
 const LUGAR_LEJANO: Vec3 = Vec3::new(40.0, 38.0, -400.0);
@@ -161,6 +162,10 @@ impl Cosechadora {
 
     pub fn tiempo_en_etapa(&self) -> f32 {
         self.tiempo_en_etapa
+    }
+
+    pub fn resplandores(&self, _centro_de_camara: Vec2) -> Vec<Resplandor> {
+        Vec::new()
     }
 
     pub fn transformacion(&self, centro_de_camara: Vec2) -> Mat4 {

@@ -2,7 +2,7 @@ use std::f32::consts::TAU;
 
 use glam::{Vec2, Vec3};
 
-use super::amenazas::Baja;
+use super::amenazas::{Baja, Blanco};
 use super::escenario::{
     ALTURA_DE_LA_CABEZA, RADIO_DE_LA_CABEZA, baliza_del_espantapajaros, boca_del_espantapajaros,
     forma_de_la_terraza, forma_del_espantapajaros,
@@ -168,6 +168,14 @@ impl Cultivos {
                 Resplandor::redondo(lugar, RADIO_DE_LA_BALIZA * pulso, COLOR_DE_LA_BALIZA)
                     .con_nucleo(NUCLEO_DE_LA_BALIZA, TAMANIO_DEL_NUCLEO_DE_LA_BALIZA)
             })
+    }
+
+    pub fn blancos(&self, avance: f32) -> impl Iterator<Item = Blanco> + '_ {
+        self.espantapajaros.iter().map(move |vigia| Blanco {
+            centro: vigia.cabeza,
+            velocidad: Vec3::new(0.0, 0.0, avance),
+            radio: RADIO_DE_LA_CABEZA + HOLGURA_DEL_CHOQUE,
+        })
     }
 
     #[cfg(test)]
