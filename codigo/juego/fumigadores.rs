@@ -2,6 +2,7 @@ use glam::Vec3;
 
 use super::amenazas::{Baja, Blanco};
 use super::escenario::{RADIO_DEL_FUMIGADOR, boquillas_del_fumigador, forma_del_fumigador};
+use super::nubes_toxicas::NubesToxicas;
 use super::piezas::{Pieza, Piezas};
 use super::sucesos::Suceso;
 use super::trampa::{Trampa, atrapa};
@@ -20,19 +21,6 @@ const FRACCION_DEL_AVANCE: f32 = 0.3;
 const LIMITE_TRASERO: f32 = 25.0;
 const VIDA: u32 = 4;
 const RITMO_DE_NUBES: f32 = 0.4;
-const TAMANIO_INICIAL_DE_NUBE: f32 = 2.0;
-const TAMANIO_FINAL_DE_NUBE: f32 = 8.5;
-const CRECIMIENTO_DE_NUBE: f32 = 1.6;
-const CAIDA_DE_NUBE: f32 = 1.5;
-const BOCANADAS: [(Vec3, f32); 4] = [
-    (Vec3::new(0.0, 0.0, 0.0), 1.0),
-    (Vec3::new(0.55, 0.3, 0.2), 0.75),
-    (Vec3::new(-0.5, -0.15, -0.3), 0.8),
-    (Vec3::new(0.1, 0.45, -0.2), 0.6),
-];
-const COLOR_DEL_HUMO: [f32; 3] = [0.62, 0.68, 0.48];
-const COBERTURA_DEL_HUMO: f32 = 0.8;
-const VIDA_DEL_HUMO: f32 = 3.5;
 const SEMILLA: u32 = 5150;
 
 struct Fumigador {
@@ -42,14 +30,9 @@ struct Fumigador {
     espera_de_nube: f32,
 }
 
-struct Nube {
-    posicion: Vec3,
-    edad: f32,
-}
-
 pub struct Fumigadores {
     fumigadores: Vec<Fumigador>,
-    nubes: Vec<Nube>,
+    nubes: NubesToxicas,
     azar: Azar,
     espera: f32,
 }
@@ -58,7 +41,7 @@ impl Fumigadores {
     pub fn nuevos() -> Self {
         Self {
             fumigadores: Vec::new(),
-            nubes: Vec::new(),
+            nubes: NubesToxicas::default(),
             azar: Azar::nuevo(SEMILLA),
             espera: PRIMERA_ESPERA,
         }
@@ -85,22 +68,18 @@ impl Fumigadores {
             fumigador.espera_de_nube -= delta;
             if fumigador.espera_de_nube <= 0.0 {
                 fumigador.espera_de_nube = RITMO_DE_NUBES;
-                self.nubes.push(Nube {
-                    posicion: boquillas_del_fumigador(fumigador.posicion, fumigador.sentido),
-                    edad: 0.0,
-                });
+                self.nubes.soltar(boquillas_del_fumigador(
+                    fumigador.posicion,
+                    fumigador.sentido,
+                ));
             }
         }
-        for nube in &mut self.nubes {
-            nube.posicion.z += velocidad_de_avance * delta;
-            nube.posicion.y -= CAIDA_DE_NUBE * delta;
-            nube.edad += delta;
-        }
+        self.nubes
+            .actualizar(velocidad_de_avance, delta, LIMITE_TRASERO);
         self.fumigadores.retain(|fumigador| {
             fumigador.posicion.x.abs() <= LATERAL_DE_ENTRADA + 5.0
                 && fumigador.posicion.z <= LIMITE_TRASERO
         });
-        self.nubes.retain(|nube| nube.posicion.z <= LIMITE_TRASERO);
     }
 
     pub fn recibir_disparo(&mut self, punto: Vec3, radio: f32) -> Option<Baja> {
@@ -133,26 +112,7 @@ impl Fumigadores {
     }
 
     pub fn humo(&self) -> impl Iterator<Item = Resplandor> + '_ {
-        self.nubes.iter().flat_map(|nube| {
-            let crecimiento = (nube.edad / CRECIMIENTO_DE_NUBE).min(1.0);
-            let radio = TAMANIO_INICIAL_DE_NUBE
-                + (TAMANIO_FINAL_DE_NUBE - TAMANIO_INICIAL_DE_NUBE) * crecimiento;
-            let desvanecido = (1.0 - nube.edad / VIDA_DEL_HUMO).clamp(0.0, 1.0);
-            BOCANADAS.iter().map(move |(desvio, tamanio)| {
-                let [rojo, verde, azul] = COLOR_DEL_HUMO;
-                let cobertura = COBERTURA_DEL_HUMO * desvanecido;
-                Resplandor::redondo(
-                    nube.posicion + *desvio * radio,
-                    radio * tamanio,
-                    [
-                        rojo * cobertura,
-                        verde * cobertura,
-                        azul * cobertura,
-                        cobertura,
-                    ],
-                )
-            })
-        })
+        self.nubes.humo()
     }
 
     pub fn blancos(&self, avance: f32) -> impl Iterator<Item = Blanco> + '_ {

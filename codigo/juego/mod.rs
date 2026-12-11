@@ -25,6 +25,7 @@ mod mira;
 mod modelos;
 mod nave;
 mod nivel;
+mod nubes_toxicas;
 mod opciones;
 mod partida;
 mod persecucion;
