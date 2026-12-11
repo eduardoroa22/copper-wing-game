@@ -101,14 +101,14 @@ fn panel_del_secuestro(punto: vec2<f32>, pantalla: vec2<f32>, tiempo: f32, pixel
     return encimar(capa, vec4<f32>(ROJO_DEL_SECUESTRO, borde));
 }
 
-fn interferencia_del_secuestro(pantalla: vec2<f32>, tiempo: f32, fuerza: f32, pixel: f32) -> vec4<f32> {
+fn nieve_de_interferencia(pantalla: vec2<f32>, tiempo: f32, fuerza: f32, pixel: f32, tinte: vec3<f32>) -> vec4<f32> {
     let cuadro = floor(tiempo * 60.0);
     let celda = floor(vec2<f32>(pantalla.x / pixel / 3.0, pantalla.y / pixel / 2.0));
     let nieve = ruido_del_secuestro(celda + vec2<f32>(cuadro * 1.7, cuadro * 3.1));
     let fila = floor(pantalla.y / pixel / 14.0);
     let banda = step(0.55, ruido_del_secuestro(vec2<f32>(fila, cuadro)));
     let gris = vec3<f32>(0.55 + 0.45 * nieve);
-    let color = mix(gris, ROJO_DEL_SECUESTRO, 0.35 * banda);
+    let color = mix(gris, tinte, 0.35 * banda);
     return vec4<f32>(color, fuerza * (0.2 + 0.55 * banda) * nieve);
 }
 
@@ -126,7 +126,7 @@ fn color_del_secuestro(pantalla: vec2<f32>, plano: vec2<f32>, pixel: f32) -> vec
     let desvio = sin(banda * 7.31 + floor(tiempo * 30.0) * 3.7) * 12.0 * pixel * fuerza;
     let punto = (local_de(plano + vec2<f32>(desvio, 0.0), vec2<f32>(0.0)) - centro) / tamanio;
     let panel = panel_del_secuestro(punto, pantalla, tiempo, pixel / escala() / tamanio, pixel);
-    let interferencia = interferencia_del_secuestro(pantalla, tiempo, fuerza, pixel);
+    let interferencia = nieve_de_interferencia(pantalla, tiempo, fuerza, pixel, ROJO_DEL_SECUESTRO);
     let pie_de_la_interferencia = smoothstep(PIE_DE_LA_INTERFERENCIA_COMPACTA.x, PIE_DE_LA_INTERFERENCIA_COMPACTA.y, pantalla.y);
     let alcance = mix(1.0, pie_de_la_interferencia, compacto);
     let pie_de_la_sombra = smoothstep(PIE_DE_LA_SOMBRA_COMPACTA.x, PIE_DE_LA_SOMBRA_COMPACTA.y, pantalla.y);

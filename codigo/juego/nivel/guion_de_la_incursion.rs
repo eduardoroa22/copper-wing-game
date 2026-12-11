@@ -1,16 +1,20 @@
-use super::guion::{Frase, brujula, ro};
+use super::guion::{Frase, brujula, brujula_con, ro, ro_con};
+use crate::juego::gestos::GestoDeBrujula::{Azul, Roja, Verde};
+use crate::juego::gestos::GestoDeRo::{Decidida, Sonrisa};
 
 pub const SUCCION: [Frase; 2] = [
-    brujula(
+    brujula_con(
         1.0,
+        Azul,
         "Temperatura interna: 420 grados. Probabilidad de supervivencia: 3\u{a0}%. No entres.",
     ),
-    ro(6.2, "Sujétate."),
+    ro_con(6.2, Decidida, "Sujétate."),
 ];
 
 pub const INCURSION: [Frase; 3] = [
-    brujula(
+    brujula_con(
         1.5,
+        Azul,
         "420 grados. El cañón tarda casi el doble en enfriar. Ráfagas cortas.",
     ),
     ro(6.5, "Ráfagas cortas. Entendido."),
@@ -21,26 +25,29 @@ pub const INCURSION: [Frase; 3] = [
 ];
 
 pub const CAMARA: [Frase; 2] = [
-    brujula(
+    brujula_con(
         0.5,
+        Roja,
         "Cámara de carga. Tres reguladores sujetan la cosecha. ¡Y vienen Segadores!",
     ),
-    ro(5.5, "A romperlos."),
+    ro_con(5.5, Decidida, "A romperlos."),
 ];
 
 pub const FUGA: [Frase; 3] = [
-    brujula(
+    brujula_con(
         3.8,
+        Verde,
         "¡Compuerta abierta! Todo el turbo, la cosecha sale con nosotros.",
     ),
-    ro(8.9, "¡A fondo!"),
-    brujula(
+    ro_con(8.9, Decidida, "¡A fondo!"),
+    brujula_con(
         11.5,
+        Verde,
         "Luz de salida a 525 metros. Cielo despejado, humedad: 64\u{a0}%.",
     ),
 ];
 
-pub const DIENTE_TRABADO: [Frase; 1] = [ro(0.4, "Diente trabado.")];
+pub const DIENTE_TRABADO: [Frase; 1] = [ro_con(0.4, Sonrisa, "Diente trabado.")];
 
 pub const TITULO_DE_INCURSION: &str = "INTERIOR · LA COSECHADORA";
 
@@ -59,18 +66,22 @@ mod pruebas {
     #[test]
     fn ro_celebra_el_diente_trabado_en_pocas_palabras() {
         let [frase] = DIENTE_TRABADO;
-        assert_eq!(frase.hablante, Hablante::Ro);
+        assert_eq!(frase.gesto.hablante(), Hablante::Ro);
         assert!(frase.texto.split_whitespace().count() <= 6);
     }
 
     #[test]
     fn cada_acto_del_interior_tiene_voz_de_los_dos() {
         for bloque in [&SUCCION[..], &INCURSION[..], &CAMARA[..], &FUGA[..]] {
-            assert!(bloque.iter().any(|frase| frase.hablante == Hablante::Ro));
             assert!(
                 bloque
                     .iter()
-                    .any(|frase| frase.hablante == Hablante::Brujula)
+                    .any(|frase| frase.gesto.hablante() == Hablante::Ro)
+            );
+            assert!(
+                bloque
+                    .iter()
+                    .any(|frase| frase.gesto.hablante() == Hablante::Brujula)
             );
         }
     }

@@ -1,23 +1,34 @@
-use crate::juego::transmisiones::Hablante;
+use super::guion_de_la_incursion::{CAMARA, DIENTE_TRABADO, FUGA, INCURSION, SUCCION};
+use crate::juego::gestos::Gesto;
+use crate::juego::gestos::GestoDeBrujula::{self, Azul, Roja, Verde};
+use crate::juego::gestos::GestoDeRo::{self, Alerta, Decidida, Sonrisa};
 
 pub struct Frase {
     pub momento: f32,
-    pub hablante: Hablante,
+    pub gesto: Gesto,
     pub texto: &'static str,
 }
 
 pub(super) const fn brujula(momento: f32, texto: &'static str) -> Frase {
+    brujula_con(momento, GestoDeBrujula::Ambar, texto)
+}
+
+pub(super) const fn brujula_con(momento: f32, gesto: GestoDeBrujula, texto: &'static str) -> Frase {
     Frase {
         momento,
-        hablante: Hablante::Brujula,
+        gesto: Gesto::Brujula(gesto),
         texto,
     }
 }
 
 pub(super) const fn ro(momento: f32, texto: &'static str) -> Frase {
+    ro_con(momento, GestoDeRo::Seria, texto)
+}
+
+pub(super) const fn ro_con(momento: f32, gesto: GestoDeRo, texto: &'static str) -> Frase {
     Frase {
         momento,
-        hablante: Hablante::Ro,
+        gesto: Gesto::Ro(gesto),
         texto,
     }
 }
@@ -44,14 +55,14 @@ pub const TUTORIAL: [Frase; 8] = [
         29.0,
         "Mayúscula: turbo. Los bidones recargan el derrape. Las semillas doradas, el casco.",
     ),
-    ro(35.5, "Suficiente, Brújula."),
+    ro_con(35.5, Decidida, "Suficiente, Brújula."),
     brujula(
         37.5,
         "Última cosa: un chorro de riego enfría el cañón un 30 %. Tú decides.",
     ),
 ];
 
-pub const ENJAMBRE: [Frase; 1] = [ro(0.0, "Muchos. Bien.")];
+pub const ENJAMBRE: [Frase; 1] = [ro_con(0.0, Sonrisa, "Muchos. Bien.")];
 
 pub const CULTIVOS: [Frase; 1] = [brujula(
     0.0,
@@ -63,16 +74,17 @@ pub const FUMIGADORES: [Frase; 2] = [
         0.0,
         "Fumigador a la vista. Su nube no hace daño, pero no deja ver nada. Humedad: 100 %.",
     ),
-    ro(6.0, "Por encima, entonces."),
+    ro_con(6.0, Decidida, "Por encima, entonces."),
 ];
 
 pub const TRILLADOR: [Frase; 3] = [
-    brujula(
+    brujula_con(
         0.0,
+        Roja,
         "Contacto pesado al frente: un Trillador. 38 toneladas de rodillo con púas.",
     ),
-    brujula(14.0, "¡Gira a la izquierda!"),
-    brujula(16.5, "…Eso quise decir."),
+    brujula_con(14.0, Roja, "¡Gira a la izquierda!"),
+    brujula_con(16.5, Azul, "…Eso quise decir."),
 ];
 
 pub const SILOS: [Frase; 2] = [
@@ -80,18 +92,20 @@ pub const SILOS: [Frase; 2] = [
         1.0,
         "Entrando en Los Silos. Humedad interior: 11 %. Ideal para el grano, pésimo para chocar.",
     ),
-    brujula(
+    brujula_con(
         37.0,
+        Azul,
         "Mitad del túnel. Velocidad: 1,2 veces la recomendada por el fabricante.",
     ),
 ];
 
 pub const COSECHADORA: [Frase; 3] = [
-    brujula(
+    brujula_con(
         1.0,
+        Roja,
         "Fin del túnel. Firma térmica del tamaño de una montaña al frente.",
     ),
-    ro(7.0, "La veo."),
+    ro_con(7.0, Alerta, "La veo."),
     brujula(
         10.0,
         "Puntos débiles marcados en dorado. Lo demás es blindaje de 40 centímetros.",
@@ -99,11 +113,12 @@ pub const COSECHADORA: [Frase; 3] = [
 ];
 
 pub const FINAL: [Frase; 2] = [
-    brujula(
+    brujula_con(
         2.0,
+        Verde,
         "La corporación registró la pérdida en su informe trimestral.",
     ),
-    ro(6.5, "Que registre esto."),
+    ro_con(6.5, Sonrisa, "Que registre esto."),
 ];
 
 pub const TITULO_DE_CAMPOS: &str = "SECTOR 1 · CAMPOS EN ÓRBITA";
@@ -113,6 +128,25 @@ pub const AVISO_FINAL: &str = "AVISO 7-C · CORPORACIÓN LA COSECHADORA\n\nVERDE
 pub const NIVEL_COMPLETADO: &str = "NIVEL 1 COMPLETADO";
 pub const AYUDA_PARA_REPETIR: &str = "ENTER: VOLVER A VOLAR";
 pub const COBRE_DERRIBADA: &str = "COBRE DERRIBADA";
+
+pub fn todas_las_frases() -> impl Iterator<Item = &'static Frase> {
+    let bloques: [&'static [Frase]; 13] = [
+        &TUTORIAL,
+        &ENJAMBRE,
+        &CULTIVOS,
+        &FUMIGADORES,
+        &TRILLADOR,
+        &SILOS,
+        &COSECHADORA,
+        &SUCCION,
+        &INCURSION,
+        &CAMARA,
+        &FUGA,
+        &DIENTE_TRABADO,
+        &FINAL,
+    ];
+    bloques.into_iter().flatten()
+}
 
 #[cfg(test)]
 mod pruebas {
@@ -148,7 +182,10 @@ mod pruebas {
     #[test]
     fn ro_nunca_dice_mas_de_seis_palabras() {
         for bloque in bloques() {
-            for frase in bloque.iter().filter(|frase| frase.hablante == Hablante::Ro) {
+            for frase in bloque
+                .iter()
+                .filter(|frase| frase.gesto.hablante() == Hablante::Ro)
+            {
                 assert!(frase.texto.split_whitespace().count() <= 6);
             }
         }

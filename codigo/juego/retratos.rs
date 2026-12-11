@@ -1,9 +1,9 @@
 use glam::{Mat4, Vec3};
 
 use super::modelos::Modelos;
-use super::radio::MARCO_DEL_RETRATO;
-use super::transmisiones::Hablante;
-use crate::motor::{Camara, Retrato};
+use super::radio::{MARCO_DEL_RETRATO, transmision};
+use super::transmisiones::{Hablante, Semblante};
+use crate::motor::{Camara, Escena, Retrato};
 
 const GIRO_DE_RO: f32 = 0.0;
 const GIRO_DE_BRUJULA: f32 = 0.0;
@@ -21,7 +21,23 @@ fn camara(posicion: Vec3, objetivo: Vec3, grados: f32) -> Camara {
     }
 }
 
-pub fn retrato_de(hablante: Hablante, tiempo: f32, modelos: &Modelos) -> Retrato {
+pub fn poner_retrato(escena: &mut Escena, semblante: &Semblante, modelos: &Modelos) {
+    let pintado = modelos.laminas.retratos.ilustraciones(semblante);
+    let con_lamina = pintado.is_some();
+    match pintado {
+        Some(ilustraciones) => ilustraciones
+            .into_iter()
+            .for_each(|ilustracion| escena.mostrar(ilustracion)),
+        None => {
+            let hablante = semblante.gesto.hablante();
+            escena.retrato = Some(retrato_de(hablante, semblante.tiempo, modelos));
+        }
+    }
+    let color = semblante.gesto.color();
+    escena.interfaz.transmision = Some(transmision(color, semblante.tiempo, con_lamina));
+}
+
+fn retrato_de(hablante: Hablante, tiempo: f32, modelos: &Modelos) -> Retrato {
     match hablante {
         Hablante::Ro => Retrato {
             modelo: modelos.ro,

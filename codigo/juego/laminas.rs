@@ -1,5 +1,6 @@
 use glam::Vec2;
 
+use super::retratos_pintados::RetratosPintados;
 use crate::motor::{Almacen, Astro, Escena, IdIlustracion, Ilustracion};
 
 const CENTRO_DEL_GIGANTE: Vec2 = Vec2::new(-0.64, 0.6);
@@ -19,6 +20,7 @@ pub struct Laminas {
     vineta_llave: Option<IdIlustracion>,
     vineta_gafas: Option<IdIlustracion>,
     vineta_ojo_azul: Option<IdIlustracion>,
+    pub retratos: RetratosPintados,
 }
 
 impl Laminas {
@@ -28,6 +30,7 @@ impl Laminas {
             vineta_llave: cargar_si_existe(almacen, "vineta_llave.jpg"),
             vineta_gafas: cargar_si_existe(almacen, "vineta_gafas.jpg"),
             vineta_ojo_azul: cargar_si_existe(almacen, "vineta_ojo_azul.jpg"),
+            retratos: RetratosPintados::cargar(almacen),
         }
     }
 
@@ -51,7 +54,7 @@ impl Laminas {
     }
 }
 
-fn cargar_si_existe(almacen: &mut Almacen, nombre: &str) -> Option<IdIlustracion> {
+pub fn cargar_si_existe(almacen: &mut Almacen, nombre: &str) -> Option<IdIlustracion> {
     let id = almacen.cargar_ilustracion(nombre);
     almacen.ilustracion_cargada(id).then_some(id)
 }

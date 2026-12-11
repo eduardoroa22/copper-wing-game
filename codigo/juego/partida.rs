@@ -2,18 +2,18 @@ use glam::Vec2;
 
 use super::brillos;
 use super::cosechadora::Etapa;
+use super::depuracion_de_retratos::{forzar_gesto, gesto_de_depuracion};
 use super::incursion::{componer_incursion, inicio_de_depuracion};
 use super::mira::EstadoDeLaMira;
 use super::modelos::Modelos;
 use super::nave::CASCO_COMPLETO;
 use super::piezas::TODAS_LAS_PIEZAS;
 use super::puntaje::Puntaje;
-use super::radio::transmision;
 use super::resaltes::{
     RESALTE_DE_SEMILLA, RESALTE_DE_SILO, RESALTE_DEL_CAMPO, RESALTE_ENEMIGO, resalte_con_impacto,
     resalte_de_cobre, resalte_de_la_cosechadora, resalte_de_pieza,
 };
-use super::retratos::retrato_de;
+use super::retratos::poner_retrato;
 use super::simulacion::Simulacion;
 use super::sonidos::Sonidos;
 use super::sucesos::Suceso;
@@ -111,6 +111,9 @@ impl Partida {
             Simulacion::desde_la_incursion(inicio.acto, inicio.segundos)
         });
         simulacion.puntaje = Puntaje::con_mejor(mejor_guardado);
+        if let Some(forzado) = gesto_de_depuracion() {
+            forzar_gesto(&mut simulacion.transmisiones, forzado);
+        }
         Ok(Self {
             simulacion,
             mejor_guardado,
@@ -226,9 +229,8 @@ impl Partida {
         ));
         escena.agregar_resplandores(simulacion.efectos.brillos());
         simulacion.transmisiones.escribir(escena);
-        if let Some((hablante, tiempo, color)) = simulacion.transmisiones.hablante_en_pantalla() {
-            escena.retrato = Some(retrato_de(hablante, tiempo, modelos));
-            escena.interfaz.transmision = Some(transmision(color, tiempo));
+        if let Some(semblante) = simulacion.transmisiones.semblante() {
+            poner_retrato(escena, &semblante, modelos);
         }
         if simulacion.vida_del_jefe() > 0.0 {
             escribir_nombre_del_jefe(escena, simulacion.amenazas.hay_trillador());
