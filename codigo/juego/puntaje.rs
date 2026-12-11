@@ -6,6 +6,7 @@ const PUNTOS_POR_JEFE: u32 = 1500;
 const PUNTOS_POR_SEMILLA: u32 = 50;
 const PUNTOS_POR_ESPANTAPAJAROS: u32 = 150;
 const PUNTOS_POR_FUMIGADOR: u32 = 250;
+const PREMIO_POR_FUMIGADOR_A_TIEMPO: u32 = 150;
 const PUNTOS_POR_PUNTO_DEBIL: u32 = 500;
 const PUNTOS_POR_LA_COSECHADORA: u32 = 5000;
 
@@ -46,6 +47,7 @@ fn puntos_de(suceso: &Suceso) -> u32 {
         Suceso::SemillaRecogida => PUNTOS_POR_SEMILLA,
         Suceso::EspantapajarosDerribado => PUNTOS_POR_ESPANTAPAJAROS,
         Suceso::FumigadorDerribado => PUNTOS_POR_FUMIGADOR,
+        Suceso::FumigadorDerribadoATiempo => PUNTOS_POR_FUMIGADOR + PREMIO_POR_FUMIGADOR_A_TIEMPO,
         Suceso::PuntoDebilRoto => PUNTOS_POR_PUNTO_DEBIL,
         Suceso::CosechadoraVencida => PUNTOS_POR_LA_COSECHADORA,
         _ => 0,
@@ -76,5 +78,12 @@ mod pruebas {
         puntaje.volver_a(0);
         assert_eq!(puntaje.actual(), 0);
         assert_eq!(puntaje.mejor(), PUNTOS_POR_SEGADOR);
+    }
+
+    #[test]
+    fn derribar_al_fumigador_a_tiempo_da_cuatrocientos() {
+        let mut puntaje = Puntaje::default();
+        puntaje.anotar(&[Suceso::FumigadorDerribadoATiempo]);
+        assert_eq!(puntaje.actual(), 400);
     }
 }

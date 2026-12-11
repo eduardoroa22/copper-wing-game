@@ -22,7 +22,7 @@ impl DatosDeCamara {
                 .color_de_niebla
                 .extend(ambiente.distancia_de_niebla)
                 .to_array(),
-            pantalla: [ancho, alto, 0.0, 0.0],
+            pantalla: [ancho, alto, ambiente.tormenta, ambiente.banco_de_niebla],
         }
     }
 }

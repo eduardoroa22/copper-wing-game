@@ -57,6 +57,7 @@ impl CapaDeRetrato {
             direccion_de_luz: DIRECCION_DE_LA_LUZ,
             color_de_niebla: Vec3::ZERO,
             distancia_de_niebla: DISTANCIA_SIN_NIEBLA,
+            ..Ambiente::default()
         };
         let datos = DatosDeCamara::desde(&retrato.camara, &ambiente, ventana[2], ventana[3]);
         lienzo

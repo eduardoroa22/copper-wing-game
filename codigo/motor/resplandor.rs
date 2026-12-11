@@ -8,6 +8,7 @@ pub struct Resplandor {
     pub radio: f32,
     pub color: [f32; 4],
     pub nucleo: [f32; 4],
+    pub en_el_suelo: bool,
 }
 
 impl Resplandor {
@@ -18,6 +19,14 @@ impl Resplandor {
             radio,
             color,
             nucleo: [0.0; 4],
+            en_el_suelo: false,
+        }
+    }
+
+    pub fn en_el_suelo(self) -> Self {
+        Self {
+            en_el_suelo: true,
+            ..self
         }
     }
 
@@ -59,7 +68,10 @@ impl From<&Resplandor> for DatosDeResplandor {
     fn from(resplandor: &Resplandor) -> Self {
         Self {
             centro_y_radio: resplandor.centro.extend(resplandor.radio).to_array(),
-            eje: resplandor.eje.extend(0.0).to_array(),
+            eje: resplandor
+                .eje
+                .extend(f32::from(resplandor.en_el_suelo))
+                .to_array(),
             color: resplandor.color,
             nucleo: resplandor.nucleo,
         }
@@ -83,7 +95,7 @@ pub fn disposicion_de_resplandores() -> wgpu::VertexBufferLayout<'static> {
 
 #[cfg(test)]
 mod pruebas {
-    use super::Resplandor;
+    use super::{DatosDeResplandor, Resplandor};
     use glam::Vec3;
 
     #[test]
@@ -93,5 +105,13 @@ mod pruebas {
             .atenuado(0.5);
         assert_eq!(resplandor.color, [0.5, 0.25, 0.1, 0.4]);
         assert_eq!(resplandor.nucleo, [1.0, 1.0, 1.0, 0.3]);
+    }
+
+    #[test]
+    fn el_resplandor_en_el_suelo_marca_el_eje() {
+        let redondo = Resplandor::redondo(Vec3::ZERO, 2.0, [1.0; 4]);
+        assert_eq!(DatosDeResplandor::from(&redondo).eje[3], 0.0);
+        let tendido = redondo.alargado(Vec3::X).en_el_suelo();
+        assert_eq!(DatosDeResplandor::from(&tendido).eje, [1.0, 0.0, 0.0, 1.0]);
     }
 }

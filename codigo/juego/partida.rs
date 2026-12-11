@@ -1,15 +1,14 @@
-use glam::{Mat4, Vec3};
-
 use super::ambiente::ambiente_de_verdeluz;
 use super::brillos;
+use super::mira::EstadoDeLaMira;
 use super::modelos::Modelos;
 use super::nave::CASCO_COMPLETO;
 use super::piezas::TODAS_LAS_PIEZAS;
 use super::puntaje::Puntaje;
 use super::radio::transmision;
 use super::resaltes::{
-    RESALTE_DE_SEMILLA, RESALTE_DE_SILO, RESALTE_DEL_CAMPO, RESALTE_ENEMIGO, resalte_de_cobre,
-    resalte_de_pieza,
+    RESALTE_DE_SEMILLA, RESALTE_DE_SILO, RESALTE_DEL_CAMPO, RESALTE_ENEMIGO, resalte_con_impacto,
+    resalte_de_cobre, resalte_de_la_cosechadora, resalte_de_pieza,
 };
 use super::retratos::retrato_de;
 use super::simulacion::Simulacion;
@@ -21,9 +20,6 @@ use crate::motor::{
 };
 use crate::utilidades::Resultado;
 
-const DISTANCIA_DE_LA_MIRA: f32 = 75.0;
-const FORMA_DE_LA_MIRA: Vec3 = Vec3::new(1.6, 1.6, 0.15);
-const GIRO_DE_LA_MIRA: f32 = std::f32::consts::FRAC_PI_4;
 const ARCHIVO_DEL_RECORD: &str = "mejor_puntaje.txt";
 const PESO_DEL_MOVIMIENTO: f32 = 0.5;
 
@@ -32,6 +28,7 @@ pub struct Partida {
     sonidos: Sonidos,
     modelos: Modelos,
     mejor_guardado: u32,
+    mira: EstadoDeLaMira,
 }
 
 impl Partida {
@@ -87,18 +84,9 @@ impl Partida {
             ..Interfaz::default()
         };
         simulacion.arsenal.anotar_en(&mut interfaz);
+        simulacion.anotar_efectos_en(&mut interfaz);
+        self.mira.anotar_en(&mut interfaz, simulacion);
         interfaz
-    }
-
-    fn transformacion_de_la_mira(&self) -> Mat4 {
-        let lugar = self
-            .simulacion
-            .nave
-            .posicion()
-            .extend(-DISTANCIA_DE_LA_MIRA);
-        Mat4::from_translation(lugar)
-            * Mat4::from_rotation_z(GIRO_DE_LA_MIRA)
-            * Mat4::from_scale(FORMA_DE_LA_MIRA)
     }
 }
 
@@ -112,11 +100,13 @@ impl Partida {
             mejor_guardado,
             sonidos: Sonidos::crear(almacen.altavoz),
             modelos: Modelos::cargar(almacen)?,
+            mira: EstadoDeLaMira::default(),
         })
     }
 
     pub fn actualizar(&mut self, entrada: &Entrada, altavoz: &mut Altavoz, delta: f32) {
         let sucesos = self.simulacion.avanzar(entrada, delta);
+        self.mira.actualizar(&sucesos, &self.simulacion, delta);
         self.sonidos.anunciar(&sucesos, altavoz);
         let termino_un_intento = sucesos
             .iter()
@@ -135,15 +125,13 @@ impl Partida {
         escena.camara = simulacion.persecucion.camara(simulacion.turbo.nivel());
         escena.interfaz = self.interfaz();
         escena.ambiente = ambiente_de_verdeluz();
+        escena.ambiente.banco_de_niebla = simulacion.banco_de_niebla();
         let nave = &simulacion.nave;
         escena.agregar_resaltado(
             modelos.nave,
             nave.transformacion(),
             resalte_de_cobre(nave.marca_del_golpe()),
         );
-        if !nave.esta_derribada() {
-            escena.agregar(modelos.laser, self.transformacion_de_la_mira());
-        }
         if let Some(intensidad) = self.intensidad_del_motor() {
             escena.agregar_resplandor(brillos::de_la_tobera(nave.tobera(), intensidad));
         }
@@ -151,7 +139,12 @@ impl Partida {
         escena.agregar_resaltado(
             modelos.cosechadora,
             amenazas.cosechadora(centro_de_camara),
-            RESALTE_ENEMIGO,
+            resalte_de_la_cosechadora(amenazas.lejania_de_la_cosechadora()),
+        );
+        escena.agregar_resplandores(
+            amenazas
+                .resplandores_de_la_cosechadora(centro_de_camara)
+                .into_iter(),
         );
         escena.agregar_varios(modelos.punto_debil, amenazas.seniales_de_puntos_debiles());
         escena.agregar_varios_resaltados(
@@ -161,15 +154,20 @@ impl Partida {
         );
         let piezas = amenazas.piezas();
         for pieza in TODAS_LAS_PIEZAS {
-            let de_esta_pieza = piezas
-                .iter()
-                .filter(|(otra, _)| *otra == pieza)
-                .map(|(_, transformacion)| *transformacion);
+            let de_esta_pieza = piezas.iter().copied().filter(|(otra, _, _)| *otra == pieza);
+            let (quietas, destellando): (Vec<_>, Vec<_>) =
+                de_esta_pieza.partition(|(_, _, fuerza)| *fuerza <= 0.0);
             escena.agregar_varios_resaltados(
                 modelos.de_pieza(pieza),
-                de_esta_pieza,
+                quietas
+                    .into_iter()
+                    .map(|(_, transformacion, _)| transformacion),
                 resalte_de_pieza(pieza),
             );
+            for (_, transformacion, fuerza) in destellando {
+                let resalte = resalte_con_impacto(resalte_de_pieza(pieza), fuerza);
+                escena.agregar_resaltado(modelos.de_pieza(pieza), transformacion, resalte);
+            }
         }
         escena.agregar_varios(modelos.panel_claro, simulacion.tunel.paneles(true));
         escena.agregar_varios(modelos.panel_oscuro, simulacion.tunel.paneles(false));
@@ -179,8 +177,10 @@ impl Partida {
             simulacion.riego.transformaciones(),
             RESALTE_DEL_CAMPO,
         );
+        escena.agregar_resplandores(simulacion.riego.chorros());
         escena.agregar_varios_resaltados(modelos.segador, amenazas.segadores(), RESALTE_ENEMIGO);
-        escena.agregar_varios_resaltados(modelos.trillador, amenazas.jefes(), RESALTE_ENEMIGO);
+        let resalte_del_jefe = resalte_con_impacto(RESALTE_ENEMIGO, amenazas.destello_del_jefe());
+        escena.agregar_varios_resaltados(modelos.trillador, amenazas.jefes(), resalte_del_jefe);
         escena.agregar_varios(modelos.semilla, arsenal.semillas_en_vuelo());
         escena.agregar_varios(modelos.enredadera, arsenal.enredaderas().into_iter());
         escena.agregar_varios(modelos.chispa, simulacion.efectos.chispas());

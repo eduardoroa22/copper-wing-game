@@ -1,6 +1,6 @@
 use super::sucesos::Suceso;
 use crate::motor::{Altavoz, IdBucle, IdSonido};
-use crate::utilidades::{Azar, barrido, estallido, mezclar, ronroneo};
+use crate::utilidades::{Azar, barrido, estallido, mezclar, ronroneo, zumbido};
 
 const SEMILLA: u32 = 404;
 const TEMA_DE_VUELO: &str = "tema_de_vuelo.ogg";
@@ -30,6 +30,11 @@ pub struct Sonidos {
     bomba_florece: IdSonido,
     bidon: IdSonido,
     semilla: IdSonido,
+    zumbido: IdSonido,
+    refresco: IdSonido,
+    teletipo: IdSonido,
+    llave: IdSonido,
+    impacto_en_enemigo: IdSonido,
 }
 
 impl Sonidos {
@@ -101,6 +106,17 @@ impl Sonidos {
                 ),
                 &barrido(220.0, 660.0, 2.4, 0.25),
             )),
+            zumbido: altavoz.registrar(&zumbido(110.0, 104.0, 1.6, 0.15, 18.0)),
+            refresco: altavoz.registrar(&mezclar(
+                &estallido(0.35, 0.25, 0.2, &mut azar),
+                &barrido(660.0, 990.0, 0.3, 0.08),
+            )),
+            teletipo: altavoz.registrar(&super::cinematica::sonido_del_teletipo()),
+            llave: altavoz.registrar(&super::cinematica::sonido_de_la_llave()),
+            impacto_en_enemigo: altavoz.registrar(&mezclar(
+                &barrido(1300.0, 1100.0, 0.03, 0.12),
+                &estallido(0.03, 0.6, 0.08, &mut azar),
+            )),
         }
     }
 
@@ -126,13 +142,13 @@ impl Sonidos {
     }
 
     pub fn anunciar(&self, sucesos: &[Suceso], altavoz: &mut Altavoz) {
-        for suceso in sucesos {
-            altavoz.reproducir(self.sonido_de(*suceso));
+        for sonido in sucesos.iter().filter_map(|suceso| self.sonido_de(*suceso)) {
+            altavoz.reproducir(sonido);
         }
     }
 
-    fn sonido_de(&self, suceso: Suceso) -> IdSonido {
-        match suceso {
+    fn sonido_de(&self, suceso: Suceso) -> Option<IdSonido> {
+        let sonido = match suceso {
             Suceso::Disparo => self.laser,
             Suceso::Sobrecalentamiento => self.sobrecalentamiento,
             Suceso::ImpactoEnSilo => self.impacto,
@@ -153,6 +169,15 @@ impl Sonidos {
             Suceso::BombaFlorece => self.bomba_florece,
             Suceso::BidonRecogido => self.bidon,
             Suceso::SemillaRecogida => self.semilla,
-        }
+            Suceso::ImpactoEnEnemigo => self.impacto_en_enemigo,
+            Suceso::FumigadorDerribadoATiempo => self.silo_roto,
+            Suceso::FumigadorAvisa => self.zumbido,
+            Suceso::FumigadorEscapa => self.zumbido,
+            Suceso::AnilloRefresca => self.refresco,
+            Suceso::Teletipo => self.teletipo,
+            Suceso::Llave => self.llave,
+            Suceso::BancoDeNiebla => return None,
+        };
+        Some(sonido)
     }
 }

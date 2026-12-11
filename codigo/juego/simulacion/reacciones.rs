@@ -1,0 +1,59 @@
+use super::Simulacion;
+use crate::juego::sucesos::Suceso;
+
+pub fn temblor_de(suceso: Suceso) -> Option<f32> {
+    match suceso {
+        Suceso::SegadorDerribado => Some(0.10),
+        Suceso::EspantapajarosDerribado => Some(0.15),
+        Suceso::FumigadorDerribado | Suceso::FumigadorDerribadoATiempo => Some(0.25),
+        Suceso::SiloRoto => Some(0.30),
+        Suceso::PuntoDebilRoto => Some(0.40),
+        Suceso::JefeDerribado | Suceso::CosechadoraVencida => Some(0.90),
+        Suceso::Derrape => Some(0.08),
+        _ => None,
+    }
+}
+
+impl Simulacion {
+    pub(super) fn reaccionar(&mut self, sucesos: &mut Vec<Suceso>) {
+        let mut banco_nuevo = false;
+        for suceso in sucesos.iter() {
+            if let Some(fuerza) = temblor_de(*suceso) {
+                self.persecucion.sacudir(fuerza);
+            }
+            if *suceso == Suceso::FumigadorEscapa {
+                banco_nuevo |= self.banco.activar();
+            }
+        }
+        if banco_nuevo {
+            sucesos.push(Suceso::BancoDeNiebla);
+        }
+    }
+
+    pub(super) fn refrescar_con_el_riego(&mut self, cruzo_un_chorro: bool) {
+        if cruzo_un_chorro {
+            self.arsenal.refrescar();
+            self.efectos.rociar();
+            self.sucesos.push(Suceso::AnilloRefresca);
+        }
+    }
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::temblor_de;
+    use crate::juego::sucesos::Suceso;
+
+    #[test]
+    fn el_temblor_crece_con_lo_que_se_rompe() {
+        let segador = temblor_de(Suceso::SegadorDerribado).unwrap_or(0.0);
+        let silo = temblor_de(Suceso::SiloRoto).unwrap_or(0.0);
+        let jefe = temblor_de(Suceso::JefeDerribado).unwrap_or(0.0);
+        let derrape = temblor_de(Suceso::Derrape).unwrap_or(0.0);
+        assert!(derrape > 0.0 && derrape < segador);
+        assert!(segador < silo && silo < jefe);
+        assert!(jefe < 1.0);
+        assert_eq!(temblor_de(Suceso::Disparo), None);
+        assert_eq!(temblor_de(Suceso::GolpeALaNave), None);
+    }
+}

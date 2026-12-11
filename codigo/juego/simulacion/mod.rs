@@ -1,16 +1,18 @@
+mod combate;
+mod pantalla;
 #[cfg(test)]
 mod pruebas;
-
-use glam::Vec3;
+mod reacciones;
 
 use super::amenazas::Amenazas;
 use super::anillos_de_riego::AnillosDeRiego;
 use super::arsenal::Arsenal;
-use super::bitacora::{Bitacora, Origen};
+use super::banco_de_niebla::BancoDeNiebla;
+use super::bitacora::Bitacora;
 use super::campo_de_silos::CampoDeSilos;
 use super::efectos::Efectos;
 use super::enjambre::Acoso;
-use super::nave::{Nave, RADIO_DE_CHOQUE};
+use super::nave::Nave;
 use super::nivel::{Mando, Nivel, Sector};
 use super::persecucion::Persecucion;
 use super::proyectiles::Proyectiles;
@@ -24,7 +26,6 @@ use super::turbo::Turbo;
 use crate::motor::{Entrada, Presupuesto, Tecla};
 
 const TECLAS_DE_TURBO: [Tecla; 2] = [Tecla::ShiftLeft, Tecla::ShiftRight];
-const RADIO_DEL_LASER: f32 = 0.7;
 const SEMILLAS_POR_REPARACION: u32 = 7;
 const REPARACION_POR_TRILLADOR: u32 = 2;
 
@@ -41,6 +42,7 @@ pub struct Simulacion {
     pub(super) recolectables: Recolectables,
     pub(super) transmisiones: Transmisiones,
     pub(super) efectos: Efectos,
+    banco: BancoDeNiebla,
     pub(super) persecucion: Persecucion,
     pub(super) puntaje: Puntaje,
     pub(super) bitacora: Bitacora,
@@ -72,6 +74,7 @@ impl Simulacion {
             recolectables: Recolectables::nuevos(),
             transmisiones: Transmisiones::default(),
             efectos: Efectos::nuevos(),
+            banco: BancoDeNiebla::default(),
             persecucion: Persecucion::default(),
             puntaje: Puntaje::default(),
             bitacora: Bitacora::default(),
@@ -96,7 +99,8 @@ impl Simulacion {
         self.mover_el_mundo(delta);
         self.resolver_laseres();
         self.resolver_golpes_a_la_nave();
-        let sucesos = self.cerrar_sucesos();
+        let mut sucesos = self.cerrar_sucesos();
+        self.reaccionar(&mut sucesos);
         if self.nivel.sector() != self.sector_conocido {
             self.sector_conocido = self.nivel.sector();
             self.puntos_del_sector = self.puntaje.actual();
@@ -146,8 +150,14 @@ impl Simulacion {
         let trampa = self.arsenal.trampa();
         self.silos.actualizar(velocidad_de_avance, delta);
         self.tunel.actualizar(velocidad_de_avance, delta);
-        self.riego
-            .actualizar(velocidad_de_avance, delta, self.nivel.hay_siembra());
+        let cruzo_un_chorro = self.riego.actualizar(
+            velocidad_de_avance,
+            delta,
+            self.nivel.hay_siembra(),
+            self.nave.posicion(),
+        );
+        self.refrescar_con_el_riego(cruzo_un_chorro);
+        self.banco.actualizar(delta);
         let mando = Mando {
             amenazas: &mut self.amenazas,
             transmisiones: &mut self.transmisiones,
@@ -178,75 +188,6 @@ impl Simulacion {
             .avivar_estela(tobera, velocidad_de_avance, delta);
         if self.nave.esta_derrapando() {
             self.efectos.chispear(self.nave.posicion().extend(0.0));
-        }
-    }
-
-    fn resolver_laseres(&mut self) {
-        let Self {
-            arsenal,
-            amenazas,
-            silos,
-            efectos,
-            recolectables,
-            sucesos,
-            ..
-        } = self;
-        arsenal.laseres().retirar_si(|punto| {
-            let impacto = amenazas
-                .recibir_disparo(punto, RADIO_DEL_LASER)
-                .map(|baja| (baja.suceso, baja.lugar))
-                .or_else(|| {
-                    let impacto = silos.recibir_disparo(punto, RADIO_DEL_LASER)?;
-                    let suceso = if impacto.fue_destruido {
-                        Suceso::SiloRoto
-                    } else {
-                        Suceso::ImpactoEnSilo
-                    };
-                    Some((suceso, impacto.lugar))
-                });
-            let Some((suceso, lugar)) = impacto else {
-                return false;
-            };
-            if suceso == Suceso::SiloRoto {
-                recolectables.soltar_semillas(lugar);
-            }
-            efectos.estallar_por(suceso, lugar);
-            sucesos.push(suceso);
-            true
-        });
-    }
-
-    fn resolver_golpes_a_la_nave(&mut self) {
-        if self.nave.esta_derribada() || self.nivel.esta_terminado() {
-            return;
-        }
-        let lugar = self.nave.posicion().extend(0.0);
-        self.recolectables.recoger(lugar, &mut self.sucesos);
-        let mut golpes: Vec<(Vec3, Origen)> = Vec::new();
-        if let Some(alejamiento) = self.silos.chocar_con(lugar, RADIO_DE_CHOQUE) {
-            golpes.push((alejamiento, Origen::Silo));
-        }
-        if let Some(origen) = self.amenazas.embestir(lugar, RADIO_DE_CHOQUE) {
-            golpes.push((lugar - origen, Origen::Embestida));
-        }
-        self.tiros_enemigos.retirar_si(|punto| {
-            let acierta = punto.distance(lugar) <= RADIO_DE_CHOQUE;
-            if acierta {
-                golpes.push((lugar - punto, Origen::Tiro));
-            }
-            acierta
-        });
-        for (alejamiento, origen) in golpes {
-            if self.nave.recibir_golpe(alejamiento.truncate()) {
-                self.bitacora.anotar(origen);
-                self.persecucion.sacudir(1.0);
-                self.efectos.golpear_a_la_nave(lugar);
-                self.sucesos.push(if self.nave.esta_derribada() {
-                    Suceso::NaveDerribada
-                } else {
-                    Suceso::GolpeALaNave
-                });
-            }
         }
     }
 

@@ -8,6 +8,9 @@ const CAIDA_DEL_VOLUMEN: f32 = 4.5;
 const PESO_DEL_ARMONICO: f32 = 0.25;
 const PESO_DEL_PULSO: f32 = 0.3;
 const ENTRADA_SUAVE: f32 = 0.004;
+const ARMONICOS_DEL_ZUMBIDO: u32 = 6;
+const PESO_DEL_TEMBLOR: f32 = 0.35;
+const FORMA_DE_LA_LLEGADA: f32 = 0.7;
 
 fn cantidad_de_muestras(duracion: f32) -> usize {
     (duracion * FRECUENCIA_DE_MUESTREO as f32) as usize
@@ -57,6 +60,27 @@ pub fn ronroneo(frecuencia: f32, ciclos: u32, pulsos: u32, volumen: f32) -> Vec<
         .collect()
 }
 
+pub fn zumbido(desde: f32, hasta: f32, duracion: f32, volumen: f32, temblor: f32) -> Vec<f32> {
+    let total = cantidad_de_muestras(duracion).max(1);
+    let mut fase = 0.0f32;
+    (0..total)
+        .map(|indice| {
+            let avance = indice as f32 / total as f32;
+            let frecuencia = desde * (hasta / desde).powf(avance);
+            fase += TAU * frecuencia / FRECUENCIA_DE_MUESTREO as f32;
+            let sierra: f32 = (1..=ARMONICOS_DEL_ZUMBIDO)
+                .map(|armonico| (fase * armonico as f32).sin() / armonico as f32)
+                .sum();
+            let segundos = avance * duracion;
+            let pulso = 1.0 - PESO_DEL_TEMBLOR * (0.5 + 0.5 * (TAU * temblor * segundos).cos());
+            let llegada = (std::f32::consts::PI * avance)
+                .sin()
+                .powf(FORMA_DE_LA_LLEGADA);
+            sierra * pulso * llegada * volumen
+        })
+        .collect()
+}
+
 pub fn mezclar(primera: &[f32], segunda: &[f32]) -> Vec<f32> {
     let total = primera.len().max(segunda.len());
     (0..total)
@@ -69,7 +93,7 @@ pub fn mezclar(primera: &[f32], segunda: &[f32]) -> Vec<f32> {
 
 #[cfg(test)]
 mod pruebas {
-    use super::{Azar, FRECUENCIA_DE_MUESTREO, barrido, estallido, mezclar, ronroneo};
+    use super::{Azar, FRECUENCIA_DE_MUESTREO, barrido, estallido, mezclar, ronroneo, zumbido};
 
     fn esta_en_rango(onda: &[f32]) -> bool {
         onda.iter().all(|valor| (-1.0..=1.0).contains(valor))
@@ -95,6 +119,15 @@ mod pruebas {
         let onda = ronroneo(70.0, 140, 24, 0.2);
         assert!(onda[0].abs() < 0.01);
         assert!((onda[onda.len() - 1] - onda[0]).abs() < 0.05);
+    }
+
+    #[test]
+    fn el_zumbido_llega_y_se_va_sin_saturar() {
+        let onda = zumbido(110.0, 104.0, 1.6, 0.22, 18.0);
+        assert!(esta_en_rango(&onda));
+        assert!(onda[0].abs() < 0.01);
+        assert!(onda[onda.len() - 1].abs() < 0.02);
+        assert!(onda[onda.len() / 2..].iter().any(|valor| valor.abs() > 0.2));
     }
 
     #[test]

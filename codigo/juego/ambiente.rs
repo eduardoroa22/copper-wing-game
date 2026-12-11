@@ -11,5 +11,6 @@ pub fn ambiente_de_verdeluz() -> Ambiente {
         direccion_de_luz: DIRECCION_DE_LUZ,
         color_de_niebla: COLOR_DE_NIEBLA,
         distancia_de_niebla: DISTANCIA_DE_NIEBLA,
+        ..Ambiente::default()
     }
 }

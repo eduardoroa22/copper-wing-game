@@ -13,4 +13,38 @@ pub const TODAS_LAS_PIEZAS: [Pieza; 3] = [
     Pieza::Fumigador,
 ];
 
-pub type Piezas = Vec<(Pieza, Mat4)>;
+pub const DURACION_DEL_DESTELLO: f32 = 0.07;
+const FINAL_DEL_DESTELLO: f32 = 0.03;
+const FUERZA_DEL_DESTELLO: f32 = 0.9;
+const FUERZA_AL_APAGARSE: f32 = 0.45;
+
+pub type Piezas = Vec<(Pieza, Mat4, f32)>;
+
+pub fn fuerza_del_destello(restante: f32) -> f32 {
+    if restante > FINAL_DEL_DESTELLO {
+        FUERZA_DEL_DESTELLO
+    } else if restante > 0.0 {
+        FUERZA_AL_APAGARSE
+    } else {
+        0.0
+    }
+}
+
+pub fn apagar_destello(restante: &mut f32, delta: f32) {
+    *restante = (*restante - delta).max(0.0);
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::{DURACION_DEL_DESTELLO, apagar_destello, fuerza_del_destello};
+
+    #[test]
+    fn el_destello_es_fuerte_y_se_apaga_en_setenta_milisegundos() {
+        let mut restante = DURACION_DEL_DESTELLO;
+        assert_eq!(fuerza_del_destello(restante), 0.9);
+        apagar_destello(&mut restante, 0.05);
+        assert_eq!(fuerza_del_destello(restante), 0.45);
+        apagar_destello(&mut restante, 0.05);
+        assert_eq!(fuerza_del_destello(restante), 0.0);
+    }
+}

@@ -26,6 +26,7 @@ pub const DURACION_TOTAL: f32 = 78.0;
 
 pub const TITULO: &str = "ALA DE COBRE";
 pub const AYUDA_PARA_SALTAR: &str = "ESPACIO: SALTAR";
+pub const CABECERA_DEL_AVISO: &str = "TRANS. PRIORITARIA // EXPEDIENTE 7-B";
 pub const AVISO: &str = "AVISO 7-B · CORPORACIÓN LA COSECHADORA\n\nRECOLECCIÓN PROGRAMADA DE VERDELUZ.\nNO OPONGA RESISTENCIA.\n\nGRACIAS POR SU COSECHA.";
 
 pub const LINEAS: [Linea; 9] = [
@@ -92,10 +93,19 @@ pub const ULTIMA_LINEA: Linea = Linea {
     texto: "Callada.",
 };
 
-const PISTAS_DE_SONIDO: [(f32, Suceso); 4] = [
+pub const APRETONES_DEL_PERNO: [f32; 3] = [11.6, 12.3, 19.2];
+pub const CLIC_DE_LAS_GAFAS: f32 = 53.4;
+pub const CLIC_DEL_ENGANCHE: f32 = 63.8;
+
+const PISTAS_DE_SONIDO: [(f32, Suceso); 9] = [
+    (APRETONES_DEL_PERNO[0], Suceso::Llave),
+    (APRETONES_DEL_PERNO[1], Suceso::Llave),
+    (APRETONES_DEL_PERNO[2], Suceso::Llave),
     (INICIO_DE_LA_SOMBRA, Suceso::CosechadoraLlega),
     (INICIO_DEL_AVISO, Suceso::JefeAparece),
     (SALIDA_DEL_ENJAMBRE, Suceso::CosechadoraLlega),
+    (CLIC_DE_LAS_GAFAS, Suceso::Llave),
+    (CLIC_DEL_ENGANCHE, Suceso::Llave),
     (MOMENTO_DEL_ARRANQUE, Suceso::JefeEmbiste),
 ];
 
@@ -116,7 +126,10 @@ pub fn pistas_entre(antes: f32, ahora: f32) -> Vec<Suceso> {
 
 #[cfg(test)]
 mod pruebas {
-    use super::{DURACION_TOTAL, LINEAS, ULTIMA_LINEA, Voz, linea_en, pistas_entre};
+    use super::{
+        DURACION_TOTAL, LINEAS, PISTAS_DE_SONIDO, ULTIMA_LINEA, Voz, linea_en, pistas_entre,
+    };
+    use crate::juego::sucesos::Suceso;
 
     #[test]
     fn las_lineas_van_en_orden_y_no_se_pisan() {
@@ -152,6 +165,16 @@ mod pruebas {
             total += pistas_entre(antes, ahora).len();
             antes = ahora;
         }
-        assert_eq!(total, 4);
+        assert_eq!(total, PISTAS_DE_SONIDO.len());
+    }
+
+    #[test]
+    fn el_cuarto_apreton_suena_justo_antes_de_cuatro() {
+        let cuatro = LINEAS
+            .iter()
+            .find(|linea| linea.texto == "Cuatro.")
+            .map_or(0.0, |linea| linea.desde);
+        let apreton = pistas_entre(cuatro - 0.5, cuatro);
+        assert_eq!(apreton, vec![Suceso::Llave]);
     }
 }

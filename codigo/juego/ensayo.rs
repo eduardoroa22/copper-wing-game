@@ -63,7 +63,8 @@ fn jugar_una_partida(destreza: Destreza, semilla: u32, resumen: &mut Resumen) {
         resumen.semillas += contar(&sucesos, Suceso::SemillaRecogida);
         resumen.bidones += contar(&sucesos, Suceso::BidonRecogido);
         resumen.espantapajaros += contar(&sucesos, Suceso::EspantapajarosDerribado);
-        resumen.fumigadores += contar(&sucesos, Suceso::FumigadorDerribado);
+        resumen.fumigadores += contar(&sucesos, Suceso::FumigadorDerribado)
+            + contar(&sucesos, Suceso::FumigadorDerribadoATiempo);
         if sucesos.contains(&Suceso::JefeAparece) && llegada_del_trillador.is_none() {
             llegada_del_trillador = Some(tiempo);
             resumen.vieron_al_trillador += 1.0;

@@ -22,4 +22,12 @@ pub enum Suceso {
     SemillaRecogida,
     EspantapajarosDerribado,
     FumigadorDerribado,
+    ImpactoEnEnemigo,
+    FumigadorAvisa,
+    FumigadorEscapa,
+    BancoDeNiebla,
+    FumigadorDerribadoATiempo,
+    AnilloRefresca,
+    Teletipo,
+    Llave,
 }

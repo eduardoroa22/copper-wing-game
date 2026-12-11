@@ -125,7 +125,7 @@ impl Pintor {
     }
 
     fn enviar_camara(&self, lienzo: &Lienzo, escena: &Escena) {
-        let (ancho, alto) = lienzo.tamanio();
+        let (ancho, alto) = lienzo.tamanio_del_mundo();
         let datos = DatosDeCamara::desde(&escena.camara, &escena.ambiente, ancho, alto);
         lienzo
             .cola
@@ -151,9 +151,13 @@ impl Pintor {
             self.trazos.reescalado.dibujar(&mut pase, grupo);
         }
         let (ancho, alto) = lienzo.tamanio();
-        self.trazos
-            .interfaz
-            .dibujar(&lienzo.cola, &mut pase, &escena.interfaz, ancho / alto);
+        self.trazos.interfaz.dibujar(
+            &lienzo.cola,
+            &mut pase,
+            &escena.interfaz,
+            &escena.camara,
+            ancho / alto,
+        );
         self.trazos
             .texto
             .dibujar(&lienzo.cola, &mut pase, escena.textos(), ancho / alto);

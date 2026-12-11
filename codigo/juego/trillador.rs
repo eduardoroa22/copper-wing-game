@@ -17,6 +17,9 @@ const RAPIDEZ_DE_PUNTERIA: f32 = 2.4;
 const GIRO_EN_CALMA: f32 = 1.5;
 const GIRO_AL_EMBESTIR: f32 = 18.0;
 const ZONA_DE_VUELO: Vec2 = Vec2::new(30.0, 17.0);
+const DURACION_DEL_DESTELLO: f32 = 0.045;
+const PAUSA_ENTRE_DESTELLOS: f32 = 0.333;
+const FUERZA_DEL_DESTELLO: f32 = 0.3;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Fase {
@@ -32,6 +35,8 @@ pub struct Trillador {
     giro: f32,
     vida: u32,
     vida_inicial: u32,
+    destello: f32,
+    pausa_del_destello: f32,
 }
 
 impl Trillador {
@@ -43,6 +48,8 @@ impl Trillador {
             giro: 0.0,
             vida,
             vida_inicial: vida,
+            destello: 0.0,
+            pausa_del_destello: 0.0,
         }
     }
 
@@ -82,6 +89,10 @@ impl Trillador {
             return None;
         }
         self.vida = self.vida.saturating_sub(1);
+        if self.pausa_del_destello <= 0.0 {
+            self.destello = DURACION_DEL_DESTELLO;
+            self.pausa_del_destello = PAUSA_ENTRE_DESTELLOS;
+        }
         let fue_destruido = self.vida == 0;
         Some(Impacto {
             lugar: if fue_destruido { self.posicion } else { punto },
@@ -96,6 +107,23 @@ impl Trillador {
 
     pub fn posicion(&self) -> Vec3 {
         self.posicion
+    }
+
+    pub fn apagar_destello(&mut self, delta: f32) {
+        self.destello = (self.destello - delta).max(0.0);
+        self.pausa_del_destello = (self.pausa_del_destello - delta).max(0.0);
+    }
+
+    pub fn destello(&self) -> f32 {
+        if self.destello > 0.0 {
+            FUERZA_DEL_DESTELLO
+        } else {
+            0.0
+        }
+    }
+
+    pub fn radio(&self) -> f32 {
+        RADIO_DE_CHOQUE
     }
 
     pub fn vida_restante(&self) -> f32 {
@@ -188,5 +216,23 @@ mod pruebas {
             .recibir_disparo(lugar, 0.5)
             .map(|impacto| impacto.fue_destruido);
         assert_eq!(segundo, Some(true));
+    }
+
+    #[test]
+    fn disparando_sin_parar_destella_como_mucho_tres_veces_por_segundo() {
+        let mut trillador = Trillador::nuevo(500, Vec2::ZERO);
+        let lugar = trillador.posicion();
+        let mut encendidos = 0;
+        let mut estaba_encendido = false;
+        for cuadro in 0..60 {
+            if cuadro % 7 == 0 {
+                trillador.recibir_disparo(lugar, 0.5);
+            }
+            let encendido = trillador.destello() > 0.0;
+            encendidos += u32::from(encendido && !estaba_encendido);
+            estaba_encendido = encendido;
+            trillador.apagar_destello(CUADRO);
+        }
+        assert!((1..=3).contains(&encendidos));
     }
 }

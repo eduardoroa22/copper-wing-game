@@ -11,6 +11,10 @@ struct Interfaz {
     animo: vec4<f32>,
     panel: vec4<f32>,
     resaltado: vec4<f32>,
+    mira_puntos: vec4<f32>,
+    mira_estado: vec4<f32>,
+    efectos: vec4<f32>,
+    secuestro: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> interfaz: Interfaz;
@@ -93,9 +97,12 @@ fn fragmento(entrada: SalidaVertice) -> @location(0) vec4<f32> {
     let plano = vec2<f32>(entrada.pantalla.x * aspecto(), entrada.pantalla.y);
     let aviso = vec4<f32>(COLOR_DE_PELIGRO, opacidad_de_peligro(entrada.pantalla));
     var capa = encimar(interfaz.velo, aviso);
+    capa = encimar(capa, color_de_los_efectos(entrada.pantalla, plano, pixel));
     capa = encimar(capa, color_del_panel(plano, pixel));
     capa = encimar(capa, color_de_la_transmision(plano, pixel));
     capa = encimar(capa, color_de_los_indicadores(plano, pixel));
+    capa = encimar(capa, color_de_la_mira(plano, pixel));
+    capa = encimar(capa, color_del_secuestro(entrada.pantalla, plano, pixel));
     let en_franja = step(1.0 - interfaz.estado.w, abs(entrada.pantalla.y));
     return encimar(capa, vec4<f32>(0.0, 0.0, 0.0, en_franja));
 }

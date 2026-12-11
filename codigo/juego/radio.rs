@@ -11,7 +11,9 @@ const ALTO_DEL_NOMBRE: f32 = 0.05;
 const ALTO_DE_LA_LINEA: f32 = 0.05;
 const ANCHO_DE_LA_LINEA: f32 = 1.16;
 const COLOR_DEL_NOMBRE: [f32; 4] = [0.03, 0.05, 0.06, 1.0];
+const COLOR_DEL_NOMBRE_EN_ALARMA: [f32; 4] = [0.95, 0.92, 0.84, 1.0];
 const COLOR_DE_LA_LINEA: [f32; 4] = [0.95, 0.92, 0.82, 1.0];
+const LUMINANCIA_DE_ALARMA: f32 = 0.40;
 
 const fn recuadro(izquierda: f32, abajo: f32, ancho: f32, alto: f32) -> Recuadro {
     Recuadro {
@@ -31,10 +33,22 @@ pub fn transmision(color: [f32; 3], tiempo: f32) -> Transmision {
     }
 }
 
-pub fn escribir_transmision(escena: &mut Escena, nombre: &str, linea: &str) {
+fn luminancia([rojo, verde, azul]: [f32; 3]) -> f32 {
+    0.2126 * rojo + 0.7152 * verde + 0.0722 * azul
+}
+
+fn color_del_nombre(animo: [f32; 3]) -> [f32; 4] {
+    if luminancia(animo) < LUMINANCIA_DE_ALARMA {
+        COLOR_DEL_NOMBRE_EN_ALARMA
+    } else {
+        COLOR_DEL_NOMBRE
+    }
+}
+
+pub fn escribir_transmision(escena: &mut Escena, nombre: &str, linea: &str, animo: [f32; 3]) {
+    let color = color_del_nombre(animo);
     escena.escribir(
-        Texto::centrado(nombre, LUGAR_DEL_NOMBRE, ALTO_DEL_NOMBRE, COLOR_DEL_NOMBRE)
-            .anclado(ABAJO_AL_CENTRO),
+        Texto::centrado(nombre, LUGAR_DEL_NOMBRE, ALTO_DEL_NOMBRE, color).anclado(ABAJO_AL_CENTRO),
     );
     escena.escribir(
         Texto::centrado(
@@ -46,4 +60,20 @@ pub fn escribir_transmision(escena: &mut Escena, nombre: &str, linea: &str) {
         .anclado(ABAJO_AL_CENTRO)
         .alineado(Alineacion::Izquierda, ANCHO_DE_LA_LINEA),
     );
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::{COLOR_DEL_NOMBRE, COLOR_DEL_NOMBRE_EN_ALARMA, color_del_nombre};
+
+    #[test]
+    fn el_nombre_es_crema_sobre_la_alarma_y_oscuro_sobre_los_demas_animos() {
+        assert_eq!(
+            color_del_nombre([1.0, 0.2, 0.12]),
+            COLOR_DEL_NOMBRE_EN_ALARMA
+        );
+        for animo in [[1.0, 0.75, 0.25], [0.4, 1.0, 0.45], [0.35, 0.9, 0.82]] {
+            assert_eq!(color_del_nombre(animo), COLOR_DEL_NOMBRE);
+        }
+    }
 }

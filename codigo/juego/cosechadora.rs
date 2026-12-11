@@ -1,12 +1,15 @@
 use glam::{Mat4, Vec2, Vec3};
 
 use super::amenazas::Baja;
+use super::luces_de_la_cosechadora::luces_de_la_cosechadora;
 use super::proyectiles::Proyectiles;
 use super::sucesos::Suceso;
+use crate::motor::Resplandor;
 use crate::utilidades::factor_de_suavizado;
 
-const LUGAR_LEJANO: Vec3 = Vec3::new(40.0, 38.0, -400.0);
-const TAMANIO_LEJANO: f32 = 250.0;
+const LUGAR_LEJANO: Vec3 = Vec3::new(36.0, 34.0, -300.0);
+const TAMANIO_LEJANO: f32 = 215.0;
+const OJO_DE_LA_CAMARA: Vec3 = Vec3::new(0.0, 2.0, 9.0);
 const TAMANIO_EN_COMBATE: f32 = 150.0;
 const PROFUNDIDAD_EN_COMBATE: f32 = -165.0;
 const ALTURA_EN_COMBATE: f32 = 8.0;
@@ -161,6 +164,16 @@ impl Cosechadora {
 
     pub fn tiempo_en_etapa(&self) -> f32 {
         self.tiempo_en_etapa
+    }
+
+    pub fn resplandores(&self, centro_de_camara: Vec2) -> Vec<Resplandor> {
+        let camara = centro_de_camara.extend(0.0) + OJO_DE_LA_CAMARA;
+        let forma = self.transformacion(centro_de_camara);
+        luces_de_la_cosechadora(forma, self.tiempo_en_etapa, camara)
+    }
+
+    pub fn lejania(&self) -> f32 {
+        1.0 - self.cercania()
     }
 
     pub fn transformacion(&self, centro_de_camara: Vec2) -> Mat4 {
