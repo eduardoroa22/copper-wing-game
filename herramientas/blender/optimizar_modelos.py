@@ -20,6 +20,7 @@ TRIANGULOS_OBJETIVO = {
     "espantapajaros": 10000,
     "semilla_dorada": 4000,
     "terraza_flotante": 12000,
+    "regulador_de_carga": 10000,
 }
 TRIANGULOS_POR_DEFECTO = 10000
 LADO_MAXIMO_DE_TEXTURA = 2048
