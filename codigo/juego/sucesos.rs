@@ -35,4 +35,7 @@ pub enum Suceso {
     CamaraDeCarga,
     AvisoAnexoTres,
     CompuertaDeFuga,
+    RoceHeroico,
+    EngranajeAtascado,
+    ReguladorRoto,
 }

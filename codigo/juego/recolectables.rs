@@ -149,6 +149,10 @@ impl Recolectables {
         })
     }
 
+    pub fn soltar_bidon(&mut self, lugar: Vec3) {
+        self.agregar(Clase::Bidon, lugar);
+    }
+
     fn agregar(&mut self, clase: Clase, posicion: Vec3) {
         self.lista.push(Recolectable {
             clase,

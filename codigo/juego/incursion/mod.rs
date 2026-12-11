@@ -1,19 +1,36 @@
 mod aviso;
 mod camara_de_carga;
+mod compuerta;
 mod consultas;
+#[cfg(test)]
+mod consultas_de_sabotaje;
+mod contacto;
 mod contrato;
 mod depuracion;
+mod depuracion_de_sabotaje;
 mod destello;
+mod engranaje;
 mod escena;
+mod escena_de_la_camara;
+mod escena_de_sabotaje;
+mod escena_del_conducto;
+mod escoltas;
 mod fuga;
+mod guion_del_conducto;
+mod mallas_de_sabotaje;
+mod mallas_del_conducto;
 mod maquina;
+mod modelos_del_interior;
 mod obstaculos;
+mod paleta_del_interior;
 #[cfg(test)]
 mod pruebas;
 #[cfg(test)]
 mod pruebas_de_fuga;
 #[cfg(test)]
 mod pruebas_de_sabotaje;
+mod regulador;
+mod rodillo;
 mod succion;
 
 pub use contrato::{
@@ -23,3 +40,4 @@ pub use contrato::{
 pub use depuracion::inicio_de_depuracion;
 pub use escena::componer_incursion;
 pub use maquina::Incursion;
+pub use modelos_del_interior::ModelosDelInterior;

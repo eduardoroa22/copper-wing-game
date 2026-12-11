@@ -9,7 +9,6 @@ pub const DURACION_DE_SUCCION: f32 = 9.5;
 pub const DURACION_DEL_CONDUCTO: f32 = 38.0;
 pub const DURACION_DE_LA_FUGA: f32 = 15.0;
 pub const ANTICIPO_DE_LA_CAMARA: f32 = 4.3;
-pub const ESPERA_SIN_REGULADORES: f32 = 4.0;
 pub const LIMITE_DEL_CONDUCTO: Vec2 = Vec2::new(22.0, 14.0);
 pub const LIMITE_DE_LA_CAMARA: Vec2 = Vec2::new(34.0, 20.0);
 pub const LIMITE_DE_LA_FUGA: Vec2 = Vec2::new(25.0, 16.0);
@@ -23,9 +22,18 @@ pub const TERMICO_NEUTRO: AmbienteTermico = AmbienteTermico {
     factor_de_enfriamiento: 1.0,
     calor_minimo: 0.0,
 };
-pub const TERMICO_DEL_CONDUCTO: AmbienteTermico = TERMICO_NEUTRO;
-pub const TERMICO_DE_LA_CAMARA: AmbienteTermico = TERMICO_NEUTRO;
-pub const TERMICO_DE_LA_FUGA: AmbienteTermico = TERMICO_NEUTRO;
+pub const TERMICO_DEL_CONDUCTO: AmbienteTermico = AmbienteTermico {
+    factor_de_enfriamiento: 0.55,
+    calor_minimo: 0.18,
+};
+pub const TERMICO_DE_LA_CAMARA: AmbienteTermico = AmbienteTermico {
+    factor_de_enfriamiento: 0.65,
+    calor_minimo: 0.14,
+};
+pub const TERMICO_DE_LA_FUGA: AmbienteTermico = AmbienteTermico {
+    factor_de_enfriamiento: 0.85,
+    calor_minimo: 0.08,
+};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum ActoInterior {
@@ -56,19 +64,4 @@ pub struct PasoDeIncursion<'a> {
 pub struct ChoqueInterior {
     pub alejamiento: Vec2,
     pub es_roce: bool,
-}
-
-#[allow(dead_code)]
-pub fn recursos_del_paso_pendientes_de_sabotaje_y_fuga(paso: &mut PasoDeIncursion) {
-    let _ = (paso.trampa, paso.posicion_de_nave, paso.velocidad_de_avance);
-    paso.disparos.vaciar();
-    paso.recolectables.soltar(glam::Vec3::ZERO, 0);
-}
-
-#[allow(dead_code)]
-pub fn roce_de_ejemplo_pendiente_de_sabotaje(alejamiento: Vec2) -> ChoqueInterior {
-    ChoqueInterior {
-        alejamiento,
-        es_roce: true,
-    }
 }
