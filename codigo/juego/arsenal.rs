@@ -14,6 +14,7 @@ const TECLA_DE_BOMBA: Tecla = Tecla::KeyF;
 const TECLAS_DE_DERRAPE: [(Tecla, f32); 2] = [(Tecla::KeyQ, -1.0), (Tecla::KeyE, 1.0)];
 pub const VELOCIDAD_DEL_LASER: f32 = 240.0;
 pub const VIDA_DEL_LASER: f32 = 1.7;
+pub const RADIO_DEL_LASER: f32 = 0.7;
 pub const SALIDA_DEL_LASER: Vec3 = Vec3::new(1.05, -0.1, -1.6);
 const CONVERGENCIA: f32 = 250.0;
 const SALIDA_DE_LA_BOMBA: Vec3 = Vec3::new(0.0, -0.3, -2.0);
@@ -80,6 +81,10 @@ impl Arsenal {
 
     pub fn refrescar(&mut self) {
         self.canion.refrescar();
+    }
+
+    pub fn esta_sobrecalentado(&self) -> bool {
+        self.canion.esta_sobrecalentado()
     }
 
     pub fn laseres(&mut self) -> &mut Proyectiles {

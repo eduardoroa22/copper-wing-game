@@ -1,14 +1,13 @@
 use glam::Vec2;
 
 use super::amenazas::Blanco;
-use super::arsenal::{SALIDA_DEL_LASER, VELOCIDAD_DEL_LASER, VIDA_DEL_LASER};
+use super::arsenal::{RADIO_DEL_LASER, SALIDA_DEL_LASER, VELOCIDAD_DEL_LASER, VIDA_DEL_LASER};
 use super::simulacion::Simulacion;
 use super::sucesos::Suceso;
 use crate::motor::{Interfaz, Mira};
 
 const DISTANCIA_DEL_MARCO: f32 = 30.0;
 const DISTANCIA_DEL_ROMBO: f32 = 80.0;
-const RADIO_DEL_LASER: f32 = 0.7;
 const CERCANIA_MINIMA: f32 = 3.0;
 const HOLGURA_DE_ENTRADA: f32 = 0.3;
 const HOLGURA_DE_SALIDA: f32 = 1.2;
@@ -19,6 +18,8 @@ const DURACION_DEL_DERRIBO: f32 = 0.14;
 const PULSACION_DEL_RETROCESO: f32 = 50.0;
 const AMORTIGUAMIENTO_DEL_RETROCESO: f32 = 0.55;
 const FIN_DEL_RETROCESO: f32 = 0.3;
+const PULSOS_POR_SEGUNDO: f32 = 4.0;
+const BRILLO_MINIMO_DEL_PULSO: f32 = 0.55;
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 enum Acierto {
@@ -33,6 +34,7 @@ pub struct EstadoDeLaMira {
     duracion_del_acierto: f32,
     hay_derribo: bool,
     desde_el_disparo: Option<f32>,
+    desde_el_sobrecalentamiento: Option<f32>,
 }
 
 impl EstadoDeLaMira {
@@ -48,6 +50,7 @@ impl EstadoDeLaMira {
             self.marcar(acierto);
         }
         self.retroceder(sucesos.contains(&Suceso::Disparo), delta);
+        self.contar_el_sobrecalentamiento(simulacion.arsenal.esta_sobrecalentado(), delta);
     }
 
     pub fn anotar_en(&self, interfaz: &mut Interfaz, simulacion: &Simulacion) {
@@ -58,7 +61,9 @@ impl EstadoDeLaMira {
         interfaz.mira = Some(Mira {
             cercana: origen.extend(-DISTANCIA_DEL_MARCO),
             lejana: origen.extend(-DISTANCIA_DEL_ROMBO),
-            alerta: self.alerta,
+            alerta: self
+                .desde_el_sobrecalentamiento
+                .map_or(self.alerta, pulso_del_sobrecalentamiento),
             acierto: self.acierto,
             retroceso: self.desde_el_disparo.map_or(0.0, retroceso_amortiguado),
             derribo: f32::from(self.hay_derribo),
@@ -107,6 +112,18 @@ impl EstadoDeLaMira {
                 .filter(|tiempo| *tiempo <= FIN_DEL_RETROCESO)
         };
     }
+
+    fn contar_el_sobrecalentamiento(&mut self, esta_sobrecalentado: bool, delta: f32) {
+        self.desde_el_sobrecalentamiento = esta_sobrecalentado.then(|| {
+            self.desde_el_sobrecalentamiento
+                .map_or(0.0, |tiempo| tiempo + delta)
+        });
+    }
+}
+
+fn pulso_del_sobrecalentamiento(tiempo: f32) -> f32 {
+    let onda = 0.5 + 0.5 * (std::f32::consts::TAU * PULSOS_POR_SEGUNDO * tiempo).cos();
+    BRILLO_MINIMO_DEL_PULSO + (1.0 - BRILLO_MINIMO_DEL_PULSO) * onda
 }
 
 fn puede_apuntar(simulacion: &Simulacion) -> bool {

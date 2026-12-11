@@ -1,11 +1,11 @@
 use glam::Vec3;
 
 use super::Simulacion;
+use crate::juego::arsenal::RADIO_DEL_LASER;
 use crate::juego::bitacora::Origen;
 use crate::juego::nave::RADIO_DE_CHOQUE;
 use crate::juego::sucesos::Suceso;
 
-const RADIO_DEL_LASER: f32 = 0.7;
 const SEMILLAS_POR_FUMIGADOR: usize = 2;
 
 impl Simulacion {

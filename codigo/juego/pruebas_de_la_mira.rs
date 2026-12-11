@@ -1,6 +1,8 @@
 use glam::{Vec2, Vec3};
 
-use super::{EstadoDeLaMira, hay_blanco_en_la_linea, retroceso_amortiguado};
+use super::{
+    EstadoDeLaMira, hay_blanco_en_la_linea, pulso_del_sobrecalentamiento, retroceso_amortiguado,
+};
 use crate::juego::amenazas::Blanco;
 use crate::juego::arsenal::trayectoria_del_laser;
 use crate::juego::simulacion::Simulacion;
@@ -134,4 +136,20 @@ fn los_dos_laseres_convergen_sobre_la_linea_de_tiro() {
             }
         }
     }
+}
+
+#[test]
+fn el_pulso_del_sobrecalentamiento_lleva_su_propio_reloj() {
+    let mut mira = EstadoDeLaMira::default();
+    mira.contar_el_sobrecalentamiento(true, CUADRO);
+    assert_eq!(mira.desde_el_sobrecalentamiento, Some(0.0));
+    for _ in 0..15 {
+        mira.contar_el_sobrecalentamiento(true, CUADRO);
+    }
+    let tiempo = mira.desde_el_sobrecalentamiento.unwrap_or_default();
+    assert!((tiempo - 0.25).abs() < 1e-4);
+    mira.contar_el_sobrecalentamiento(false, CUADRO);
+    assert_eq!(mira.desde_el_sobrecalentamiento, None);
+    assert!((pulso_del_sobrecalentamiento(0.0) - 1.0).abs() < 1e-5);
+    assert!((pulso_del_sobrecalentamiento(0.125) - 0.55).abs() < 1e-5);
 }

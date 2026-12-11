@@ -251,3 +251,7 @@ impl Plano<'_> {
         })
     }
 }
+
+#[cfg(test)]
+#[path = "pruebas_de_sombreadores.rs"]
+mod pruebas;

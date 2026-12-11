@@ -48,7 +48,6 @@ pub use moldeador::{Moldeador, Tinte};
 pub use pintor::Almacen;
 pub use resalte::Resalte;
 pub use resplandor::Resplandor;
-#[allow(unused_imports)]
 pub use superposiciones::{Mira, Secuestro};
 pub use tablero::{ABAJO_AL_CENTRO, ARRIBA_AL_CENTRO, Recuadro};
 pub use texto::{Alineacion, Texto};

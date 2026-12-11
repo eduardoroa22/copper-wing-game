@@ -26,8 +26,6 @@ const GROSOR_DEL_ARCO: f32 = 0.0035;
 const INICIO_DEL_ARCO: f32 = 2.3561945;
 const LARGO_DEL_ARCO: f32 = 4.712389;
 const VUELTA: f32 = 6.2831853;
-const ENFRIAMIENTO_DEL_CANION: f32 = 0.3;
-const PULSOS_POR_SEGUNDO: f32 = 4.0;
 const DIAGONAL: vec2<f32> = vec2<f32>(0.70710678, 0.70710678);
 
 fn trazo_con_contorno(borde: f32, color: vec4<f32>, presencia: f32, contorno: f32, fino: f32) -> vec4<f32> {
@@ -40,8 +38,11 @@ fn trazo_de_la_mira(distancia: f32, grosor: f32, color: vec4<f32>, presencia: f3
 }
 
 fn pulso_del_sobrecalentamiento() -> f32 {
-    let tiempo = (1.0 - interfaz.secundaria.x) / ENFRIAMIENTO_DEL_CANION;
-    return 0.775 + 0.225 * cos(VUELTA * PULSOS_POR_SEGUNDO * tiempo);
+    return interfaz.mira_estado.x;
+}
+
+fn alerta_de_la_mira() -> f32 {
+    return interfaz.mira_estado.x * (1.0 - interfaz.secundaria.y);
 }
 
 fn distancia_a_las_esquinas(punto: vec2<f32>, medio_lado: f32) -> f32 {
@@ -64,7 +65,7 @@ fn distancia_al_rombo(punto: vec2<f32>, media_diagonal: f32) -> f32 {
 }
 
 fn color_del_marco(local: vec2<f32>, fino: f32) -> vec4<f32> {
-    let alerta = interfaz.mira_estado.x;
+    let alerta = alerta_de_la_mira();
     let sobrecalentado = interfaz.secundaria.y;
     let medio_lado = MEDIO_LADO_DEL_MARCO * (1.0 - CIERRE_POR_ALERTA * alerta) + APERTURA_DEL_MARCO * interfaz.mira_estado.z;
     let color = mix(mix(COLOR_DEL_MARCO, COLOR_DE_ALERTA, alerta), COLOR_DE_SOBRECALENTADO, sobrecalentado);
@@ -74,7 +75,7 @@ fn color_del_marco(local: vec2<f32>, fino: f32) -> vec4<f32> {
 
 fn color_del_rombo(local: vec2<f32>, fino: f32) -> vec4<f32> {
     let media_diagonal = MEDIA_DIAGONAL_DEL_ROMBO + APERTURA_DEL_ROMBO * interfaz.mira_estado.z;
-    let color = mix(COLOR_HUESO, COLOR_DE_ALERTA, 0.5 * interfaz.mira_estado.x);
+    let color = mix(COLOR_HUESO, COLOR_DE_ALERTA, 0.5 * alerta_de_la_mira());
     let opacidad = 1.0 - interfaz.secundaria.y;
     let rombo = trazo_de_la_mira(distancia_al_rombo(local, media_diagonal), GROSOR_DEL_ROMBO, vec4<f32>(color, 1.0), opacidad, fino);
     let punto = trazo_con_contorno(length(local) - RADIO_DEL_PUNTO, vec4<f32>(COLOR_HUESO, 1.0), 1.0, fino, fino);
