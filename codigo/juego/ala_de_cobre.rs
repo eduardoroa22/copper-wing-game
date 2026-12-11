@@ -144,7 +144,11 @@ impl Juego for AlaDeCobre {
             pendientes.push(Estado::PantallaCompleta(true));
         }
         Ok(Self {
-            momento: Momento::Portada,
+            momento: if Cinematica::arranca_directo() {
+                Momento::Cinematica
+            } else {
+                Momento::Portada
+            },
             portada: Portada::nueva(),
             cinematica,
             partida,

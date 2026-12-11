@@ -27,8 +27,6 @@ pub enum Suceso {
     FumigadorEscapa,
     FumigadorDerribadoATiempo,
     AnilloRefresca,
-    #[allow(dead_code)]
     Teletipo,
-    #[allow(dead_code)]
     Llave,
 }

@@ -111,8 +111,8 @@ impl Sonidos {
                 &estallido(0.35, 0.25, 0.2, &mut azar),
                 &barrido(660.0, 990.0, 0.3, 0.08),
             )),
-            teletipo: altavoz.registrar(&estallido(0.02, 0.9, 0.2, &mut azar)),
-            llave: altavoz.registrar(&barrido(2400.0, 2100.0, 0.09, 0.2)),
+            teletipo: altavoz.registrar(&super::cinematica::sonido_del_teletipo()),
+            llave: altavoz.registrar(&super::cinematica::sonido_de_la_llave()),
             impacto_en_enemigo: altavoz.registrar(&mezclar(
                 &barrido(1300.0, 1100.0, 0.03, 0.12),
                 &estallido(0.03, 0.6, 0.08, &mut azar),

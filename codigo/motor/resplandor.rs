@@ -23,7 +23,6 @@ impl Resplandor {
         }
     }
 
-    #[allow(dead_code)]
     pub fn en_el_suelo(self) -> Self {
         Self {
             en_el_suelo: true,
