@@ -3,8 +3,8 @@ const COLOR_DE_ALERTA: vec3<f32> = vec3<f32>(1.0, 0.62, 0.10);
 const COLOR_DE_SOBRECALENTADO: vec3<f32> = vec3<f32>(1.0, 0.12, 0.05);
 const COLOR_DE_ACIERTO: vec3<f32> = vec3<f32>(1.0, 1.0, 0.97);
 const COLOR_DEL_CONTORNO_DE_LA_MIRA: vec3<f32> = vec3<f32>(0.01, 0.045, 0.055);
-const OPACIDAD_DEL_CONTORNO: f32 = 0.7;
-const GROSOR_DEL_CONTORNO: f32 = 0.0028;
+const OPACIDAD_DEL_CONTORNO_DE_LA_MIRA: f32 = 0.7;
+const GROSOR_DEL_CONTORNO_DE_LA_MIRA: f32 = 0.0028;
 const ALCANCE_DE_LA_MIRA: f32 = 0.12;
 const MEDIO_LADO_DEL_MARCO: f32 = 0.060;
 const BRAZO_DEL_MARCO: f32 = 0.024;
@@ -18,6 +18,9 @@ const GROSOR_DEL_ROMBO: f32 = 0.0034;
 const APERTURA_DEL_ROMBO: f32 = 0.003;
 const RADIO_DEL_PUNTO: f32 = 0.0024;
 const GROSOR_DE_LAS_RAYAS: f32 = 0.0036;
+const INICIO_DE_LAS_RAYAS: f32 = 0.024;
+const FIN_DE_LAS_RAYAS: f32 = 0.036;
+const FIN_DE_LAS_RAYAS_AL_DERRIBAR: f32 = 0.046;
 const RADIO_DEL_ARCO: f32 = 0.085;
 const GROSOR_DEL_ARCO: f32 = 0.0035;
 const INICIO_DEL_ARCO: f32 = 2.3561945;
@@ -27,13 +30,13 @@ const ENFRIAMIENTO_DEL_CANION: f32 = 0.3;
 const PULSOS_POR_SEGUNDO: f32 = 4.0;
 const DIAGONAL: vec2<f32> = vec2<f32>(0.70710678, 0.70710678);
 
-fn trazo_con_contorno(borde: f32, color: vec3<f32>, opacidad: f32, contorno: f32, fino: f32) -> vec4<f32> {
-    let sombra = vec4<f32>(COLOR_DEL_CONTORNO_DE_LA_MIRA, OPACIDAD_DEL_CONTORNO * opacidad * cobertura(borde - contorno, fino));
-    return encimar(sombra, vec4<f32>(color, opacidad * cobertura(borde, fino)));
+fn trazo_con_contorno(borde: f32, color: vec4<f32>, presencia: f32, contorno: f32, fino: f32) -> vec4<f32> {
+    let sombra = vec4<f32>(COLOR_DEL_CONTORNO_DE_LA_MIRA, OPACIDAD_DEL_CONTORNO_DE_LA_MIRA * presencia * cobertura(borde - contorno, fino));
+    return encimar(sombra, vec4<f32>(color.rgb, color.a * presencia * cobertura(borde, fino)));
 }
 
-fn trazo_de_la_mira(distancia: f32, grosor: f32, color: vec3<f32>, opacidad: f32, fino: f32) -> vec4<f32> {
-    return trazo_con_contorno(distancia - grosor * 0.5, color, opacidad, GROSOR_DEL_CONTORNO, fino);
+fn trazo_de_la_mira(distancia: f32, grosor: f32, color: vec4<f32>, presencia: f32, fino: f32) -> vec4<f32> {
+    return trazo_con_contorno(distancia - grosor * 0.5, color, presencia, GROSOR_DEL_CONTORNO_DE_LA_MIRA, fino);
 }
 
 fn pulso_del_sobrecalentamiento() -> f32 {
@@ -65,16 +68,16 @@ fn color_del_marco(local: vec2<f32>, fino: f32) -> vec4<f32> {
     let sobrecalentado = interfaz.secundaria.y;
     let medio_lado = MEDIO_LADO_DEL_MARCO * (1.0 - CIERRE_POR_ALERTA * alerta) + APERTURA_DEL_MARCO * interfaz.mira_estado.z;
     let color = mix(mix(COLOR_DEL_MARCO, COLOR_DE_ALERTA, alerta), COLOR_DE_SOBRECALENTADO, sobrecalentado);
-    let opacidad = mix(1.0, pulso_del_sobrecalentamiento(), sobrecalentado);
-    return trazo_de_la_mira(distancia_a_las_esquinas(local, medio_lado), GROSOR_DEL_MARCO, color, opacidad, fino);
+    let brillo = mix(1.0, pulso_del_sobrecalentamiento(), sobrecalentado);
+    return trazo_de_la_mira(distancia_a_las_esquinas(local, medio_lado), GROSOR_DEL_MARCO, vec4<f32>(color, brillo), 1.0, fino);
 }
 
 fn color_del_rombo(local: vec2<f32>, fino: f32) -> vec4<f32> {
     let media_diagonal = MEDIA_DIAGONAL_DEL_ROMBO + APERTURA_DEL_ROMBO * interfaz.mira_estado.z;
     let color = mix(COLOR_HUESO, COLOR_DE_ALERTA, 0.5 * interfaz.mira_estado.x);
     let opacidad = 1.0 - interfaz.secundaria.y;
-    let rombo = trazo_de_la_mira(distancia_al_rombo(local, media_diagonal), GROSOR_DEL_ROMBO, color, opacidad, fino);
-    let punto = trazo_con_contorno(length(local) - RADIO_DEL_PUNTO, COLOR_HUESO, 1.0, fino, fino);
+    let rombo = trazo_de_la_mira(distancia_al_rombo(local, media_diagonal), GROSOR_DEL_ROMBO, vec4<f32>(color, 1.0), opacidad, fino);
+    let punto = trazo_con_contorno(length(local) - RADIO_DEL_PUNTO, vec4<f32>(COLOR_HUESO, 1.0), 1.0, fino, fino);
     return encimar(rombo, punto);
 }
 
@@ -84,11 +87,11 @@ fn color_de_las_rayas(local: vec2<f32>, fino: f32) -> vec4<f32> {
         return vec4<f32>(0.0);
     }
     let golpe = 0.85 + 0.15 * min(1.0, (1.0 - acierto) * 3.0);
-    let desde = (0.016 + 0.004 * (1.0 - acierto)) * golpe;
-    let hasta = mix(0.030, 0.040, interfaz.mira_estado.w) * golpe;
+    let desde = (INICIO_DE_LAS_RAYAS + 0.004 * (1.0 - acierto)) * golpe;
+    let hasta = mix(FIN_DE_LAS_RAYAS, FIN_DE_LAS_RAYAS_AL_DERRIBAR, interfaz.mira_estado.w) * golpe;
     let distancia = distancia_al_trazo(abs(local), DIAGONAL * desde, DIAGONAL * hasta);
     let opacidad = min(1.0, acierto / 0.4);
-    return trazo_de_la_mira(distancia, GROSOR_DE_LAS_RAYAS, COLOR_DE_ACIERTO, opacidad, fino);
+    return trazo_de_la_mira(distancia, GROSOR_DE_LAS_RAYAS, vec4<f32>(COLOR_DE_ACIERTO, 1.0), opacidad, fino);
 }
 
 fn avance_sobre_el_arco(local: vec2<f32>) -> f32 {
@@ -110,12 +113,12 @@ fn color_del_arco(local: vec2<f32>, fino: f32) -> vec4<f32> {
     let llenado = max(clamp((calor - 0.6) / 0.4, 0.0, 1.0), sobrecalentado);
     let lleno = cobertura((avance - LARGO_DEL_ARCO * llenado) * RADIO_DEL_ARCO, fino) * step(0.0001, llenado);
     let cuerpo = cobertura(borde, fino);
-    let sombra = vec4<f32>(COLOR_DEL_CONTORNO_DE_LA_MIRA, OPACIDAD_DEL_CONTORNO * cobertura(borde - GROSOR_DEL_CONTORNO, fino));
+    let sombra = vec4<f32>(COLOR_DEL_CONTORNO_DE_LA_MIRA, OPACIDAD_DEL_CONTORNO_DE_LA_MIRA * cobertura(borde - GROSOR_DEL_CONTORNO_DE_LA_MIRA, fino));
     let pista = vec4<f32>(COLOR_VACIO, 0.35 * cuerpo);
-    let relleno = vec4<f32>(mix(COLOR_DE_CALOR, COLOR_DE_SOBRECALENTADO, llenado), cuerpo * lleno);
+    let brillo = mix(1.0, pulso_del_sobrecalentamiento(), sobrecalentado);
+    let relleno = vec4<f32>(mix(COLOR_DE_CALOR, COLOR_DE_SOBRECALENTADO, llenado), cuerpo * lleno * brillo);
     let capa = encimar(encimar(sombra, pista), relleno);
-    let opacidad = visibilidad * mix(1.0, pulso_del_sobrecalentamiento(), sobrecalentado);
-    return vec4<f32>(capa.rgb, capa.a * opacidad);
+    return vec4<f32>(capa.rgb, capa.a * visibilidad);
 }
 
 fn color_de_la_mira(plano: vec2<f32>, pixel: f32) -> vec4<f32> {
@@ -135,6 +138,6 @@ fn color_de_la_mira(plano: vec2<f32>, pixel: f32) -> vec4<f32> {
     let rombo = (plano - lejana) / escala();
     var capa = color_del_arco(marco, fino);
     capa = encimar(capa, color_del_marco(marco, fino));
-    capa = encimar(capa, color_del_rombo(rombo, fino));
-    return encimar(capa, color_de_las_rayas(rombo, fino));
+    capa = encimar(capa, color_de_las_rayas(rombo, fino));
+    return encimar(capa, color_del_rombo(rombo, fino));
 }
