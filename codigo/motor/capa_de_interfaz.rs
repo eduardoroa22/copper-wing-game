@@ -173,7 +173,7 @@ fn con_panel(datos: DatosDeInterfaz, panel: &Panel) -> DatosDeInterfaz {
 
 impl CapaDeInterfaz {
     pub fn crear(dispositivo: &wgpu::Device, formato: wgpu::TextureFormat, muestras: u32) -> Self {
-        let disposicion = tuberias::crear_disposicion_de_uniforme(dispositivo);
+        let disposicion = tuberias::crear_disposicion_de_uniforme(dispositivo, false);
         let bufer = dispositivo.create_buffer_init(&BufferInitDescriptor {
             label: None,
             contents: bytemuck::bytes_of(&DatosDeInterfaz::zeroed()),

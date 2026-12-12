@@ -50,6 +50,10 @@ const INICIO_DE_LA_NIEBLA_INTERIOR: f32 = 20.0;
 
 @vertex
 fn vertice(entrada: EntradaVertice) -> SalidaVertice {
+    return colocar(entrada);
+}
+
+fn colocar(entrada: EntradaVertice) -> SalidaVertice {
     let transformacion = mat4x4<f32>(
         entrada.columna_a,
         entrada.columna_b,

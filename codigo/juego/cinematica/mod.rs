@@ -1,3 +1,4 @@
+mod actuacion_de_ro;
 mod aviso;
 mod brujula;
 mod cajas;

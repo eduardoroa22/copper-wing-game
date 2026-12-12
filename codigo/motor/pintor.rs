@@ -78,7 +78,7 @@ impl Almacen<'_> {
 impl Pintor {
     pub fn crear(lienzo: &Lienzo) -> Self {
         let dispositivo = &lienzo.dispositivo;
-        let disposicion_de_camara = tuberias::crear_disposicion_de_uniforme(dispositivo);
+        let disposicion_de_camara = tuberias::crear_disposicion_de_uniforme(dispositivo, false);
         let disposicion_de_textura = tuberias::crear_disposicion_de_textura(dispositivo);
         let bufer_de_camara = dispositivo.create_buffer_init(&BufferInitDescriptor {
             label: None,
@@ -139,6 +139,7 @@ impl Pintor {
         {
             let pincel = Pincel {
                 tuberia: &self.trazos.modelos,
+                animados: &self.trazos.animados,
                 modelo,
             };
             self.capa_de_retrato
@@ -207,9 +208,15 @@ impl Pintor {
         self.trazos.ilustraciones.dibujar_astro(pase, lote);
         pase.set_pipeline(&self.trazos.modelos);
         for (indice, modelo) in self.modelos.iter().enumerate() {
-            let instancias = escena.instancias_de(IdModelo(indice));
+            let mut instancias = escena.instancias_de(IdModelo(indice));
+            if modelo.esqueleto().is_none() {
+                instancias.extend(escena.animados_de(IdModelo(indice)));
+            }
             modelo.dibujar(&lienzo.cola, pase, &instancias);
         }
+        self.trazos
+            .animados
+            .dibujar_mundo(&lienzo.cola, pase, escena, &self.modelos);
         self.trazos
             .resplandor
             .dibujar(&lienzo.cola, pase, escena.resplandores());

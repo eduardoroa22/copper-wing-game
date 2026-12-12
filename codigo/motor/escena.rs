@@ -1,5 +1,6 @@
 use glam::{Mat4, Vec2, Vec3};
 
+use super::animacion::Actuacion;
 use super::ilustracion::{Astro, Ilustracion};
 use super::malla::Instancia;
 use super::resalte::Resalte;
@@ -89,8 +90,15 @@ pub struct Panel {
 pub struct Retrato {
     pub modelo: IdModelo,
     pub transformacion: Mat4,
+    pub actuacion: Option<Actuacion>,
     pub camara: Camara,
     pub marco: Recuadro,
+}
+
+pub struct Animado {
+    pub modelo: IdModelo,
+    pub instancia: Instancia,
+    pub actuacion: Actuacion,
 }
 
 #[derive(Default)]
@@ -103,12 +111,14 @@ pub struct Escena {
     ilustraciones: Vec<Ilustracion>,
     textos: Vec<Texto>,
     instancias: Vec<(IdModelo, Instancia)>,
+    animados: Vec<Animado>,
     resplandores: Vec<Resplandor>,
 }
 
 impl Escena {
     pub fn vaciar(&mut self) {
         self.instancias.clear();
+        self.animados.clear();
         self.resplandores.clear();
         self.textos.clear();
         self.retrato = None;
@@ -142,6 +152,30 @@ impl Escena {
 
     pub fn agregar(&mut self, modelo: IdModelo, transformacion: Mat4) {
         self.agregar_resaltado(modelo, transformacion, Resalte::NEUTRO);
+    }
+
+    pub fn agregar_animado(
+        &mut self,
+        modelo: IdModelo,
+        transformacion: Mat4,
+        actuacion: Actuacion,
+    ) {
+        self.animados.push(Animado {
+            modelo,
+            instancia: Instancia::nueva(transformacion, Resalte::NEUTRO),
+            actuacion,
+        });
+    }
+
+    pub fn animados(&self) -> &[Animado] {
+        &self.animados
+    }
+
+    pub fn animados_de(&self, modelo: IdModelo) -> impl Iterator<Item = Instancia> {
+        self.animados
+            .iter()
+            .filter(move |animado| animado.modelo == modelo)
+            .map(|animado| animado.instancia)
     }
 
     pub fn agregar_resaltado(&mut self, modelo: IdModelo, transformacion: Mat4, resalte: Resalte) {

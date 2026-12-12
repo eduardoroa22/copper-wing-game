@@ -2,6 +2,7 @@ use glam::Vec3;
 use wgpu::util::{BufferInitDescriptor, DeviceExt};
 
 use super::Ambiente;
+use super::capa_de_animados::CapaDeAnimados;
 use super::datos_de_camara::DatosDeCamara;
 use super::escena::Retrato;
 use super::lienzo::{Cuadro, Lienzo};
@@ -19,6 +20,7 @@ pub struct CapaDeRetrato {
 
 pub struct Pincel<'a> {
     pub tuberia: &'a wgpu::RenderPipeline,
+    pub animados: &'a CapaDeAnimados,
     pub modelo: &'a ModeloGpu,
 }
 
@@ -72,8 +74,18 @@ impl CapaDeRetrato {
             ventana[3] as u32,
         );
         pase.set_bind_group(0, &self.grupo, &[]);
-        pase.set_pipeline(pincel.tuberia);
-        let instancia = [Instancia::nueva(retrato.transformacion, Resalte::NEUTRO)];
-        pincel.modelo.dibujar(&lienzo.cola, &mut pase, &instancia);
+        let instancia = Instancia::nueva(retrato.transformacion, Resalte::NEUTRO);
+        match &retrato.actuacion {
+            Some(actuacion) if pincel.modelo.esqueleto().is_some() => {
+                let figura = (pincel.modelo, actuacion, &instancia);
+                pincel
+                    .animados
+                    .dibujar_retrato(&lienzo.cola, &mut pase, figura);
+            }
+            _ => {
+                pase.set_pipeline(pincel.tuberia);
+                pincel.modelo.dibujar(&lienzo.cola, &mut pase, &[instancia]);
+            }
+        }
     }
 }

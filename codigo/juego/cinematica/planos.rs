@@ -3,6 +3,7 @@ use std::f32::consts::TAU;
 use glam::{Mat4, Vec3};
 
 use super::Reparto;
+use super::actuacion_de_ro::actuacion_de_ro;
 use super::brujula::{forma_de_brujula, ojo_de_brujula};
 use super::camaras::camara_en;
 use super::despegue::poner_despegue;
@@ -56,7 +57,7 @@ pub fn componer_plano(escena: &mut Escena, reparto: &Reparto, tiempo: f32) {
             * Mat4::from_scale(Vec3::splat(TAMANIO_DE_COBRE)),
     );
     if let Some(forma) = forma_de_ro(tiempo) {
-        escena.agregar(reparto.modelos.ro, forma);
+        escena.agregar_animado(reparto.modelos.ro, forma, actuacion_de_ro(tiempo));
     }
     escena.agregar(reparto.modelos.brujula, forma_de_brujula(tiempo, &camara));
     escena.agregar_resplandores(ojo_de_brujula(tiempo, &camara).into_iter());

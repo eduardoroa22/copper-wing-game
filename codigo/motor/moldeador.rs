@@ -1,7 +1,7 @@
 use glam::{Quat, Vec3};
 
 use super::malla::Vertice;
-use super::modelo::{DatosModelo, DatosPieza};
+use super::modelo::DatosModelo;
 use crate::utilidades::ImagenColor;
 
 const LADO_DE_LA_MUESTRA: u32 = 4;
@@ -112,13 +112,7 @@ impl Moldeador {
             }));
         }
         let indices = (0..vertices.len() as u32).collect();
-        DatosModelo {
-            piezas: vec![DatosPieza {
-                vertices,
-                indices,
-                imagen: paleta(&self.tintes),
-            }],
-        }
+        DatosModelo::de_una_pieza(vertices, indices, paleta(&self.tintes))
     }
 
     fn indice_del_tinte(&mut self, tinte: Tinte) -> usize {

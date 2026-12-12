@@ -1,5 +1,6 @@
 use wgpu::util::{BufferInitDescriptor, DeviceExt};
 
+use super::esqueleto::Esqueleto;
 use super::lienzo::Lienzo;
 use super::malla::Instancia;
 use super::modelo::{DatosModelo, DatosPieza};
@@ -9,6 +10,7 @@ const INSTANCIAS_MAXIMAS: usize = 512;
 
 struct PiezaGpu {
     vertices: wgpu::Buffer,
+    ataduras: Option<wgpu::Buffer>,
     indices: wgpu::Buffer,
     cantidad_de_indices: u32,
     grupo_de_textura: wgpu::BindGroup,
@@ -17,6 +19,7 @@ struct PiezaGpu {
 pub struct ModeloGpu {
     piezas: Vec<PiezaGpu>,
     instancias: wgpu::Buffer,
+    esqueleto: Option<Esqueleto>,
 }
 
 pub struct MaterialCompartido<'a> {
@@ -37,7 +40,24 @@ impl ModeloGpu {
             usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        Self { piezas, instancias }
+        Self {
+            piezas,
+            instancias,
+            esqueleto: datos.esqueleto.clone(),
+        }
+    }
+
+    pub fn esqueleto(&self) -> Option<&Esqueleto> {
+        self.esqueleto.as_ref()
+    }
+
+    pub fn dibujar_animado(&self, pase: &mut wgpu::RenderPass) {
+        for pieza in &self.piezas {
+            if let Some(ataduras) = &pieza.ataduras {
+                pase.set_vertex_buffer(2, ataduras.slice(..));
+                pieza.dibujar(pase, 1);
+            }
+        }
     }
 
     pub fn dibujar(
@@ -53,21 +73,32 @@ impl ModeloGpu {
         cola.write_buffer(&self.instancias, 0, bytemuck::cast_slice(visibles));
         pase.set_vertex_buffer(1, self.instancias.slice(..));
         for pieza in &self.piezas {
-            pase.set_bind_group(1, &pieza.grupo_de_textura, &[]);
-            pase.set_vertex_buffer(0, pieza.vertices.slice(..));
-            pase.set_index_buffer(pieza.indices.slice(..), wgpu::IndexFormat::Uint32);
-            pase.draw_indexed(0..pieza.cantidad_de_indices, 0, 0..visibles.len() as u32);
+            pieza.dibujar(pase, visibles.len() as u32);
         }
     }
 }
 
 impl PiezaGpu {
+    fn dibujar(&self, pase: &mut wgpu::RenderPass, cantidad: u32) {
+        pase.set_bind_group(1, &self.grupo_de_textura, &[]);
+        pase.set_vertex_buffer(0, self.vertices.slice(..));
+        pase.set_index_buffer(self.indices.slice(..), wgpu::IndexFormat::Uint32);
+        pase.draw_indexed(0..self.cantidad_de_indices, 0, 0..cantidad);
+    }
+
     fn crear(lienzo: &Lienzo, material: &MaterialCompartido, datos: &DatosPieza) -> Self {
         let dispositivo = &lienzo.dispositivo;
         let vertices = dispositivo.create_buffer_init(&BufferInitDescriptor {
             label: None,
             contents: bytemuck::cast_slice(&datos.vertices),
             usage: wgpu::BufferUsages::VERTEX,
+        });
+        let ataduras = (!datos.ataduras.is_empty()).then(|| {
+            dispositivo.create_buffer_init(&BufferInitDescriptor {
+                label: None,
+                contents: bytemuck::cast_slice(&datos.ataduras),
+                usage: wgpu::BufferUsages::VERTEX,
+            })
         });
         let indices = dispositivo.create_buffer_init(&BufferInitDescriptor {
             label: None,
@@ -91,6 +122,7 @@ impl PiezaGpu {
         });
         Self {
             vertices,
+            ataduras,
             indices,
             cantidad_de_indices: datos.indices.len() as u32,
             grupo_de_textura,

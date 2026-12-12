@@ -27,8 +27,6 @@ const RITMO_DEL_VAIVEN: f32 = 0.6;
 const ACELERACION_DE_ARRANQUE: f32 = 70.0;
 const SUBIDA_DEL_DESPEGUE: f32 = 0.12;
 const DURACION_DEL_GIRO: f32 = 0.4;
-const RESPIRACION: f32 = 0.012;
-const RITMO_DE_RESPIRACION: f32 = 0.25;
 const INCLINACION_DEL_APRETON: f32 = 3.0;
 const DURACION_DEL_APRETON: f32 = 0.25;
 const INCLINACION_DE_LAS_GAFAS: f32 = 4.0;
@@ -112,12 +110,10 @@ pub fn forma_de_ro(tiempo: f32) -> Option<Mat4> {
     if tiempo >= INICIO_DEL_DESPEGUE {
         return None;
     }
-    let respiracion = 1.0 + RESPIRACION * (0.5 - 0.5 * (tiempo * RITMO_DE_RESPIRACION * TAU).cos());
     Some(
         Mat4::from_translation(pies_de_ro())
             * Mat4::from_rotation_y(giro_de_ro(tiempo))
             * Mat4::from_rotation_x(inclinacion_de_ro(tiempo))
-            * Mat4::from_scale(Vec3::new(1.0, respiracion, 1.0))
             * Mat4::from_translation(Vec3::Y * TAMANIO_DE_RO * 0.5)
             * Mat4::from_scale(Vec3::splat(TAMANIO_DE_RO)),
     )
