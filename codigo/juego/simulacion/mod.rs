@@ -3,6 +3,8 @@ mod interior;
 mod pantalla;
 #[cfg(test)]
 mod pruebas;
+#[cfg(test)]
+mod pruebas_de_paredes;
 mod reacciones;
 
 use super::amenazas::Amenazas;
@@ -169,6 +171,10 @@ impl Simulacion {
         }
         self.tunel.actualizar(velocidad_de_avance, delta);
         self.guiar_la_incursion(velocidad_de_avance, delta);
+        let boca = self.incursion.paredes_de_la_boca();
+        if let Some(paredes) = boca.or(self.tunel.paredes_cercanas()) {
+            self.nave.contener_entre(paredes);
+        }
         let cruzo_un_chorro = self.riego.actualizar(
             velocidad_de_avance,
             delta,

@@ -9,9 +9,12 @@ use super::contrato::{
 use super::maquina::Incursion;
 use super::succion::tiron_de_la_succion;
 use crate::juego::nave::LIMITE_DEL_CAMPO;
+use crate::juego::paredes::Paredes;
+use crate::juego::tunel::PERFIL_CONDUCTO;
 use crate::motor::{Escena, Secuestro};
 use crate::utilidades::avance_entre;
 
+const HOLGURA_ANTES_DE_LA_BOCA: f32 = 2.0;
 const EXTRA_DE_AVANCE_EN_SUCCION: f32 = 0.5;
 const CAMPO_EXTRA_EN_SUCCION: f32 = 10.0;
 const CAMPO_EXTRA_EN_EL_CONDUCTO: f32 = 2.0;
@@ -128,6 +131,13 @@ impl Incursion {
             ActoInterior::Fuga => LIMITE_DE_LA_FUGA,
             ActoInterior::Inactivo | ActoInterior::Succion => LIMITE_DEL_CAMPO,
         }
+    }
+
+    pub fn paredes_de_la_boca(&self) -> Option<Paredes> {
+        let holgura = HOLGURA_ANTES_DE_LA_BOCA
+            + (1.0 - HOLGURA_ANTES_DE_LA_BOCA) * self.avance_de_la_succion();
+        (self.acto == ActoInterior::Succion)
+            .then(|| Paredes::nuevas(PERFIL_CONDUCTO.radio * holgura))
     }
 
     pub fn deriva_de_succion(&self, posicion: Vec2) -> Vec2 {
