@@ -33,7 +33,9 @@ mod nave;
 mod nivel;
 mod nubes_toxicas;
 mod opciones;
+mod paredes;
 mod partida;
+mod perfil_de_tunel;
 mod persecucion;
 mod piezas;
 #[cfg(test)]

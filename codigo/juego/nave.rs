@@ -2,6 +2,7 @@ use std::f32::consts::PI;
 
 use glam::{EulerRot, Mat4, Vec2, Vec3};
 
+use super::paredes::Paredes;
 use crate::utilidades::factor_de_suavizado;
 
 pub const RADIO_DE_CHOQUE: f32 = 1.0;
@@ -76,6 +77,16 @@ impl Nave {
 
     pub fn fijar_limite(&mut self, limite: Vec2) {
         self.limite = limite;
+    }
+
+    pub fn contener_entre(&mut self, paredes: Paredes) {
+        if self.esta_derribada() {
+            return;
+        }
+        let contenida = paredes.contener(self.posicion);
+        let rebote = (contenida - self.posicion).normalize_or_zero();
+        self.velocidad -= rebote * self.velocidad.dot(rebote).min(0.0);
+        self.posicion = contenida;
     }
 
     pub fn aplicar_deriva(&mut self, empuje: Vec2, delta: f32) {
