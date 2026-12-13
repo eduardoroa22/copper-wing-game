@@ -3,18 +3,22 @@ use std::sync::Arc;
 use winit::dpi::LogicalSize;
 use winit::event::WindowEvent;
 use winit::event_loop::ActiveEventLoop;
-use winit::window::{Fullscreen, Window};
+use winit::window::{Fullscreen, Icon, Window};
 
 use super::altavoz::Altavoz;
+use super::carga_de_ilustraciones::cargar_imagen;
 use super::lienzo::Lienzo;
 use super::mandos::Mandos;
 use super::pintor::{Almacen, Pintor};
+use super::recursos::ruta_de_icono;
 use super::reloj::Reloj;
 use super::{Calidad, Entrada, Escena, Estado, Juego, Tecla};
 use crate::utilidades::Resultado;
 
 const ANCHO_INICIAL: u32 = 1280;
 const ALTO_INICIAL: u32 = 720;
+const ICONO_DE_LA_VENTANA: &str = "ventana.png";
+const LADO_DEL_ICONO: u32 = 256;
 const VARIABLE_SIN_FOCO: &str = "COPPER_WING_SIN_FOCO";
 
 pub struct Sesion<J: Juego> {
@@ -33,6 +37,7 @@ impl<J: Juego> Sesion<J> {
     pub fn crear(bucle: &ActiveEventLoop, titulo: &str) -> Resultado<Self> {
         let atributos = Window::default_attributes()
             .with_title(titulo)
+            .with_window_icon(cargar_icono())
             .with_active(std::env::var_os(VARIABLE_SIN_FOCO).is_none())
             .with_inner_size(LogicalSize::new(ANCHO_INICIAL, ALTO_INICIAL));
         let ventana = Arc::new(bucle.create_window(atributos)?);
@@ -116,4 +121,9 @@ impl<J: Juego> Sesion<J> {
         self.ventana
             .set_fullscreen(activa.then_some(Fullscreen::Borderless(None)));
     }
+}
+
+fn cargar_icono() -> Option<Icon> {
+    let imagen = cargar_imagen(&ruta_de_icono(ICONO_DE_LA_VENTANA), LADO_DEL_ICONO)?.imagen;
+    Icon::from_rgba(imagen.pixeles, imagen.ancho, imagen.alto).ok()
 }

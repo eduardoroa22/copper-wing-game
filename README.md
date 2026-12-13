@@ -17,7 +17,8 @@ Se construye en público, episodio a episodio, en el canal de YouTube
 
 ## Plataformas
 
-- Windows y Linux (primero), con Microsoft Store como destino.
+- Windows y Linux (primero). La versión 1.0.0 para Windows está enviada a Microsoft Store, gratis y
+  pendiente de aprobación.
 - Android (Google Play) más adelante.
 
 ## Tecnología
@@ -112,6 +113,22 @@ git checkout prototipo-01
 cargo run --release
 ```
 
+### Paquete para Microsoft Store
+
+`herramientas/tienda/empaquetar.ps1` compila el juego y deja el paquete MSIX sin firmar en `target/tienda/`.
+Necesita Windows, Python, el tema `recursos/musica/tema_de_vuelo.ogg` y las herramientas `makeappx` y
+`makepri` del SDK de Windows:
+
+```powershell
+./herramientas/tienda/empaquetar.ps1 -HerramientasDeWindows "C:\ruta\del\sdk\bin\x64"
+```
+
+La identidad de `herramientas/tienda/manifiesto.xml` es la de la ficha oficial; para publicar una versión
+propia hay que cambiarla.
+
+El juego no se conecta a internet ni recopila datos:
+[política de privacidad](https://eduardoroa.codes/ala-de-cobre/privacy).
+
 ## Estructura
 
 ```
@@ -121,6 +138,8 @@ codigo/juego/               la nave, los silos y la partida
 codigo/utilidades/          funciones puras reutilizables
 sombreadores/               sombreadores WGSL
 recursos/modelos/           modelos 3D listos para el juego (GLB)
+recursos/iconos/            icono de la ventana
+herramientas/tienda/        paquete para Microsoft Store
 herramientas/               utilidades de desarrollo
 ```
 

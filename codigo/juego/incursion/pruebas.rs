@@ -29,6 +29,8 @@ fn recorrer(simulacion: &mut Simulacion, piloto: &mut Piloto) -> (Vec<ActoInteri
         }
         let campo = simulacion.camara().campo_visual.to_degrees();
         assert!(campo <= CAMPO_VISUAL_MAXIMO + 0.01);
+        let paredes = simulacion.tunel.paneles(true).count();
+        assert!(!simulacion.incursion.en_interior() || paredes > 20);
         if simulacion.nivel.esta_terminado() {
             break;
         }

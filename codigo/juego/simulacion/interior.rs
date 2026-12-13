@@ -128,6 +128,7 @@ impl Simulacion {
     }
 
     fn entrar_al_interior(&mut self) {
+        self.tunel.abrir();
         self.amenazas.tragar_a_cobre();
         self.silos.vaciar();
         self.arsenal.asegurar_bombas(BOMBAS_MINIMAS_EN_INCURSION);
