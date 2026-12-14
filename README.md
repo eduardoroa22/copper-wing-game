@@ -17,8 +17,8 @@ Se construye en público, episodio a episodio, en el canal de YouTube
 
 ## Plataformas
 
-- Windows y Linux (primero). La versión 1.0.0 para Windows está enviada a Microsoft Store, gratis y
-  pendiente de aprobación.
+- Windows y Linux (primero). La versión para Windows está publicada, gratis, en
+  [Microsoft Store](https://apps.microsoft.com/detail/9P5RM6C8GP50).
 - Android (Google Play) más adelante.
 
 ## Tecnología
