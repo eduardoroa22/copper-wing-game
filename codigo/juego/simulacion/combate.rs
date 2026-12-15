@@ -1,6 +1,7 @@
 use glam::Vec3;
 
 use super::Simulacion;
+use crate::juego::amenazas::Blanco;
 use crate::juego::arsenal::RADIO_DEL_LASER;
 use crate::juego::bitacora::Origen;
 use crate::juego::nave::RADIO_DE_CHOQUE;
@@ -9,6 +10,12 @@ use crate::juego::sucesos::Suceso;
 const SEMILLAS_POR_FUMIGADOR: usize = 2;
 
 impl Simulacion {
+    pub fn blancos_a_tiro(&self) -> Vec<Blanco> {
+        let mut blancos = self.amenazas.blancos();
+        blancos.extend(self.incursion.blancos());
+        blancos
+    }
+
     pub(super) fn resolver_laseres(&mut self) {
         let Self {
             arsenal,

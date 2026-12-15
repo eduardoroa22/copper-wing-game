@@ -1,5 +1,6 @@
-use glam::{Mat4, Vec2, Vec3};
+use glam::{Mat4, Vec2};
 
+use super::punteria_de_ensayo::{Objetivo, Punteria, elegir_blanco, esta_casi_recto, lugar};
 use super::simulacion::Simulacion;
 use crate::motor::{Entrada, Interfaz, Tecla};
 use crate::utilidades::Azar;
@@ -11,6 +12,12 @@ const DESCANSO_DE_LA_BOMBA: f32 = 6.0;
 const DESCANSO_DEL_DERRAPE: f32 = 0.6;
 const AVANCE_SUPUESTO: f32 = 70.0;
 const BOMBA_AL_ENGRANAJE: (f32, f32) = (-122.0, -100.0);
+const VUELO_DE_LA_BOMBA: f32 = 64.0;
+const MORRO_RECTO_PARA_LA_BOMBA: f32 = 0.35;
+const EMPUJE_PARA_ESQUIVAR: f32 = 0.2;
+const VISTA_DE_TIROS: f32 = -60.0;
+const AVISO_DE_EMBESTIDA: f32 = 2.0;
+const ACECHO_DEL_JEFE: (f32, f32) = (-86.0, -74.0);
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Destreza {
@@ -23,14 +30,12 @@ pub struct Piloto {
     destreza: Destreza,
     azar: Azar,
     rumbo: Vec2,
+    punteria: Punteria,
+    acecho_del_jefe: f32,
     espera_de_reaccion: f32,
     espera_de_bomba: f32,
     espera_de_derrape: f32,
     deja_enfriar: bool,
-}
-
-fn lugar(transformacion: Mat4) -> Vec3 {
-    transformacion.w_axis.truncate()
 }
 
 fn tamanio(transformacion: Mat4) -> f32 {
@@ -52,6 +57,8 @@ impl Piloto {
             destreza,
             azar: Azar::nuevo(semilla),
             rumbo: Vec2::ZERO,
+            punteria: Punteria::default(),
+            acecho_del_jefe: 0.0,
             espera_de_reaccion: 0.0,
             espera_de_bomba: 0.0,
             espera_de_derrape: 0.0,
@@ -67,9 +74,13 @@ impl Piloto {
         self.espera_de_reaccion -= delta;
         self.espera_de_bomba -= delta;
         self.espera_de_derrape -= delta;
+        self.vigilar_al_jefe(simulacion, delta);
         if self.espera_de_reaccion <= 0.0 {
             self.espera_de_reaccion = self.tiempo_de_reaccion();
             self.rumbo = self.elegir_rumbo(simulacion);
+        }
+        if let Some(mando) = self.punteria.mando(simulacion, AVANCE_SUPUESTO) {
+            self.rumbo = mando;
         }
         self.pulsar_rumbo(&mut entrada);
         self.disparar(simulacion, &mut entrada);
@@ -85,6 +96,20 @@ impl Piloto {
             Destreza::Novato => self.azar.entre(0.25, 0.45),
             _ => self.azar.entre(0.03, 0.08),
         }
+    }
+
+    fn vigilar_al_jefe(&mut self, simulacion: &Simulacion, delta: f32) {
+        let (desde, hasta) = ACECHO_DEL_JEFE;
+        let acecha = simulacion
+            .amenazas
+            .jefes()
+            .map(lugar)
+            .any(|jefe| jefe.z > desde && jefe.z < hasta);
+        self.acecho_del_jefe = if acecha {
+            self.acecho_del_jefe + delta
+        } else {
+            0.0
+        };
     }
 
     fn alcance_de_vista(&self) -> f32 {
@@ -112,12 +137,13 @@ impl Piloto {
             }
         }
         for tiro in simulacion.tiros_enemigos.transformaciones().map(lugar) {
-            if tiro.z > vista * 0.7 && tiro.z < 2.0 {
+            if tiro.z > VISTA_DE_TIROS && tiro.z < 2.0 {
                 empuje += huida(yo, tiro.truncate(), 4.5) * 3.0;
             }
         }
         for jefe in simulacion.amenazas.jefes().map(lugar) {
-            if jefe.z > -100.0 {
+            let va_a_embestir = self.acecho_del_jefe > AVISO_DE_EMBESTIDA;
+            if jefe.z > ACECHO_DEL_JEFE.1 || (jefe.z > -100.0 && va_a_embestir) {
                 empuje += huida(yo, jefe.truncate(), 13.0) * 4.0;
             }
         }
@@ -141,47 +167,27 @@ impl Piloto {
         let seguro = simulacion
             .incursion
             .punto_seguro(yo, vista_interior, AVANCE_SUPUESTO);
+        let esquiva = empuje.length() > EMPUJE_PARA_ESQUIVAR;
+        let objetivo = elegir_blanco(simulacion);
+        let apunta = seguro.is_none() && !esquiva && matches!(objetivo, Objetivo::Enemigo(_));
+        self.punteria.fijar(apunta, desvio);
         if let Some(seguro) = seguro {
             let hacia_lo_seguro = (seguro + desvio - yo) * 0.35;
             return (empuje + hacia_lo_seguro).clamp_length_max(1.0);
         }
-        let hacia_el_blanco = (self.elegir_blanco(simulacion) + desvio - yo) * 0.25;
-        (empuje + hacia_el_blanco.clamp_length_max(0.9)).clamp_length_max(1.0)
-    }
-
-    fn elegir_blanco(&self, simulacion: &Simulacion) -> Vec2 {
-        let amenazas = &simulacion.amenazas;
-        let recolectables = &simulacion.recolectables;
-        let debiles = amenazas.seniales_de_puntos_debiles().map(lugar);
-        let interiores = simulacion
-            .incursion
-            .blancos()
-            .map(|blanco| blanco.centro)
-            .filter(|centro| centro.z < -30.0);
-        let jefes = amenazas.jefes().map(lugar).filter(|jefe| jefe.z < -40.0);
-        let segadores = amenazas
-            .segadores()
-            .map(lugar)
-            .filter(|segador| segador.z > -220.0 && segador.z < -30.0);
-        let premios = recolectables
-            .bidones()
-            .chain(recolectables.semillas())
-            .map(lugar)
-            .filter(|premio| premio.z > -90.0 && premio.z < -3.0);
-        let fumigadores = amenazas
-            .fumigadores()
-            .filter(|fumigador| fumigador.z > -200.0 && fumigador.z < -40.0);
-        debiles
-            .chain(interiores)
-            .chain(jefes)
-            .chain(premios)
-            .chain(segadores)
-            .chain(fumigadores)
-            .next()
-            .map_or(Vec2::ZERO, Vec3::truncate)
+        let destino = match objetivo {
+            Objetivo::Enemigo(punto) | Objetivo::Premio(punto) => punto.truncate(),
+            Objetivo::Ninguno => Vec2::ZERO,
+        };
+        let hacia_el_destino = ((destino + desvio - yo) * 0.25).clamp_length_max(0.9);
+        (empuje + hacia_el_destino).clamp_length_max(1.0)
     }
 
     fn pulsar_rumbo(&self, entrada: &mut Entrada) {
+        if self.punteria.esta_activa() {
+            entrada.fijar_palanca(self.rumbo);
+            return;
+        }
         let teclas = [
             (self.rumbo.x > UMBRAL_DE_TECLA, Tecla::KeyD),
             (self.rumbo.x < -UMBRAL_DE_TECLA, Tecla::KeyA),
@@ -237,7 +243,11 @@ impl Piloto {
         if self.espera_de_bomba > 0.0 {
             return;
         }
-        let centro = simulacion.nave.posicion().extend(-64.0);
+        if !esta_casi_recto(&simulacion.nave, MORRO_RECTO_PARA_LA_BOMBA) {
+            return;
+        }
+        let nave = &simulacion.nave;
+        let centro = nave.posicion().extend(0.0) + nave.morro().rumbo() * VUELO_DE_LA_BOMBA;
         let amenazas = &simulacion.amenazas;
         let segadores_a_tiro = amenazas
             .segadores()

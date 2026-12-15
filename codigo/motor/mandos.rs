@@ -35,6 +35,12 @@ impl Mandos {
                 EventType::AxisChanged(Axis::LeftStickY, valor, _) => {
                     entrada.mover_palanca(None, Some(valor));
                 }
+                EventType::AxisChanged(Axis::RightStickX, valor, _) => {
+                    entrada.mover_palanca_de_la_mira(Some(valor), None);
+                }
+                EventType::AxisChanged(Axis::RightStickY, valor, _) => {
+                    entrada.mover_palanca_de_la_mira(None, Some(valor));
+                }
                 EventType::Disconnected => entrada.soltar_todo(),
                 _ => {}
             }
@@ -82,5 +88,16 @@ mod pruebas {
         entrada.pulsar(Tecla::KeyD);
         entrada.mover_palanca(None, Some(0.8));
         assert!(entrada.direccion().length() <= 1.0 + 1e-6);
+    }
+
+    #[test]
+    fn la_palanca_derecha_desvia_la_mira_sin_mover_la_nave() {
+        let mut entrada = Entrada::default();
+        entrada.mover_palanca_de_la_mira(Some(0.1), Some(0.7));
+        assert_eq!(entrada.direccion().length(), 0.0);
+        assert!((entrada.desvio_de_la_mira().y - 0.7).abs() < 1e-6);
+        assert_eq!(entrada.desvio_de_la_mira().x, 0.0);
+        entrada.soltar_todo();
+        assert_eq!(entrada.desvio_de_la_mira().length(), 0.0);
     }
 }

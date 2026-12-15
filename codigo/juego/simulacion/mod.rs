@@ -108,9 +108,11 @@ impl Simulacion {
     pub fn avanzar(&mut self, entrada: &Entrada, delta: f32) -> Vec<Suceso> {
         self.regular_turbo(entrada, delta);
         self.preparar_el_vuelo(delta);
-        self.nave.actualizar(entrada.direccion(), delta);
+        self.nave
+            .actualizar(entrada.direccion(), entrada.desvio_de_la_mira(), delta);
+        let blancos = self.blancos_a_tiro();
         self.arsenal
-            .actualizar(entrada, &mut self.nave, delta, &mut self.sucesos);
+            .actualizar(entrada, &mut self.nave, &blancos, delta, &mut self.sucesos);
         self.mover_el_mundo(delta);
         self.resolver_laseres();
         self.resolver_golpes_a_la_nave();
@@ -120,7 +122,12 @@ impl Simulacion {
             self.sector_conocido = self.nivel.sector();
             self.puntos_del_sector = self.puntaje.actual();
         }
-        self.persecucion.actualizar(self.nave.posicion(), delta);
+        self.persecucion.actualizar(
+            self.nave.posicion(),
+            self.nave.velocidad(),
+            self.nave.morro(),
+            delta,
+        );
         if self.nave.termino_de_caer() || self.nivel.pide_reinicio(entrada) {
             self.reiniciar();
         }

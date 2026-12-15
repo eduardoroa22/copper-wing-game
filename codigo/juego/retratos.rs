@@ -19,6 +19,7 @@ fn camara(posicion: Vec3, objetivo: Vec3, grados: f32) -> Camara {
         campo_visual: grados.to_radians(),
         plano_cercano: 0.05,
         plano_lejano: 10.0,
+        alabeo: 0.0,
     }
 }
 

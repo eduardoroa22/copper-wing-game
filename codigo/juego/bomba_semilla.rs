@@ -20,6 +20,7 @@ const SEMILLA_DE_LOS_TALLOS: u32 = 3131;
 
 struct Vuelo {
     posicion: Vec3,
+    rumbo: Vec3,
     tiempo: f32,
 }
 
@@ -45,12 +46,13 @@ impl Default for BombasSemilla {
 }
 
 impl BombasSemilla {
-    pub fn lanzar(&mut self, origen: Vec3) -> bool {
+    pub fn lanzar(&mut self, origen: Vec3, rumbo: Vec3) -> bool {
         let puede = self.disponibles > 0 && self.vuelo.is_none();
         if puede {
             self.disponibles -= 1;
             self.vuelo = Some(Vuelo {
                 posicion: origen,
+                rumbo: rumbo.normalize_or(Vec3::NEG_Z),
                 tiempo: 0.0,
             });
         }
@@ -68,7 +70,7 @@ impl BombasSemilla {
             return false;
         };
         vuelo.tiempo += delta;
-        vuelo.posicion.z -= VELOCIDAD_DE_VUELO * delta;
+        vuelo.posicion += vuelo.rumbo * VELOCIDAD_DE_VUELO * delta;
         let florece = vuelo.tiempo >= TIEMPO_DE_VUELO;
         if florece {
             self.zarza = Some(Zarza {
@@ -168,8 +170,8 @@ mod pruebas {
     #[test]
     fn la_bomba_vuela_florece_delante_y_se_marchita() {
         let mut bombas = BombasSemilla::default();
-        assert!(bombas.lanzar(Vec3::ZERO));
-        assert!(!bombas.lanzar(Vec3::ZERO));
+        assert!(bombas.lanzar(Vec3::ZERO, Vec3::NEG_Z));
+        assert!(!bombas.lanzar(Vec3::ZERO, Vec3::NEG_Z));
         assert!(bombas.trampa().is_none());
         esperar_a_que_florezca(&mut bombas);
         bombas.actualizar(1.0);
@@ -184,13 +186,24 @@ mod pruebas {
     }
 
     #[test]
+    fn la_semilla_vuela_hacia_donde_apunta_el_morro() {
+        let mut bombas = BombasSemilla::default();
+        let rumbo = Vec3::new(0.3, 0.25, -1.0).normalize();
+        assert!(bombas.lanzar(Vec3::ZERO, rumbo));
+        esperar_a_que_florezca(&mut bombas);
+        let centro = bombas.trampa().map_or(Vec3::ZERO, |trampa| trampa.centro);
+        assert!(centro.normalize().abs_diff_eq(rumbo, 1e-4));
+        assert!(centro.length() > 55.0);
+    }
+
+    #[test]
     fn las_bombas_se_acaban_y_se_reponen_hasta_el_maximo() {
         let mut bombas = BombasSemilla::default();
         for _ in 0..BOMBAS_MAXIMAS {
-            assert!(bombas.lanzar(Vec3::ZERO));
+            assert!(bombas.lanzar(Vec3::ZERO, Vec3::NEG_Z));
             esperar_a_que_florezca(&mut bombas);
         }
-        assert!(!bombas.lanzar(Vec3::ZERO));
+        assert!(!bombas.lanzar(Vec3::ZERO, Vec3::NEG_Z));
         assert_eq!(bombas.llenado(), 0.0);
         bombas.reponer(BOMBAS_MAXIMAS + 5);
         assert_eq!(bombas.llenado(), 1.0);

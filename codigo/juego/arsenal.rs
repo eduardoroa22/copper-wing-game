@@ -1,10 +1,13 @@
 use glam::{Mat4, Vec3};
 
+use super::amenazas::Blanco;
 use super::bomba_semilla::{BOMBAS_MAXIMAS, BombasSemilla};
 use super::canion::Canion;
 use super::derrape::{CARGAS_MAXIMAS, Derrape};
+use super::morro::{LineaDeTiro, Morro};
 use super::nave::Nave;
 use super::proyectiles::Proyectiles;
+use super::punteria::destino_asistido;
 use super::sucesos::Suceso;
 use super::trampa::Trampa;
 use crate::motor::{Entrada, Interfaz, Tecla};
@@ -41,13 +44,16 @@ impl Arsenal {
         &mut self,
         entrada: &Entrada,
         nave: &mut Nave,
+        blancos: &[Blanco],
         delta: f32,
         sucesos: &mut Vec<Suceso>,
     ) {
         let puede_actuar = !nave.esta_derribada();
         let lugar = nave.posicion().extend(0.0);
+        let morro = nave.morro();
         let gatillo = entrada.esta_pulsada(TECLA_DE_DISPARO) && puede_actuar;
-        self.disparar(gatillo, lugar, delta, sucesos);
+        let destino = destino_asistido(linea_de_tiro(lugar, morro), blancos);
+        self.disparar(gatillo, lugar, morro, destino, delta, sucesos);
         self.derrape.actualizar(delta);
         for (tecla, sentido) in TECLAS_DE_DERRAPE {
             if puede_actuar && entrada.fue_pulsada(tecla) && self.derrape.gastar() {
@@ -56,7 +62,8 @@ impl Arsenal {
             }
         }
         let pide_bomba = puede_actuar && entrada.fue_pulsada(TECLA_DE_BOMBA);
-        if pide_bomba && self.bombas.lanzar(lugar + SALIDA_DE_LA_BOMBA) {
+        let salida_de_la_bomba = lugar + morro.orientacion() * SALIDA_DE_LA_BOMBA;
+        if pide_bomba && self.bombas.lanzar(salida_de_la_bomba, morro.rumbo()) {
             sucesos.push(Suceso::BombaLanzada);
         }
         if self.bombas.actualizar(delta) {
@@ -133,10 +140,18 @@ impl Arsenal {
         self.bombas.enredaderas()
     }
 
-    fn disparar(&mut self, gatillo: bool, lugar: Vec3, delta: f32, sucesos: &mut Vec<Suceso>) {
+    fn disparar(
+        &mut self,
+        gatillo: bool,
+        lugar: Vec3,
+        morro: Morro,
+        destino: Option<Vec3>,
+        delta: f32,
+        sucesos: &mut Vec<Suceso>,
+    ) {
         let estaba_sobrecalentado = self.canion.esta_sobrecalentado();
         if let Some(lado) = self.canion.actualizar(gatillo, delta) {
-            let (salida, velocidad) = trayectoria_del_laser(lugar, lado);
+            let (salida, velocidad) = trayectoria_asistida(lugar, morro, lado, destino);
             self.laseres.lanzar(salida, velocidad);
             sucesos.push(Suceso::Disparo);
         }
@@ -146,9 +161,21 @@ impl Arsenal {
     }
 }
 
-pub fn trayectoria_del_laser(lugar: Vec3, lado: f32) -> (Vec3, Vec3) {
-    let salida = lugar + SALIDA_DEL_LASER * Vec3::new(lado, 1.0, 1.0);
-    let convergencia = lugar + Vec3::new(0.0, SALIDA_DEL_LASER.y, -CONVERGENCIA);
-    let rumbo = (convergencia - salida).normalize();
+pub fn linea_de_tiro(lugar: Vec3, morro: Morro) -> LineaDeTiro {
+    LineaDeTiro {
+        origen: lugar + Vec3::Y * SALIDA_DEL_LASER.y,
+        rumbo: morro.rumbo(),
+    }
+}
+
+pub fn trayectoria_asistida(
+    lugar: Vec3,
+    morro: Morro,
+    lado: f32,
+    destino: Option<Vec3>,
+) -> (Vec3, Vec3) {
+    let salida = lugar + morro.orientacion() * (SALIDA_DEL_LASER * Vec3::new(lado, 1.0, 1.0));
+    let convergencia = destino.unwrap_or_else(|| linea_de_tiro(lugar, morro).punto_a(CONVERGENCIA));
+    let rumbo = (convergencia - salida).normalize_or(morro.rumbo());
     (salida, rumbo * VELOCIDAD_DEL_LASER)
 }
