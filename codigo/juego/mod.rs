@@ -11,6 +11,7 @@ mod campo_de_silos;
 mod canion;
 mod chispas;
 mod cinematica;
+mod controles;
 mod coreografia;
 mod cosechadora;
 mod cultivos;

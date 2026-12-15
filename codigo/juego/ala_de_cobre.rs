@@ -1,6 +1,7 @@
 use glam::Vec2;
 
 use super::cinematica::Cinematica;
+use super::controles::{altura_bajo_los_controles, escribir_controles};
 use super::opciones::{Cambio, Opciones};
 use super::partida::Partida;
 use super::portada::{Eleccion, Portada};
@@ -17,8 +18,8 @@ const VELO_DE_OPCIONES: [f32; 4] = [0.01, 0.02, 0.04, 0.5];
 const COLOR_DE_PAUSA: [f32; 4] = [0.95, 0.6, 0.3, 1.0];
 const COLOR_DE_LAS_OPCIONES: [f32; 4] = [0.95, 0.92, 0.82, 1.0];
 const PANEL_DE_PAUSA: Panel = Panel {
-    centro: Vec2::new(0.0, 0.08),
-    medio_tamanio: Vec2::new(0.6, 0.28),
+    centro: Vec2::new(0.0, -0.02),
+    medio_tamanio: Vec2::new(0.8, 0.6),
     resaltado: None,
 };
 const PANEL_DE_OPCIONES: Panel = Panel {
@@ -119,10 +120,17 @@ impl AlaDeCobre {
         escena.interfaz.velo = VELO_DE_PAUSA;
         escena.interfaz.oculta_indicadores = true;
         escena.interfaz.panel = Some(PANEL_DE_PAUSA);
+        escribir_controles(escena);
+        let pie = altura_bajo_los_controles();
         let opciones = [
-            ("PAUSA", 0.29, 0.125, COLOR_DE_PAUSA),
-            ("ENTER: SEGUIR", 0.04, 0.05, COLOR_DE_LAS_OPCIONES),
-            ("ESC: VOLVER AL TÍTULO", -0.08, 0.05, COLOR_DE_LAS_OPCIONES),
+            ("PAUSA", 0.5, 0.1, COLOR_DE_PAUSA),
+            ("ENTER: SEGUIR", pie, 0.045, COLOR_DE_LAS_OPCIONES),
+            (
+                "ESC: VOLVER AL TÍTULO",
+                pie - 0.08,
+                0.045,
+                COLOR_DE_LAS_OPCIONES,
+            ),
         ];
         for (contenido, altura, alto, color) in opciones {
             escena.escribir(Texto::centrado(
