@@ -42,6 +42,11 @@ impl Simulacion {
         self.efectos_de_velocidad = activos;
     }
 
+    pub fn fijar_sensibilidad(&mut self, sensibilidad: f32) {
+        self.sensibilidad = sensibilidad;
+        self.nave.fijar_sensibilidad(sensibilidad);
+    }
+
     pub fn vida_del_jefe(&self) -> f32 {
         self.amenazas
             .vida_del_jefe()

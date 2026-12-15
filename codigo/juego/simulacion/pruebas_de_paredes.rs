@@ -2,6 +2,7 @@ use glam::{Vec2, Vec4Swizzles};
 
 use super::{Nivel, Sector, Simulacion};
 use crate::juego::incursion::ActoInterior;
+use crate::juego::maniobra::Maniobra;
 use crate::motor::{Entrada, Tecla};
 
 const CUADRO: f32 = 1.0 / 60.0;
@@ -111,5 +112,27 @@ fn las_paredes_se_estrechan_sin_dar_tirones() {
         let boca = Simulacion::desde_la_incursion(ActoInterior::Succion, 0.0);
         let salto = mayor_salto(boca, rumbo, 70.0);
         assert!(salto < SALTO_MAXIMO, "boca, rumbo {rumbo}: salto {salto}");
+    }
+}
+
+#[test]
+fn el_looping_y_el_picado_no_atraviesan_las_paredes_de_los_silos() {
+    for (numero, rumbo) in DIAGONALES.into_iter().enumerate() {
+        let mut simulacion = Simulacion::empezar(Nivel::desde(Sector::Silos));
+        let mut entrada = Entrada::default();
+        entrada.mover_palanca(Some(rumbo.x), Some(rumbo.y));
+        let maniobra = if numero % 2 == 0 {
+            Maniobra::Looping
+        } else {
+            Maniobra::Picado
+        };
+        let mut menor = f32::INFINITY;
+        for _ in 0..(20.0 / CUADRO) as u32 {
+            simulacion.nave.reparar();
+            simulacion.nave.maniobrar(maniobra);
+            simulacion.avanzar(&entrada, CUADRO);
+            menor = menor.min(holgura_con_la_pared(&simulacion));
+        }
+        assert!(menor >= MEDIA_ENVERGADURA, "rumbo {rumbo}: holgura {menor}");
     }
 }

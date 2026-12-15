@@ -77,6 +77,9 @@ impl AlaDeCobre {
             Cambio::PantallaCompleta(activa) => return Estado::PantallaCompleta(activa),
             Cambio::Calidad(preferencia) => return Estado::Calidad(preferencia),
             Cambio::EfectosDeVelocidad(activos) => self.partida.fijar_efectos_de_velocidad(activos),
+            Cambio::Sensibilidad => self
+                .partida
+                .fijar_sensibilidad(self.opciones.factor_de_sensibilidad()),
             Cambio::Volver => {
                 self.opciones.guardar();
                 self.momento = Momento::Portada;
@@ -138,6 +141,7 @@ impl Juego for AlaDeCobre {
         let cinematica = Cinematica::crear(almacen, partida.modelos())?;
         let opciones = Opciones::cargar();
         partida.fijar_efectos_de_velocidad(opciones.efectos_de_velocidad);
+        partida.fijar_sensibilidad(opciones.factor_de_sensibilidad());
         almacen
             .altavoz
             .fijar_niveles(opciones.nivel_de_musica(), opciones.nivel_de_efectos());

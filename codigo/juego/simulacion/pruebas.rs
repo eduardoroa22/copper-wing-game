@@ -1,6 +1,7 @@
 use super::{Nivel, Sector, Simulacion};
+use crate::juego::maniobra::Maniobra;
 use crate::juego::sucesos::Suceso;
-use crate::motor::Entrada;
+use crate::motor::{Entrada, Tecla};
 
 #[test]
 fn una_nave_quieta_termina_derribada_y_la_partida_vuelve_a_empezar() {
@@ -38,4 +39,30 @@ fn al_caer_en_los_silos_se_reaparece_al_empezar_el_tunel() {
     assert!(cayo);
     assert_eq!(simulacion.nivel.sector(), Sector::Silos);
     assert_eq!(simulacion.puntaje.actual(), 700);
+}
+
+#[test]
+fn dos_toques_de_flecha_arriba_hacen_un_looping_y_la_sensibilidad_sobrevive_al_reinicio() {
+    let mut simulacion = Simulacion::nueva();
+    simulacion.fijar_sensibilidad(0.6);
+    let mut entrada = Entrada::default();
+    let cuadro = 1.0 / 60.0;
+    for numero in 0..24 {
+        if numero % 6 == 0 {
+            entrada.pulsar(Tecla::ArrowUp);
+        }
+        if numero % 6 == 3 {
+            entrada.soltar(Tecla::ArrowUp);
+        }
+        simulacion.avanzar(&entrada, cuadro);
+        entrada.cerrar_cuadro();
+    }
+    assert_eq!(simulacion.nave.maniobra(), Some(Maniobra::Looping));
+    simulacion.volver_a_empezar();
+    assert_eq!(simulacion.sensibilidad, 0.6);
+    assert_eq!(simulacion.nave.morro(), {
+        let mut nave = crate::juego::nave::Nave::default();
+        nave.fijar_sensibilidad(0.6);
+        nave.morro()
+    });
 }

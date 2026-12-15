@@ -71,6 +71,10 @@ impl Partida {
         self.simulacion.fijar_efectos_de_velocidad(activos);
     }
 
+    pub fn fijar_sensibilidad(&mut self, sensibilidad: f32) {
+        self.simulacion.fijar_sensibilidad(sensibilidad);
+    }
+
     pub fn volver_a_empezar(&mut self) {
         self.guardar_el_record();
         self.simulacion.volver_a_empezar();

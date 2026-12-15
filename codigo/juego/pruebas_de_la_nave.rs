@@ -1,4 +1,5 @@
 use super::{CASCO_COMPLETO, LIMITE_DEL_CAMPO, Nave};
+use crate::juego::maniobra::Maniobra;
 use glam::Vec2;
 
 const CUADRO: f32 = 1.0 / 60.0;
@@ -78,4 +79,33 @@ fn sin_casco_la_nave_cae() {
     assert!(nave.esta_derribada());
     volar(&mut nave, Vec2::ZERO, 300);
     assert!(nave.termino_de_caer());
+}
+
+#[test]
+fn el_looping_sube_y_deja_la_nave_donde_estaba() {
+    let mut nave = Nave::default();
+    assert!(nave.maniobrar(Maniobra::Looping));
+    assert!(!nave.maniobrar(Maniobra::Picado));
+    let mut mas_alta = 0.0_f32;
+    for _ in 0..90 {
+        volar(&mut nave, Vec2::ZERO, 1);
+        mas_alta = mas_alta.max(nave.posicion().y);
+    }
+    assert!(nave.maniobra().is_none());
+    assert!(mas_alta > 7.5);
+    assert!(nave.posicion().y.abs() < 0.6);
+}
+
+#[test]
+fn el_tirabuzon_esquiva_de_lado_y_un_golpe_corta_el_looping() {
+    let mut nave = Nave::default();
+    assert!(nave.maniobrar(Maniobra::Tirabuzon { sentido: -1.0 }));
+    assert!(nave.esta_derrapando());
+    volar(&mut nave, Vec2::ZERO, 40);
+    assert!(nave.posicion().x < -5.0);
+    assert!(nave.maniobra().is_none());
+    assert!(nave.maniobrar(Maniobra::Looping));
+    volar(&mut nave, Vec2::ZERO, 20);
+    assert!(nave.recibir_golpe(Vec2::Y));
+    assert!(nave.maniobra().is_none());
 }

@@ -2,6 +2,7 @@ use std::f32::consts::PI;
 
 use glam::{EulerRot, Mat4, Vec2, Vec3};
 
+use super::maniobra::{Ejecucion, Maniobra};
 use super::morro::Morro;
 use super::paredes::Paredes;
 use crate::utilidades::factor_de_suavizado;
@@ -42,6 +43,7 @@ pub struct Nave {
     sentido_del_derrape: f32,
     limite: Vec2,
     morro: Morro,
+    maniobra: Option<Ejecucion>,
 }
 
 impl Default for Nave {
@@ -57,6 +59,7 @@ impl Default for Nave {
             sentido_del_derrape: 0.0,
             limite: LIMITE_DEL_CAMPO,
             morro: Morro::default(),
+            maniobra: None,
         }
     }
 }
@@ -73,6 +76,7 @@ impl Nave {
         let velocidad_deseada = direccion * VELOCIDAD_MAXIMA - self.exceso() * FUERZA_DE_RETORNO;
         let avance = factor_de_suavizado(RAPIDEZ_DE_RESPUESTA, delta);
         self.velocidad = self.velocidad.lerp(velocidad_deseada, avance);
+        self.seguir_la_maniobra(delta);
         self.posicion += self.velocidad * delta;
         self.tiempo_invulnerable = (self.tiempo_invulnerable - delta).max(0.0);
         self.tiempo_de_derrape = (self.tiempo_de_derrape - delta).max(0.0);
@@ -104,6 +108,25 @@ impl Nave {
         self.tiempo_de_derrape = DURACION_DEL_DERRAPE;
     }
 
+    pub fn maniobrar(&mut self, maniobra: Maniobra) -> bool {
+        if self.esta_derribada() || self.maniobra.is_some() {
+            return false;
+        }
+        if let Maniobra::Tirabuzon { sentido } = maniobra {
+            self.derrapar(sentido);
+        }
+        self.maniobra = Some(Ejecucion::nueva(maniobra));
+        true
+    }
+
+    pub fn maniobra(&self) -> Option<Maniobra> {
+        self.maniobra.map(|ejecucion| ejecucion.maniobra())
+    }
+
+    pub fn fijar_sensibilidad(&mut self, sensibilidad: f32) {
+        self.morro.fijar_sensibilidad(sensibilidad);
+    }
+
     pub fn esta_derrapando(&self) -> bool {
         self.tiempo_de_derrape > 0.0
     }
@@ -114,6 +137,7 @@ impl Nave {
             return false;
         }
         self.casco -= 1;
+        self.maniobra = None;
         self.velocidad = alejamiento.normalize_or(Vec2::Y) * IMPULSO_DE_CHOQUE;
         self.tiempo_invulnerable = TIEMPO_INVULNERABLE;
         true
@@ -191,15 +215,23 @@ impl Nave {
     pub fn transformacion(&self) -> Mat4 {
         let empuje = (self.velocidad / VELOCIDAD_MAXIMA).clamp_length_max(1.5);
         let flotacion = (self.tiempo_de_vuelo * RITMO_DE_FLOTACION).sin() * ALTURA_DE_FLOTACION;
-        let lugar = Vec3::new(self.posicion.x, self.posicion.y + flotacion, 0.0);
+        let figura = self.maniobra.map_or((0.0, 0.0, 0.0), |ejecucion| {
+            (
+                ejecucion.cabeceo(),
+                ejecucion.alabeo(),
+                ejecucion.adelanto(),
+            )
+        });
+        let lugar = Vec3::new(self.posicion.x, self.posicion.y + flotacion, figura.2);
         let fuerza_del_derrape = self.tiempo_de_derrape / DURACION_DEL_DERRAPE;
         let inclinacion_extra = self.sentido_del_derrape * ALABEO_DEL_DERRAPE * fuerza_del_derrape;
         let giro = self.morro.angulos();
         let actitud = Mat4::from_euler(
             EulerRot::YXZ,
             -giro.x,
-            giro.y,
-            -empuje.x * ALABEO_MAXIMO + self.tiempo_de_caida * GIRO_DE_CAIDA - inclinacion_extra,
+            giro.y + figura.0,
+            -empuje.x * ALABEO_MAXIMO + self.tiempo_de_caida * GIRO_DE_CAIDA - inclinacion_extra
+                + figura.1,
         );
         Mat4::from_translation(lugar)
             * actitud
@@ -209,6 +241,18 @@ impl Nave {
 
     fn exceso(&self) -> Vec2 {
         self.posicion - self.posicion.clamp(-self.limite, self.limite)
+    }
+
+    fn seguir_la_maniobra(&mut self, delta: f32) {
+        let Some(ejecucion) = self.maniobra.as_mut() else {
+            return;
+        };
+        if let Some(subida) = ejecucion.velocidad_vertical() {
+            self.velocidad.y = subida;
+        }
+        if !ejecucion.avanzar(delta) {
+            self.maniobra = None;
+        }
     }
 
     fn caer(&mut self, delta: f32) {

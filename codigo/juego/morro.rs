@@ -7,10 +7,22 @@ const DESVIO_EXTRA_MAXIMO: Vec2 = Vec2::new(10.0 * PI / 180.0, 8.0 * PI / 180.0)
 const EXPONENTE_DE_LA_RESPUESTA: f32 = 2.0;
 const TIEMPO_AL_GIRAR: f32 = 0.18;
 const TIEMPO_AL_VOLVER: f32 = 0.35;
+pub const SENSIBILIDAD_MINIMA: f32 = 0.5;
+pub const SENSIBILIDAD_MAXIMA: f32 = 1.5;
 
-#[derive(Clone, Copy, Default, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Morro {
     angulos: Vec2,
+    sensibilidad: f32,
+}
+
+impl Default for Morro {
+    fn default() -> Self {
+        Self {
+            angulos: Vec2::ZERO,
+            sensibilidad: 1.0,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -24,10 +36,15 @@ impl Morro {
         let unidad = Vec2::ONE;
         let deseados = curvar(cuadrar(mando).clamp(-unidad, unidad)) * GIRO_MAXIMO
             + desvio.clamp(-unidad, unidad) * DESVIO_EXTRA_MAXIMO;
+        let tiempo = delta * self.sensibilidad;
         self.angulos = Vec2::new(
-            acercar_angulo(self.angulos.x, deseados.x, GIRO_MAXIMO.x, delta),
-            acercar_angulo(self.angulos.y, deseados.y, GIRO_MAXIMO.y, delta),
+            acercar_angulo(self.angulos.x, deseados.x, GIRO_MAXIMO.x, tiempo),
+            acercar_angulo(self.angulos.y, deseados.y, GIRO_MAXIMO.y, tiempo),
         );
+    }
+
+    pub fn fijar_sensibilidad(&mut self, sensibilidad: f32) {
+        self.sensibilidad = sensibilidad.clamp(SENSIBILIDAD_MINIMA, SENSIBILIDAD_MAXIMA);
     }
 
     pub fn angulos(&self) -> Vec2 {
@@ -142,6 +159,20 @@ mod pruebas {
         assert!(morro.giro_relativo().abs().max_element() < 0.06);
         girar(&mut morro, Vec2::ZERO, 0.5);
         assert!(morro.rumbo().abs_diff_eq(Vec3::NEG_Z, 1e-3));
+    }
+
+    #[test]
+    fn la_sensibilidad_cambia_lo_rapido_que_gira_el_morro() {
+        let mut suave = Morro::default();
+        suave.fijar_sensibilidad(0.5);
+        let mut rapido = Morro::default();
+        rapido.fijar_sensibilidad(9.0);
+        girar(&mut suave, Vec2::X, 0.2);
+        girar(&mut rapido, Vec2::X, 0.1);
+        assert!((suave.giro_relativo().x - 0.55).abs() < 0.05);
+        assert!(rapido.giro_relativo().x > 0.8);
+        girar(&mut rapido, Vec2::X, 0.05);
+        assert!(rapido.giro_relativo().x > 0.999);
     }
 
     #[test]

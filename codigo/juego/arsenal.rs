@@ -4,6 +4,8 @@ use super::amenazas::Blanco;
 use super::bomba_semilla::{BOMBAS_MAXIMAS, BombasSemilla};
 use super::canion::Canion;
 use super::derrape::{CARGAS_MAXIMAS, Derrape};
+use super::doble_toque::DobleToque;
+use super::maniobra::Maniobra;
 use super::morro::{LineaDeTiro, Morro};
 use super::nave::Nave;
 use super::proyectiles::Proyectiles;
@@ -28,6 +30,7 @@ pub struct Arsenal {
     laseres: Proyectiles,
     derrape: Derrape,
     bombas: BombasSemilla,
+    doble_toque: DobleToque,
 }
 
 impl Arsenal {
@@ -37,6 +40,7 @@ impl Arsenal {
             laseres: Proyectiles::nuevos(0.5, 8.0, VIDA_DEL_LASER),
             derrape: Derrape::default(),
             bombas: BombasSemilla::default(),
+            doble_toque: DobleToque::default(),
         }
     }
 
@@ -60,6 +64,11 @@ impl Arsenal {
                 nave.derrapar(sentido);
                 sucesos.push(Suceso::Derrape);
             }
+        }
+        if let Some(toque) = self.doble_toque.actualizar(entrada, delta)
+            && puede_actuar
+        {
+            self.maniobrar(Maniobra::desde_toque(toque), nave, sucesos);
         }
         let pide_bomba = puede_actuar && entrada.fue_pulsada(TECLA_DE_BOMBA);
         let salida_de_la_bomba = lugar + morro.orientacion() * SALIDA_DE_LA_BOMBA;
@@ -138,6 +147,12 @@ impl Arsenal {
 
     pub fn enredaderas(&self) -> Vec<Mat4> {
         self.bombas.enredaderas()
+    }
+
+    fn maniobrar(&mut self, maniobra: Maniobra, nave: &mut Nave, sucesos: &mut Vec<Suceso>) {
+        if nave.maniobra().is_none() && self.derrape.gastar() && nave.maniobrar(maniobra) {
+            sucesos.push(Suceso::Derrape);
+        }
     }
 
     fn disparar(

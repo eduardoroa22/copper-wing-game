@@ -57,6 +57,7 @@ pub struct Simulacion {
     sucesos: Vec<Suceso>,
     presupuesto: Presupuesto,
     pub(super) efectos_de_velocidad: bool,
+    pub(super) sensibilidad: f32,
 }
 
 impl Simulacion {
@@ -89,6 +90,7 @@ impl Simulacion {
             sucesos: Vec::new(),
             presupuesto: Presupuesto::default(),
             efectos_de_velocidad: true,
+            sensibilidad: 1.0,
         };
         if simulacion.nivel.sector() == Sector::Incursion {
             simulacion.preparar_la_boca();
@@ -151,6 +153,7 @@ impl Simulacion {
         puntaje.volver_a(puntos);
         let presupuesto = self.presupuesto;
         let efectos_de_velocidad = self.efectos_de_velocidad;
+        let sensibilidad = self.sensibilidad;
         *self = Self {
             puntaje,
             puntos_del_sector: puntos,
@@ -158,6 +161,7 @@ impl Simulacion {
             ..Self::empezar(Nivel::desde(sector))
         };
         self.aplicar_presupuesto(presupuesto);
+        self.fijar_sensibilidad(sensibilidad);
     }
 
     fn regular_turbo(&mut self, entrada: &Entrada, delta: f32) {
