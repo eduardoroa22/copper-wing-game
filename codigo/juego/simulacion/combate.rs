@@ -18,6 +18,9 @@ impl Simulacion {
     pub fn blancos_a_tiro(&self) -> Vec<Blanco> {
         let mut blancos = self.amenazas.blancos();
         blancos.extend(self.incursion.blancos());
+        if let Some(arena) = &self.arena {
+            blancos.extend(arena.blancos());
+        }
         blancos
     }
 
@@ -26,6 +29,7 @@ impl Simulacion {
             arsenal,
             amenazas,
             incursion,
+            arena,
             silos,
             efectos,
             recolectables,
@@ -37,6 +41,7 @@ impl Simulacion {
             let impacto = incursion
                 .recibir_disparo(punto, RADIO_DEL_LASER)
                 .or_else(|| amenazas.recibir_disparo(punto, RADIO_DEL_LASER))
+                .or_else(|| arena.as_mut()?.recibir_disparo(punto, RADIO_DEL_LASER))
                 .map(|baja| (baja.suceso, baja.lugar))
                 .or_else(|| {
                     let impacto = silos.recibir_disparo(punto, RADIO_DEL_LASER)?;
@@ -72,6 +77,14 @@ impl Simulacion {
         }
         if let Some(origen) = self.amenazas.embestir(lugar, RADIO_DE_CHOQUE) {
             golpes.push((lugar - origen, Origen::Embestida));
+        }
+        if let Some(arena) = &mut self.arena {
+            if let Some(alejamiento) = arena.chocar_con_un_silo(lugar, RADIO_DE_CHOQUE) {
+                golpes.push((alejamiento, Origen::Silo));
+            }
+            if let Some(origen) = arena.embestir(lugar, RADIO_DE_CHOQUE) {
+                golpes.push((lugar - origen, Origen::Embestida));
+            }
         }
         if let Some(choque) = self.incursion.evaluar_choque(lugar, RADIO_DE_CHOQUE)
             && !choque.es_roce

@@ -45,9 +45,12 @@ cargo run --release
 | Teclado | Mando | Acción |
 |---|---|---|
 | W A S D o flechas | Palanca izquierda o cruceta | Mover la nave |
-| Espacio (mantener) | A | Disparar; en los menús, aceptar |
+| Espacio (tocar) | A | Ráfaga de tres láseres; en los menús, aceptar |
+| Espacio (mantener) | A (mantener) | Tiro cargado teledirigido |
 | Mayús (mantener) | Gatillos traseros | Turbo |
 | Q / E | Botones superiores | Derrape lateral a izquierda o derecha |
+| Doble Q / E | Doble botón superior | Sacacorchos: desvía tiros y gasta las dos cargas de derrape |
+| C | Y | Media vuelta, solo en campo abierto |
 | F | B | Bomba semilla |
 | Enter | A | Empezar, seguir y volver a volar |
 | W / S o flechas | Cruceta | Elegir en los menús |

@@ -30,6 +30,7 @@ impl Simulacion {
         self.anotar_la_incursion_en(interfaz);
         let encendido = (self.persecucion.tiempo() * RITMO_DEL_PARPADEO).fract() < PARTE_ENCENDIDA;
         let intensidad = if encendido { 1.0 } else { INTENSIDAD_APAGADA };
+        self.anotar_la_arena_en(interfaz, intensidad);
         if let Some(lugar) = self.amenazas.aviso_trasero() {
             let relativa = (lugar.x - self.persecucion.centro().x) / ANCHO_DE_LA_RETAGUARDIA;
             interfaz.retaguardia = intensidad;
@@ -53,7 +54,11 @@ impl Simulacion {
         } else {
             0.0
         };
-        self.persecucion.camara(turbo)
+        let camara = self.persecucion.camara(turbo);
+        match &self.arena {
+            Some(arena) => arena.mecer(camara, self.nave.posicion().extend(0.0)),
+            None => camara,
+        }
     }
 
     pub fn ambiente(&self) -> Ambiente {
@@ -61,9 +66,13 @@ impl Simulacion {
             let alcance = self.presupuesto.alcance_de_niebla;
             return ambiente_del_interior(self.incursion.apertura_de_salida(), alcance);
         }
-        Ambiente {
+        let ambiente = Ambiente {
             banco_de_niebla: self.banco.densidad(),
             ..ambiente_de_verdeluz()
+        };
+        match &self.arena {
+            Some(arena) => arena.orientar(ambiente),
+            None => ambiente,
         }
     }
 }

@@ -1,5 +1,6 @@
 use glam::{Mat4, Quat, Vec3};
 
+use super::arena::Traslado;
 use super::persecucion::FONDO_VISIBLE;
 use crate::utilidades::Azar;
 
@@ -72,6 +73,13 @@ impl Chispas {
             duracion,
             tamanio,
         });
+    }
+
+    pub fn trasladar(&mut self, traslado: &Traslado) {
+        for chispa in &mut self.lista {
+            chispa.posicion = traslado.solidario(chispa.posicion);
+            chispa.velocidad = traslado.girar(chispa.velocidad);
+        }
     }
 
     pub fn actualizar(&mut self, velocidad_de_avance: f32, delta: f32) {

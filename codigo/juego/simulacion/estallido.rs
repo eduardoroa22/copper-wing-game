@@ -29,7 +29,12 @@ impl Simulacion {
             let baja = self
                 .incursion
                 .recibir_disparo(centro, RADIO_DEL_ESTALLIDO)
-                .or_else(|| self.amenazas.recibir_disparo(centro, RADIO_DEL_ESTALLIDO));
+                .or_else(|| self.amenazas.recibir_disparo(centro, RADIO_DEL_ESTALLIDO))
+                .or_else(|| {
+                    self.arena
+                        .as_mut()?
+                        .recibir_disparo(centro, RADIO_DEL_ESTALLIDO)
+                });
             let Some(baja) = baja else {
                 break;
             };

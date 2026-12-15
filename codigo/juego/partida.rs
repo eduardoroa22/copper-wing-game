@@ -1,8 +1,6 @@
-use glam::Vec2;
-
+use super::arena::inicio_en_la_arena;
 use super::brillos;
 use super::carga::ModoDeDisparo;
-use super::cosechadora::Etapa;
 use super::depuracion_de_retratos::{forzar_gesto, gesto_de_depuracion};
 use super::incursion::{componer_incursion, inicio_de_depuracion};
 use super::medallas::{Medalla, Palmares};
@@ -10,18 +8,19 @@ use super::mira::EstadoDeLaMira;
 use super::modelos::Modelos;
 use super::nave::CASCO_COMPLETO;
 use super::pantalla_de_resultados::{Balance, componer_resultados};
-use super::piezas::TODAS_LAS_PIEZAS;
 use super::puntaje::Puntaje;
 use super::resaltes::{
     RESALTE_DE_SEMILLA, RESALTE_DE_SILO, RESALTE_DEL_CAMPO, RESALTE_ENEMIGO, resalte_con_impacto,
-    resalte_de_cobre, resalte_de_la_cosechadora, resalte_de_pieza,
+    resalte_de_cobre,
 };
 use super::retratos::poner_retrato;
 use super::simulacion::Simulacion;
 use super::sonidos::Sonidos;
 use super::sucesos::Suceso;
 use super::tablero::escribir_nombre_del_jefe;
+use super::vista_de_la_arena::{componer_la_arena, horizonte_de};
 use super::vista_de_la_carga::componer_la_carga;
+use super::vista_de_las_amenazas::{componer_la_cosechadora, componer_piezas};
 use crate::motor::{
     Almacen, Altavoz, Entrada, Escena, Interfaz, Presupuesto, guardar_numero, leer_numero,
 };
@@ -68,8 +67,8 @@ impl Partida {
         self.simulacion.aplicar_presupuesto(presupuesto);
     }
 
-    pub fn arranca_en_la_incursion() -> bool {
-        inicio_de_depuracion().is_some()
+    pub fn arranca_directo() -> bool {
+        inicio_en_la_arena().is_some() || inicio_de_depuracion().is_some()
     }
 
     pub fn fijar_efectos_de_velocidad(&mut self, activos: bool) {
@@ -125,9 +124,11 @@ impl Partida {
     pub fn crear(almacen: &mut Almacen) -> Resultado<Self> {
         let mejor_guardado = leer_numero(ARCHIVO_DEL_RECORD).unwrap_or(0);
         let inicio = inicio_de_depuracion();
-        let mut simulacion = inicio.map_or_else(Simulacion::nueva, |inicio| {
-            Simulacion::desde_la_incursion(inicio.acto, inicio.segundos)
-        });
+        let mut simulacion = match (inicio, inicio_en_la_arena()) {
+            (Some(inicio), _) => Simulacion::desde_la_incursion(inicio.acto, inicio.segundos),
+            (None, Some(inicio)) => Simulacion::desde_la_arena(inicio),
+            (None, None) => Simulacion::nueva(),
+        };
         simulacion.puntaje = Puntaje::con_mejor(mejor_guardado);
         if let Some(forzado) = gesto_de_depuracion() {
             forzar_gesto(&mut simulacion.transmisiones, forzado);
@@ -179,7 +180,7 @@ impl Partida {
         escena.camara = simulacion.camara();
         escena.interfaz = self.interfaz();
         escena.ambiente = simulacion.ambiente();
-        modelos.laminas.poner_gigante_gaseoso(escena, Vec2::ZERO);
+        modelos.laminas.poner_gigante_en_el_horizonte(escena);
         let nave = &simulacion.nave;
         escena.agregar_resaltado(
             modelos.nave,
@@ -187,46 +188,15 @@ impl Partida {
             resalte_de_cobre(nave.marca_del_golpe()),
         );
         simulacion.efectos.propulsor().componer(escena);
-        let centro_de_camara = simulacion.persecucion.centro();
-        if amenazas.etapa_de_la_cosechadora() != Etapa::Interior {
-            escena.agregar_resaltado(
-                modelos.cosechadora,
-                amenazas.cosechadora(centro_de_camara),
-                resalte_de_la_cosechadora(amenazas.lejania_de_la_cosechadora()),
-            );
-            escena.agregar_resplandores(
-                amenazas
-                    .resplandores_de_la_cosechadora(centro_de_camara)
-                    .into_iter(),
-            );
-        }
+        componer_la_cosechadora(simulacion, modelos, horizonte_de(simulacion), escena);
         escena.agregar_varios(modelos.punto_debil, amenazas.seniales_de_puntos_debiles());
         escena.agregar_varios_resaltados(
             modelos.silo,
             simulacion.silos.transformaciones(),
             RESALTE_DE_SILO,
         );
-        let piezas = amenazas.piezas();
-        for pieza in TODAS_LAS_PIEZAS {
-            let ajuste = modelos.ajuste_de_pieza(pieza);
-            let de_esta_pieza = piezas
-                .iter()
-                .filter(|(otra, _, _)| *otra == pieza)
-                .map(|(otra, forma, fuerza)| (*otra, *forma * ajuste, *fuerza));
-            let (quietas, destellando): (Vec<_>, Vec<_>) =
-                de_esta_pieza.partition(|(_, _, fuerza)| *fuerza <= 0.0);
-            escena.agregar_varios_resaltados(
-                modelos.de_pieza(pieza),
-                quietas
-                    .into_iter()
-                    .map(|(_, transformacion, _)| transformacion),
-                resalte_de_pieza(pieza),
-            );
-            for (_, transformacion, fuerza) in destellando {
-                let resalte = resalte_con_impacto(resalte_de_pieza(pieza), fuerza);
-                escena.agregar_resaltado(modelos.de_pieza(pieza), transformacion, resalte);
-            }
-        }
+        componer_piezas(&amenazas.piezas(), modelos, escena);
+        componer_la_arena(simulacion, modelos, escena);
         if !simulacion.incursion.en_interior() {
             escena.agregar_varios(modelos.panel_claro, simulacion.tunel.paneles(true));
             escena.agregar_varios(modelos.panel_oscuro, simulacion.tunel.paneles(false));

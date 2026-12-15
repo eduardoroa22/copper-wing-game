@@ -1,9 +1,10 @@
 use glam::{Mat4, Vec3};
 
+use super::arena::Traslado;
 use super::chispas::Chispas;
 use super::destellos::Destellos;
 use super::nubes_toxicas::COLOR_TOXICO;
-use super::propulsor::{Propulsor, Vuelo};
+use super::propulsor::{PUNTAS_DEL_MODELO, Propulsor, Vuelo};
 use super::rotulos_de_cosecha::{RotuloDeCosecha, RotulosDeCosecha};
 use super::sucesos::Suceso;
 use crate::motor::Resplandor;
@@ -12,6 +13,11 @@ use crate::utilidades::{Azar, factor_de_suavizado};
 const RAPIDEZ_DE_CALMA: f32 = 3.5;
 const CHISPAS_POR_GOLPE: usize = 10;
 const CHISPAS_POR_DERRAPE: usize = 3;
+const CHISPAS_DEL_SACACORCHOS_POR_SEGUNDO: f32 = 26.0;
+const DURACION_DE_CHISPA_DE_COBRE: f32 = 0.42;
+const TAMANIO_DE_CHISPA_DE_COBRE: f32 = 0.11;
+const RADIO_DEL_REBOTE: f32 = 2.2;
+const COLOR_DEL_REBOTE: [f32; 4] = [1.5, 0.7, 0.28, 0.2];
 const DURACION_DE_LA_LLUVIA: f32 = 9.0;
 const SEMILLAS_POR_SEGUNDO: f32 = 45.0;
 const ZONA_DE_LLUVIA_MINIMA: Vec3 = Vec3::new(-55.0, 26.0, -170.0);
@@ -164,6 +170,33 @@ impl Efectos {
 
     pub fn propulsor(&self) -> &Propulsor {
         &self.propulsor
+    }
+
+    pub fn rebotar(&mut self, lugar: Vec3) {
+        self.chispas.estallar(lugar, CHISPAS_POR_DERRAPE, 14.0);
+        self.destellos
+            .encender(lugar, RADIO_DEL_REBOTE, COLOR_DEL_REBOTE);
+    }
+
+    pub fn trazar_el_sacacorchos(&mut self, nave: Mat4, delta: f32) {
+        for punta in PUNTAS_DEL_MODELO {
+            if self.azar.entre(0.0, 1.0) < CHISPAS_DEL_SACACORCHOS_POR_SEGUNDO * delta {
+                self.chispas.soltar(
+                    nave.transform_point3(punta),
+                    nave.transform_vector3(punta) * 2.0,
+                    DURACION_DE_CHISPA_DE_COBRE,
+                    TAMANIO_DE_CHISPA_DE_COBRE,
+                );
+            }
+        }
+    }
+
+    pub fn trasladar(&mut self, traslado: &Traslado) {
+        self.chispas.trasladar(traslado);
+        self.semillas.trasladar(traslado);
+        self.destellos.trasladar(traslado);
+        self.cosechas.trasladar(traslado);
+        self.propulsor.trasladar(traslado);
     }
 
     pub fn chispear(&mut self, lugar: Vec3) {

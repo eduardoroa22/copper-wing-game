@@ -44,6 +44,15 @@ impl Laminas {
         });
     }
 
+    pub fn poner_gigante_en_el_horizonte(&self, escena: &mut Escena) {
+        let cielo = escena.ambiente.cielo;
+        let (centro, visibilidad) = cielo.proyectar(CENTRO_DEL_GIGANTE, escena.camara.campo_visual);
+        self.poner_gigante_gaseoso(escena, centro - CENTRO_DEL_GIGANTE);
+        if let Some(astro) = &mut escena.astro {
+            astro.visibilidad = visibilidad;
+        }
+    }
+
     pub fn vineta(&self, cual: Vineta) -> Option<Ilustracion> {
         let id = match cual {
             Vineta::Llave => self.vineta_llave,

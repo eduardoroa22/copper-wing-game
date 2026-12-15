@@ -2,13 +2,15 @@ use glam::Vec2;
 
 use crate::motor::{Alineacion, Escena, Texto};
 
-const FILAS: [(&str, &str, &str); 9] = [
+const FILAS: [(&str, &str, &str); 11] = [
     ("MOVER", "FLECHAS O WASD", "PALANCA IZQ."),
     ("AFINAR LA MIRA", "-", "PALANCA DER."),
     ("RÁFAGA", "TOCAR ESPACIO", "A"),
     ("TIRO CARGADO", "MANTENER ESPACIO", "MANTENER A"),
     ("BOMBA SEMILLA", "F", "B"),
     ("DERRAPE", "Q / E", "LB / RB"),
+    ("SACACORCHOS", "DOBLE Q / E", "DOBLE LB / RB"),
+    ("MEDIA VUELTA", "C (CAMPO ABIERTO)", "Y"),
     ("TURBO", "SHIFT", "LT / RT"),
     ("MANIOBRAS", "DOBLE FLECHA", "DOBLE CRUCETA"),
     ("PAUSA", "ESC", "START"),
@@ -102,6 +104,8 @@ mod pruebas {
             "TIRO CARGADO",
             "BOMBA SEMILLA",
             "DERRAPE",
+            "SACACORCHOS",
+            "MEDIA VUELTA",
             "TURBO",
             "MANIOBRAS",
         ] {

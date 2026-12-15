@@ -1,5 +1,6 @@
 use super::Nivel;
 use super::guion::{Frase, GRAN_COSECHA};
+use super::guion_de_la_arena::PERIMETRO;
 use super::guion_de_los_ataques::{CONTACTO_A_LAS_SEIS, EMPACADORA, TOLVA, TOLVA_DERRIBADA};
 use crate::juego::sucesos::Suceso;
 
@@ -9,6 +10,7 @@ fn bloque_para(suceso: Suceso) -> Option<&'static [Frase]> {
         Suceso::TolvaLlega => Some(&TOLVA),
         Suceso::EmpacadoraLlega => Some(&EMPACADORA),
         Suceso::TolvaDerribada => Some(&TOLVA_DERRIBADA),
+        Suceso::PerimetroAvisa => Some(&PERIMETRO),
         Suceso::GranCosecha => Some(&GRAN_COSECHA),
         _ => None,
     }

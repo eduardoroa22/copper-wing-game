@@ -1,5 +1,6 @@
 use glam::Vec3;
 
+use super::arena::Traslado;
 use super::persecucion::FONDO_VISIBLE;
 use crate::motor::Resplandor;
 
@@ -36,6 +37,12 @@ impl Destellos {
             vida: duracion,
             duracion,
         });
+    }
+
+    pub fn trasladar(&mut self, traslado: &Traslado) {
+        for destello in &mut self.lista {
+            destello.lugar = traslado.solidario(destello.lugar);
+        }
     }
 
     pub fn actualizar(&mut self, velocidad_de_avance: f32, delta: f32) {

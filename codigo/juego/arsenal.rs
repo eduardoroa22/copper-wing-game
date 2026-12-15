@@ -1,11 +1,12 @@
 use glam::{Mat4, Vec3};
 
 use super::amenazas::Blanco;
+use super::arena::Traslado;
 use super::bomba_semilla::{BOMBAS_MAXIMAS, BombasSemilla};
 use super::canion::Canion;
 use super::carga::{Carga, Gatillo, Liberacion, ModoDeDisparo, TirosCargados};
 use super::derrape::{CARGAS_MAXIMAS, Derrape};
-use super::doble_toque::DobleToque;
+use super::doble_toque::{DobleToque, ToqueDeDerrape};
 use super::enredaderas::Ramaje;
 use super::maniobra::Maniobra;
 use super::morro::{LineaDeTiro, Morro};
@@ -33,6 +34,7 @@ pub struct Arsenal {
     derrape: Derrape,
     bombas: BombasSemilla,
     doble_toque: DobleToque,
+    toque_de_derrape: ToqueDeDerrape,
     gatillo: Gatillo,
     carga: Carga,
     tiros_cargados: TirosCargados,
@@ -46,6 +48,7 @@ impl Arsenal {
             derrape: Derrape::default(),
             bombas: BombasSemilla::default(),
             doble_toque: DobleToque::default(),
+            toque_de_derrape: ToqueDeDerrape::default(),
             gatillo: Gatillo::default(),
             carga: Carga::default(),
             tiros_cargados: TirosCargados::default(),
@@ -79,10 +82,10 @@ impl Arsenal {
         }
         self.tiros_cargados.actualizar(blancos, delta);
         self.derrape.actualizar(delta);
+        self.toque_de_derrape.actualizar(delta);
         for (tecla, sentido) in TECLAS_DE_DERRAPE {
-            if puede_actuar && entrada.fue_pulsada(tecla) && self.derrape.gastar() {
-                nave.derrapar(sentido);
-                sucesos.push(Suceso::Derrape);
+            if puede_actuar && entrada.fue_pulsada(tecla) {
+                self.derrapar(sentido, nave, sucesos);
             }
         }
         if let Some(toque) = self.doble_toque.actualizar(entrada, delta)
@@ -113,6 +116,13 @@ impl Arsenal {
                 _ => {}
             }
         }
+    }
+
+    pub fn trasladar(&mut self, traslado: &Traslado) {
+        self.laseres.girar_con_la_nave(traslado);
+        self.tiros_cargados.trasladar(traslado);
+        self.carga.trasladar(traslado);
+        self.bombas.trasladar(traslado);
     }
 
     pub fn asegurar_bombas(&mut self, minimo: u32) {
@@ -183,6 +193,19 @@ impl Arsenal {
 
     pub fn ramaje(&self) -> Ramaje {
         self.bombas.ramaje()
+    }
+
+    fn derrapar(&mut self, sentido: f32, nave: &mut Nave, sucesos: &mut Vec<Suceso>) {
+        if self.toque_de_derrape.encadena(sentido) {
+            let puede = nave.maniobra().is_none() && self.derrape.gastar();
+            if puede && nave.maniobrar(Maniobra::Sacacorchos { sentido }) {
+                sucesos.push(Suceso::Sacacorchos);
+            }
+        } else if self.derrape.gastar() {
+            nave.derrapar(sentido);
+            self.toque_de_derrape.empezar(sentido);
+            sucesos.push(Suceso::Derrape);
+        }
     }
 
     fn maniobrar(&mut self, maniobra: Maniobra, nave: &mut Nave, sucesos: &mut Vec<Suceso>) {

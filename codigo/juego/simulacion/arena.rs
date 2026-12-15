@@ -1,0 +1,137 @@
+use glam::Vec2;
+
+use super::Simulacion;
+use crate::juego::arena::{Arena, InicioDeArena, Orden, PasoDeArena};
+use crate::juego::maniobra::Maniobra;
+use crate::juego::nave::LIMITE_DEL_CAMPO;
+use crate::juego::nivel::{Nivel, Sector};
+use crate::juego::sucesos::Suceso;
+use crate::motor::{Entrada, Interfaz, Tecla};
+
+const TECLA_DE_LA_VUELTA: Tecla = Tecla::KeyC;
+const LIMITE_EN_CAMPO_ABIERTO: Vec2 = Vec2::new(120.0, 120.0);
+const RADIO_DEL_DESVIO: f32 = 5.5;
+const ANCHO_DEL_AVISO: f32 = 60.0;
+
+impl Simulacion {
+    pub fn desde_la_arena(inicio: InicioDeArena) -> Self {
+        let mut simulacion = Self::empezar(Nivel::desde(Sector::Arena));
+        simulacion.arena = Some(match inicio {
+            InicioDeArena::Riel => Arena::desde_el_riel(),
+            InicioDeArena::Salida => Arena::ya_despejada(),
+        });
+        simulacion
+    }
+
+    pub fn vuela_en_la_arena(&self) -> bool {
+        self.arena
+            .as_ref()
+            .is_some_and(|arena| !arena.volvio_al_riel())
+    }
+
+    pub(super) fn preparar_la_arena(&mut self) {
+        self.arena = Some(Arena::en_la_entrada());
+        self.silos.vaciar();
+        self.recolectables.abrir_el_campo(true);
+    }
+
+    pub(super) fn velocidad_de_avance(&self) -> f32 {
+        let base = self
+            .incursion
+            .ajustar_avance(self.turbo.velocidad_de_avance() * self.nivel.factor_de_velocidad());
+        base * self
+            .arena
+            .as_ref()
+            .map_or(1.0, |arena| arena.factor_de_avance())
+    }
+
+    pub(super) fn pilotar_en_la_arena(&mut self, entrada: &Entrada, delta: f32) {
+        let velocidad = self.velocidad_de_avance();
+        let Some(arena) = &mut self.arena else {
+            return;
+        };
+        let direccion = if self.nave.esta_derribada() {
+            Vec2::ZERO
+        } else {
+            entrada.direccion()
+        };
+        let pide_la_vuelta = entrada.fue_pulsada(TECLA_DE_LA_VUELTA);
+        if pide_la_vuelta && !self.nave.esta_derribada() && arena.dar_la_vuelta(direccion.x) {
+            self.sucesos.push(Suceso::VueltaEnU);
+        }
+        let traslado = arena.pilotar(&Orden {
+            direccion,
+            velocidad,
+            posicion: self.nave.posicion(),
+            delta,
+        });
+        let paso = traslado.recentrado();
+        self.nave.recentrar(paso);
+        self.nave.inclinar(arena.alabeo());
+        self.nave
+            .fijar_limite(LIMITE_DEL_CAMPO.lerp(LIMITE_EN_CAMPO_ABIERTO, arena.libertad()));
+        self.persecucion.recentrar(paso);
+        if arena.volvio_al_riel() {
+            return;
+        }
+        self.arsenal.trasladar(&traslado);
+        self.tiros_enemigos.anclar_al_mundo(&traslado);
+        self.recolectables.trasladar(&traslado);
+        self.efectos.trasladar(&traslado);
+    }
+
+    pub(super) fn mover_la_arena(&mut self, velocidad: f32, delta: f32) {
+        let trampa = self.arsenal.trampa();
+        let Some(arena) = &mut self.arena else {
+            return;
+        };
+        let termino = arena.actualizar(PasoDeArena {
+            delta,
+            posicion: self.nave.posicion(),
+            velocidad,
+            trampa,
+            disparos: &mut self.tiros_enemigos,
+            hay_tregua: self.nave.esta_derribada(),
+            sucesos: &mut self.sucesos,
+        });
+        let volvio = arena.volvio_al_riel();
+        self.recolectables.abrir_el_campo(!volvio);
+        if termino {
+            self.arena = None;
+            self.nave.inclinar(0.0);
+        }
+    }
+
+    pub(super) fn rozar_el_aire(&mut self, delta: f32) {
+        let en_sacacorchos = matches!(self.nave.maniobra(), Some(Maniobra::Sacacorchos { .. }));
+        if en_sacacorchos {
+            self.efectos
+                .trazar_el_sacacorchos(self.nave.transformacion(), delta);
+        } else if self.nave.esta_derrapando() {
+            self.efectos.chispear(self.nave.posicion().extend(0.0));
+        }
+    }
+
+    pub(super) fn desviar_los_tiros(&mut self) {
+        if !self.nave.desvia_los_tiros() {
+            return;
+        }
+        let centro = self.nave.posicion().extend(0.0);
+        for lugar in self.tiros_enemigos.desviar(centro, RADIO_DEL_DESVIO) {
+            self.efectos.rebotar(lugar);
+            self.sucesos.push(Suceso::TiroDesviado);
+        }
+    }
+
+    pub(super) fn anotar_la_arena_en(&self, interfaz: &mut Interfaz, intensidad: f32) {
+        let Some(arena) = &self.arena else {
+            return;
+        };
+        let fijado = self.arsenal.carga().fijado().map(|blanco| blanco.centro);
+        interfaz.radar = arena.radar(fijado);
+        if let Some(lugar) = arena.aviso_trasero() {
+            interfaz.retaguardia = intensidad;
+            interfaz.lado_de_retaguardia = (lugar.x / ANCHO_DEL_AVISO).clamp(-1.0, 1.0);
+        }
+    }
+}

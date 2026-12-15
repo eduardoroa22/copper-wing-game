@@ -109,7 +109,7 @@ impl Programa {
                 .collect(),
             Sector::Silos => SILOS.to_vec(),
             Sector::Cosechadora => COSECHADORA.to_vec(),
-            Sector::Incursion | Sector::Final => Vec::new(),
+            Sector::Arena | Sector::Incursion | Sector::Final => Vec::new(),
         };
         Self {
             numeros,

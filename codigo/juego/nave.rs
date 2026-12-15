@@ -43,6 +43,7 @@ pub struct Nave {
     limite: Vec2,
     morro: Morro,
     maniobra: Option<Ejecucion>,
+    inclinacion: f32,
 }
 
 impl Default for Nave {
@@ -59,6 +60,7 @@ impl Default for Nave {
             limite: LIMITE_DEL_CAMPO,
             morro: Morro::default(),
             maniobra: None,
+            inclinacion: 0.0,
         }
     }
 }
@@ -83,6 +85,14 @@ impl Nave {
 
     pub fn fijar_limite(&mut self, limite: Vec2) {
         self.limite = limite;
+    }
+
+    pub fn inclinar(&mut self, inclinacion: f32) {
+        self.inclinacion = inclinacion;
+    }
+
+    pub fn recentrar(&mut self, paso: Vec2) {
+        self.posicion -= paso;
     }
 
     pub fn contener_entre(&mut self, paredes: Paredes) {
@@ -114,12 +124,21 @@ impl Nave {
         if let Maniobra::Tirabuzon { sentido } = maniobra {
             self.derrapar(sentido);
         }
+        if let Maniobra::Sacacorchos { sentido } = maniobra {
+            self.sentido_del_derrape = sentido;
+            self.tiempo_de_derrape = DURACION_DEL_DERRAPE;
+        }
         self.maniobra = Some(Ejecucion::nueva(maniobra));
         true
     }
 
     pub fn maniobra(&self) -> Option<Maniobra> {
         self.maniobra.map(|ejecucion| ejecucion.maniobra())
+    }
+
+    pub fn desvia_los_tiros(&self) -> bool {
+        self.maniobra
+            .is_some_and(|ejecucion| ejecucion.desvia_los_tiros())
     }
 
     pub fn fijar_sensibilidad(&mut self, sensibilidad: f32) {
@@ -226,7 +245,8 @@ impl Nave {
             -giro.x,
             giro.y + figura.0,
             -empuje.x * ALABEO_MAXIMO + self.tiempo_de_caida * GIRO_DE_CAIDA - inclinacion_extra
-                + figura.1,
+                + figura.1
+                + self.inclinacion,
         );
         Mat4::from_translation(lugar)
             * actitud
@@ -244,6 +264,9 @@ impl Nave {
         };
         if let Some(subida) = ejecucion.velocidad_vertical() {
             self.velocidad.y = subida;
+        }
+        if let Some(velocidad) = ejecucion.velocidad_en_helice() {
+            self.velocidad = velocidad;
         }
         if !ejecucion.avanzar(delta) {
             self.maniobra = None;

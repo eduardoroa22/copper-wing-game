@@ -1,5 +1,6 @@
 use glam::Vec3;
 
+use crate::juego::arena::Traslado;
 use crate::motor::Resplandor;
 use crate::utilidades::Azar;
 
@@ -52,6 +53,12 @@ impl Default for Humo {
 impl Humo {
     pub fn toser(&mut self) {
         self.rafaga = BOCANADAS_DEL_ARRANQUE;
+    }
+
+    pub fn trasladar(&mut self, traslado: &Traslado) {
+        for bocanada in &mut self.bocanadas {
+            bocanada.lugar = traslado.solidario(bocanada.lugar);
+        }
     }
 
     pub fn actualizar(

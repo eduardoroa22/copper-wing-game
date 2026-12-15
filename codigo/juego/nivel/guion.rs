@@ -1,3 +1,4 @@
+use super::guion_de_la_arena::{CAMPO_DESPEJADO, LLEGADA, PERIMETRO, RUMBO_LIBRE};
 use super::guion_de_la_incursion::{CAMARA, DIENTE_TRABADO, FUGA, INCURSION, SUCCION};
 use super::guion_de_los_ataques::{CONTACTO_A_LAS_SEIS, EMPACADORA, TOLVA, TOLVA_DERRIBADA};
 use crate::juego::gestos::Gesto;
@@ -146,7 +147,11 @@ pub const AVISO_FINAL: &str = "AVISO 7-C · CORPORACIÓN LA COSECHADORA\n\nVERDE
 pub const COBRE_DERRIBADA: &str = "COBRE DERRIBADA";
 
 pub fn todas_las_frases() -> impl Iterator<Item = &'static Frase> {
-    let bloques: [&'static [Frase]; 18] = [
+    let bloques: [&'static [Frase]; 22] = [
+        &LLEGADA,
+        &RUMBO_LIBRE,
+        &PERIMETRO,
+        &CAMPO_DESPEJADO,
         &TUTORIAL,
         &GRAN_COSECHA,
         &ENJAMBRE,
@@ -174,14 +179,18 @@ mod pruebas {
     use super::{
         COSECHADORA, CULTIVOS, FINAL, FUMIGADORES, Frase, GRAN_COSECHA, SILOS, TRILLADOR, TUTORIAL,
     };
+    use crate::juego::nivel::guion_de_la_arena::{CAMPO_DESPEJADO, LLEGADA, RUMBO_LIBRE};
     use crate::juego::nivel::guion_de_la_incursion::{CAMARA, FUGA, INCURSION, SUCCION};
     use crate::juego::nivel::guion_de_los_ataques::{
         CONTACTO_A_LAS_SEIS, EMPACADORA, TOLVA, TOLVA_DERRIBADA,
     };
     use crate::juego::transmisiones::Hablante;
 
-    fn bloques() -> [&'static [Frase]; 16] {
+    fn bloques() -> [&'static [Frase]; 19] {
         [
+            &LLEGADA,
+            &RUMBO_LIBRE,
+            &CAMPO_DESPEJADO,
             &GRAN_COSECHA,
             &CONTACTO_A_LAS_SEIS,
             &TOLVA,

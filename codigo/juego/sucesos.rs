@@ -55,6 +55,13 @@ pub enum Suceso {
     EstallidoCargado,
     Cosecha(u32),
     GranCosecha,
+    Sacacorchos,
+    TiroDesviado,
+    VueltaEnU,
+    ArenaAbierta,
+    PerimetroAvisa,
+    ArenaDespejada,
+    ArenaCerrada,
 }
 
 impl Suceso {

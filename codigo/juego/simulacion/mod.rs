@@ -1,15 +1,21 @@
+mod arena;
 mod combate;
+#[cfg(test)]
+mod ensayo_de_la_arena;
 mod estallido;
 mod interior;
 mod pantalla;
 #[cfg(test)]
 mod pruebas;
 #[cfg(test)]
+mod pruebas_de_la_arena;
+#[cfg(test)]
 mod pruebas_de_paredes;
 mod reacciones;
 
 use super::amenazas::Amenazas;
 use super::anillos_de_riego::AnillosDeRiego;
+use super::arena::Arena;
 use super::arsenal::Arsenal;
 use super::banco_de_niebla::BancoDeNiebla;
 use super::bitacora::Bitacora;
@@ -46,6 +52,7 @@ pub struct Simulacion {
     pub(super) silos: CampoDeSilos,
     pub(super) amenazas: Amenazas,
     pub(super) incursion: Incursion,
+    pub(super) arena: Option<Arena>,
     pub(super) tiros_enemigos: Proyectiles,
     pub(super) recolectables: Recolectables,
     pub(super) transmisiones: Transmisiones,
@@ -83,6 +90,7 @@ impl Simulacion {
             silos: CampoDeSilos::nuevo(),
             amenazas: Amenazas::nuevas(),
             incursion: Incursion::nueva(),
+            arena: None,
             tiros_enemigos: Proyectiles::nuevos(0.45, 2.6, 5.0),
             recolectables: Recolectables::nuevos(),
             transmisiones: Transmisiones::default(),
@@ -99,8 +107,10 @@ impl Simulacion {
             sensibilidad: 1.0,
             modo_de_disparo: ModoDeDisparo::default(),
         };
-        if simulacion.nivel.sector() == Sector::Incursion {
-            simulacion.preparar_la_boca();
+        match simulacion.nivel.sector() {
+            Sector::Incursion => simulacion.preparar_la_boca(),
+            Sector::Arena => simulacion.preparar_la_arena(),
+            _ => {}
         }
         simulacion
     }
@@ -112,6 +122,9 @@ impl Simulacion {
             .ajustar_densidad(presupuesto.densidad_de_particulas);
         self.incursion
             .ajustar_densidad(presupuesto.densidad_de_particulas);
+        if let Some(arena) = &mut self.arena {
+            arena.ajustar_densidad(presupuesto.densidad_de_particulas);
+        }
     }
 
     pub fn avanzar(&mut self, entrada: &Entrada, delta: f32) -> Vec<Suceso> {
@@ -119,6 +132,7 @@ impl Simulacion {
         self.preparar_el_vuelo(delta);
         self.nave
             .actualizar(entrada.direccion(), entrada.desvio_de_la_mira(), delta);
+        self.pilotar_en_la_arena(entrada, delta);
         let blancos = self.blancos_a_tiro();
         self.arsenal
             .actualizar(entrada, &mut self.nave, &blancos, delta, &mut self.sucesos);
@@ -186,11 +200,10 @@ impl Simulacion {
     }
 
     fn mover_el_mundo(&mut self, delta: f32) {
-        let velocidad_de_avance = self
-            .incursion
-            .ajustar_avance(self.turbo.velocidad_de_avance() * self.nivel.factor_de_velocidad());
+        let velocidad_de_avance = self.velocidad_de_avance();
+        let en_la_arena = self.vuela_en_la_arena();
         let trampa = self.arsenal.trampa();
-        if !self.incursion.en_interior() {
+        if !self.incursion.en_interior() && !en_la_arena {
             self.silos.actualizar(velocidad_de_avance, delta);
         }
         self.tunel.actualizar(velocidad_de_avance, delta);
@@ -225,19 +238,24 @@ impl Simulacion {
             trampa,
         };
         self.amenazas.actualizar(delta, acoso, &mut self.sucesos);
+        self.mover_la_arena(velocidad_de_avance, delta);
         self.tiros_enemigos.actualizar(delta);
         self.tiros_enemigos
             .retirar_si(|punto| atrapa(trampa, punto));
+        self.desviar_los_tiros();
+        let arrastre = if en_la_arena {
+            0.0
+        } else {
+            velocidad_de_avance
+        };
         self.recolectables
-            .actualizar(velocidad_de_avance, self.nave.posicion(), delta);
+            .actualizar(arrastre, self.nave.posicion(), delta);
         self.transmisiones.actualizar(delta);
         self.efectos.actualizar(velocidad_de_avance, delta);
         let vuelo = self.vuelo_del_propulsor();
         self.efectos
             .avivar_propulsor(vuelo.as_ref(), velocidad_de_avance, delta);
-        if self.nave.esta_derrapando() {
-            self.efectos.chispear(self.nave.posicion().extend(0.0));
-        }
+        self.rozar_el_aire(delta);
     }
 
     fn cerrar_sucesos(&mut self) -> Vec<Suceso> {

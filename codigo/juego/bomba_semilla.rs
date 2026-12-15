@@ -1,5 +1,6 @@
 use glam::{Mat4, Quat, Vec3};
 
+use super::arena::Traslado;
 use super::enredaderas::{Ramaje, ramaje_de_zarza};
 use super::trampa::Trampa;
 use crate::utilidades::avance_entre;
@@ -77,6 +78,16 @@ impl BombasSemilla {
             self.vuelo = None;
         }
         florece
+    }
+
+    pub fn trasladar(&mut self, traslado: &Traslado) {
+        if let Some(vuelo) = &mut self.vuelo {
+            vuelo.posicion = traslado.solidario(vuelo.posicion);
+            vuelo.rumbo = traslado.girar(vuelo.rumbo);
+        }
+        if let Some(zarza) = &mut self.zarza {
+            zarza.centro = traslado.fijo(zarza.centro);
+        }
     }
 
     pub fn reponer(&mut self, cantidad: u32) {

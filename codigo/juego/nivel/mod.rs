@@ -1,5 +1,6 @@
 mod avisos;
 mod guion;
+mod guion_de_la_arena;
 mod guion_de_la_incursion;
 mod guion_de_los_ataques;
 mod programa;
@@ -16,6 +17,7 @@ pub use self::guion::todas_las_frases;
 use self::guion::{
     COSECHADORA, CULTIVOS, ENJAMBRE, FINAL, FUMIGADORES, Frase, SILOS, TRILLADOR, TUTORIAL,
 };
+use self::guion_de_la_arena::{CAMPO_DESPEJADO, LLEGADA, RUMBO_LIBRE};
 use self::guion_de_la_incursion::{CAMARA, DIENTE_TRABADO, FUGA, INCURSION, SUCCION};
 use self::programa::Programa;
 use super::amenazas::Amenazas;
@@ -47,6 +49,7 @@ const TECLA_PARA_REPETIR: Tecla = Tecla::Enter;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Sector {
     Campos,
+    Arena,
     Silos,
     Cosechadora,
     Incursion,
@@ -140,6 +143,9 @@ impl Nivel {
                 Suceso::CompuertaDeFuga => self.interrumpir_con(&FUGA),
                 Suceso::EngranajeAtascado => self.intercalar(&DIENTE_TRABADO),
                 Suceso::CosechadoraVencida => self.entrar(Sector::Final),
+                Suceso::ArenaAbierta => self.interrumpir_con(&RUMBO_LIBRE),
+                Suceso::ArenaDespejada => self.interrumpir_con(&CAMPO_DESPEJADO),
+                Suceso::ArenaCerrada => self.entrar(Sector::Campos),
                 _ => self.avisar_la_primera_vez(*suceso),
             }
         }
@@ -151,7 +157,7 @@ impl Nivel {
                 self.tiempo >= self.segun_tutorial(OLEADAS_CON_TUTORIAL, OLEADAS_SIN_TUTORIAL)
             }
             Sector::Silos | Sector::Cosechadora => true,
-            Sector::Incursion | Sector::Final => false,
+            Sector::Arena | Sector::Incursion | Sector::Final => false,
         }
     }
 
@@ -231,6 +237,7 @@ impl Nivel {
                 self.programar(fumigadores, &FUMIGADORES);
                 self.programar(trillador, &TRILLADOR);
             }
+            Sector::Arena => self.programar(0.0, &LLEGADA),
             Sector::Silos => self.programar(0.0, &SILOS),
             Sector::Cosechadora => self.programar(0.0, &COSECHADORA),
             Sector::Incursion => self.programar(0.0, &INCURSION),
