@@ -1,4 +1,5 @@
 use super::anillo;
+use super::arrozal::ModelosDelArrozal;
 use super::materiales::LAMINA_DE_MATERIALES;
 use super::modulo_de_silo::{VARIANTES, modulo_de_silo};
 use crate::motor::{Almacen, IdModelo};
@@ -11,6 +12,7 @@ pub struct ModelosDelEscenario {
     pub espantapajaros: IdModelo,
     pub fumigador: IdModelo,
     pub modulos_de_silo: [IdModelo; VARIANTES],
+    pub arrozal: ModelosDelArrozal,
 }
 
 impl ModelosDelEscenario {
@@ -23,6 +25,7 @@ impl ModelosDelEscenario {
             modulos_de_silo: std::array::from_fn(|variante| {
                 almacen.crear_malla_revestida(&modulo_de_silo(variante), LAMINA_DE_MATERIALES)
             }),
+            arrozal: ModelosDelArrozal::cargar(almacen),
         })
     }
 }

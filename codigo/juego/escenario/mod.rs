@@ -1,4 +1,5 @@
 mod anillo;
+mod arrozal;
 mod espantapajaros;
 mod fumigador;
 pub mod materiales;

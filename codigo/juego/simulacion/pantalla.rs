@@ -2,7 +2,7 @@ use super::Simulacion;
 use crate::juego::ambiente::ambiente_del_interior;
 use crate::juego::fumigadores::PROFUNDIDAD_DEL_FUMIGADOR;
 use crate::juego::propulsor::Vuelo;
-use crate::motor::{Ambiente, Camara, Interfaz};
+use crate::motor::{Ambiente, Camara, Cielo, Interfaz};
 
 const RITMO_DEL_PARPADEO: f32 = 4.0;
 const PARTE_ENCENDIDA: f32 = 0.6;
@@ -10,6 +10,7 @@ const INTENSIDAD_APAGADA: f32 = 0.3;
 const ALTURA_DEL_OJO: f32 = 2.0;
 const ALEJAMIENTO_DEL_OJO: f32 = 9.0;
 const ALTURA_MAXIMA_DEL_FLANCO: f32 = 0.8;
+const BORDE_DE_ABAJO: usize = 3;
 const ANCHO_DE_LA_RETAGUARDIA: f32 = 30.0;
 
 impl Simulacion {
@@ -27,6 +28,9 @@ impl Simulacion {
 
     pub fn anotar_efectos_en(&self, interfaz: &mut Interfaz) {
         interfaz.bruma = self.efectos.bruma();
+        if self.arrozal.is_some() {
+            interfaz.avisos_de_borde[BORDE_DE_ABAJO] = 0.0;
+        }
         self.anotar_la_incursion_en(interfaz);
         let encendido = (self.persecucion.tiempo() * RITMO_DEL_PARPADEO).fract() < PARTE_ENCENDIDA;
         let intensidad = if encendido { 1.0 } else { INTENSIDAD_APAGADA };
@@ -70,6 +74,13 @@ impl Simulacion {
             banco_de_niebla: self.banco.densidad(),
             ..self.nivel.itinerario().ambiente()
         };
+        if let Some(arrozal) = &self.arrozal {
+            return Ambiente {
+                cielo: Cielo::con_el_horizonte_de(&self.camara()),
+                agua: Some(arrozal.agua()),
+                ..ambiente
+            };
+        }
         match &self.arena {
             Some(arena) => arena.orientar(ambiente),
             None => ambiente,

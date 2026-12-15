@@ -3,6 +3,7 @@ use glam::Vec3;
 
 use super::Simulacion;
 use crate::juego::arena::Arena;
+use crate::juego::arrozal::Arrozal;
 use crate::juego::cosechadora::Etapa;
 use crate::juego::incursion::{
     ActoInterior, BOMBAS_MINIMAS_EN_INCURSION, CASCO_MINIMO_EN_INCURSION, Incursion,
@@ -97,8 +98,14 @@ impl Simulacion {
         let deriva = incursion.deriva_de_succion(self.nave.posicion());
         self.nave.aplicar_deriva(deriva, delta);
         let termico = incursion.ambiente_termico();
-        self.arsenal
-            .fijar_ambiente_termico(termico.factor_de_enfriamiento, termico.calor_minimo);
+        let frio_del_agua = self
+            .arrozal
+            .as_ref()
+            .map_or(1.0, Arrozal::factor_de_enfriamiento);
+        self.arsenal.fijar_ambiente_termico(
+            termico.factor_de_enfriamiento * frio_del_agua,
+            termico.calor_minimo,
+        );
         let campo_extra = if self.efectos_de_velocidad {
             incursion.campo_visual_extra()
         } else {

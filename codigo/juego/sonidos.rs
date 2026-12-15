@@ -242,7 +242,7 @@ impl Sonidos {
             Suceso::FumigadorDerribadoATiempo => self.silo_roto,
             Suceso::FumigadorAvisa => self.zumbido,
             Suceso::FumigadorEscapa => self.zumbido,
-            Suceso::AnilloRefresca => self.refresco,
+            Suceso::AnilloRefresca | Suceso::AguaRozada | Suceso::AguaGolpeada => self.refresco,
             Suceso::Teletipo => self.teletipo,
             Suceso::Llave => self.llave,
             Suceso::BocaAbierta => self.bocina,

@@ -1,5 +1,6 @@
 use wgpu::naga;
 
+use super::super::capa_de_agua::SOMBREADOR_DEL_AGUA;
 use super::super::capa_de_brillo::{
     SOMBREADOR_DE_EXTRACCION, SOMBREADOR_HORIZONTAL, SOMBREADOR_VERTICAL,
 };
@@ -11,7 +12,8 @@ use super::{
     SOMBREADOR_DE_RESPLANDOR, SOMBREADOR_DE_TEXTO, SOMBREADOR_DEL_ASTRO,
 };
 
-const SOMBREADORES: [(&str, &str); 14] = [
+const SOMBREADORES: [(&str, &str); 15] = [
+    ("agua", SOMBREADOR_DEL_AGUA),
     ("plumas", SOMBREADOR_DE_PLUMAS),
     ("cintas", SOMBREADOR_DE_CINTAS),
     ("modelos", SOMBREADOR_DE_MODELOS),

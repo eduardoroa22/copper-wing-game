@@ -90,21 +90,26 @@ impl ModeloGpu {
         }
     }
 
+    pub fn repetir(&self, pase: &mut wgpu::RenderPass, cantidad: u32) {
+        pase.set_vertex_buffer(1, self.instancias.slice(..));
+        for pieza in &self.piezas {
+            pieza.dibujar(pase, cantidad);
+        }
+    }
+
     pub fn dibujar(
         &self,
         cola: &wgpu::Queue,
         pase: &mut wgpu::RenderPass,
         instancias: &[Instancia],
-    ) {
+    ) -> u32 {
         let visibles = &instancias[..instancias.len().min(INSTANCIAS_MAXIMAS)];
         if visibles.is_empty() {
-            return;
+            return 0;
         }
         cola.write_buffer(&self.instancias, 0, bytemuck::cast_slice(visibles));
-        pase.set_vertex_buffer(1, self.instancias.slice(..));
-        for pieza in &self.piezas {
-            pieza.dibujar(pase, visibles.len() as u32);
-        }
+        self.repetir(pase, visibles.len() as u32);
+        visibles.len() as u32
     }
 }
 

@@ -4,7 +4,7 @@ use super::Simulacion;
 use crate::juego::arena::{Arena, InicioDeArena, Orden, PasoDeArena};
 use crate::juego::maniobra::Maniobra;
 use crate::juego::nave::LIMITE_DEL_CAMPO;
-use crate::juego::nivel::{Nivel, Sector};
+use crate::juego::nivel::{Arrozales, Nivel, Sector};
 use crate::juego::sucesos::Suceso;
 use crate::motor::{Entrada, Interfaz, Tecla};
 
@@ -22,6 +22,7 @@ impl Simulacion {
             InicioDeArena::Flotilla => (Sector::Arena, Arena::ante_la_flotilla()),
             InicioDeArena::Nodriza => (Sector::Cosechadora, Arena::ante_la_nodriza()),
             InicioDeArena::Tambor => (Sector::Cosechadora, Arena::ante_el_tambor()),
+            InicioDeArena::Agua => return Self::empezar(Nivel::de(&Arrozales, false)),
             InicioDeArena::Minas => return Self::empezar(Nivel::desde(Sector::Silos)),
             InicioDeArena::Escolta => {
                 let mut simulacion = Self::empezar(Nivel::desde(Sector::Campos));

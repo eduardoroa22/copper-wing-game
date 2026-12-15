@@ -3,6 +3,7 @@ mod ambiente;
 mod amenazas;
 mod anillos_de_riego;
 mod arena;
+mod arrozal;
 mod arsenal;
 mod banco_de_niebla;
 mod bitacora;

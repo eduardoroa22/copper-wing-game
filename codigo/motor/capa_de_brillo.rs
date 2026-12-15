@@ -1,7 +1,7 @@
 use super::laminas_de_brillo::LaminasDeBrillo;
 use super::lienzo::Lienzo;
 use super::plano::Plano;
-use super::tuberias::SOMBREADOR_DE_REESCALADO;
+use super::tuberias::{FRAGMENTO_COMUN, SOMBREADOR_DE_REESCALADO};
 
 pub const SOMBREADOR_DE_EXTRACCION: &str = concat!(
     include_str!("../../sombreadores/brillo_comun.wgsl"),
@@ -40,6 +40,7 @@ impl CapaDeBrillo {
             formato: lienzo.formato(),
             disposiciones: &disposiciones,
             bufers: &[],
+            fragmento: FRAGMENTO_COMUN,
             caras_ocultas: None,
             escribe_profundidad: false,
             comparacion: wgpu::CompareFunction::Always,

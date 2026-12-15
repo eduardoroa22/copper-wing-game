@@ -6,6 +6,7 @@ const VALOR_DE_LA_FLOTILLA: &str = "flotilla";
 const VALOR_DE_LAS_MINAS: &str = "minas";
 const VALOR_DEL_TAMBOR: &str = "tambor";
 const VALOR_DE_LA_NODRIZA: &str = "nodriza";
+const VALOR_DEL_AGUA: &str = "agua";
 const VALOR_DEL_TRILLADOR: &str = "trillador";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -19,6 +20,7 @@ pub enum InicioDeArena {
     Escolta,
     Minas,
     Salida,
+    Agua,
 }
 
 #[cfg(debug_assertions)]
@@ -44,6 +46,7 @@ fn inicio_desde(valor: &str) -> InicioDeArena {
         VALOR_DE_LAS_MINAS => InicioDeArena::Minas,
         VALOR_DE_LA_FLOTILLA => InicioDeArena::Flotilla,
         VALOR_DE_LA_ESCOLTA => InicioDeArena::Escolta,
+        VALOR_DEL_AGUA => InicioDeArena::Agua,
         _ => InicioDeArena::Riel,
     }
 }

@@ -94,6 +94,12 @@ impl Simulacion {
                 golpes.push((lugar - origen, Origen::Embestida));
             }
         }
+        if let Some(arrozal) = &mut self.arrozal
+            && let Some(alejamiento) =
+                arrozal.tomar_el_choque(self.nave.posicion(), RADIO_DE_CHOQUE)
+        {
+            golpes.push((alejamiento, Origen::Agua));
+        }
         if let Some(choque) = self.incursion.evaluar_choque(lugar, RADIO_DE_CHOQUE)
             && !choque.es_roce
         {

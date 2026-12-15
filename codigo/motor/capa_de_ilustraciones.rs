@@ -5,7 +5,8 @@ use super::galeria::Galeria;
 use super::ilustracion::{destino_del_astro, ventana_de_uv};
 use super::tuberias;
 
-const ILUSTRACIONES_MAXIMAS: usize = 8;
+const ILUSTRACIONES_MAXIMAS: usize = 9;
+const RANURAS_DEL_ASTRO: u32 = 2;
 const VERTICES_DEL_CUADRO: u32 = 6;
 const IMAGEN_ENTERA: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
 const ATRIBUTOS: [wgpu::VertexAttribute; 3] =
@@ -28,11 +29,22 @@ pub struct CapaDeIlustraciones {
 pub struct Lote<'a> {
     astro: Option<&'a wgpu::BindGroup>,
     pantalla: Vec<&'a wgpu::BindGroup>,
+    astros: u32,
 }
 
 pub struct Disposiciones<'a> {
     pub camara: &'a wgpu::BindGroupLayout,
     pub textura: &'a wgpu::BindGroupLayout,
+}
+
+fn reflejar([izquierda, abajo, derecha, arriba]: [f32; 4], escena: &Escena) -> [f32; 4] {
+    let horizonte = escena.ambiente.cielo.horizonte(escena.camara.campo_visual);
+    [
+        izquierda,
+        2.0 * horizonte - abajo,
+        derecha,
+        2.0 * horizonte - arriba,
+    ]
 }
 
 impl CapaDeIlustraciones {
@@ -76,7 +88,7 @@ impl CapaDeIlustraciones {
         galeria: &'a Galeria,
         aspecto: f32,
     ) -> Lote<'a> {
-        let mut datos = vec![DatosDeIlustracion::zeroed()];
+        let mut datos = vec![DatosDeIlustracion::zeroed(); RANURAS_DEL_ASTRO as usize];
         let astro = escena
             .astro
             .as_ref()
@@ -92,6 +104,10 @@ impl CapaDeIlustraciones {
                         0.0,
                         0.0,
                     ],
+                };
+                datos[1] = DatosDeIlustracion {
+                    destino: reflejar(datos[0].destino, escena),
+                    ..datos[0]
                 };
                 Some(&textura.grupo)
             });
@@ -118,7 +134,15 @@ impl CapaDeIlustraciones {
         if astro.is_some() || !pantalla.is_empty() {
             cola.write_buffer(&self.bufer, 0, bytemuck::cast_slice(&datos));
         }
-        Lote { astro, pantalla }
+        Lote {
+            astro,
+            pantalla,
+            astros: if escena.ambiente.agua.is_some() {
+                RANURAS_DEL_ASTRO
+            } else {
+                1
+            },
+        }
     }
 
     pub fn dibujar_astro(&self, pase: &mut wgpu::RenderPass, lote: &Lote) {
@@ -126,7 +150,7 @@ impl CapaDeIlustraciones {
             pase.set_pipeline(&self.astro);
             pase.set_vertex_buffer(0, self.bufer.slice(..));
             pase.set_bind_group(1, grupo, &[]);
-            pase.draw(0..VERTICES_DEL_CUADRO, 0..1);
+            pase.draw(0..VERTICES_DEL_CUADRO, 0..lote.astros);
         }
     }
 
@@ -143,7 +167,7 @@ impl CapaDeIlustraciones {
         pase.set_bind_group(0, camara, &[]);
         pase.set_vertex_buffer(0, self.bufer.slice(..));
         for (indice, grupo) in lote.pantalla.iter().enumerate() {
-            let ranura = indice as u32 + 1;
+            let ranura = indice as u32 + RANURAS_DEL_ASTRO;
             pase.set_bind_group(1, *grupo, &[]);
             pase.draw(0..VERTICES_DEL_CUADRO, ranura..ranura + 1);
         }

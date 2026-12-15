@@ -72,6 +72,10 @@ impl Calidad {
         self != Calidad::Bajo
     }
 
+    pub fn refleja_los_modelos(self) -> bool {
+        self != Calidad::Bajo
+    }
+
     pub fn lado_maximo_de_ilustracion(self) -> u32 {
         match self {
             Calidad::Bajo => 1024,
