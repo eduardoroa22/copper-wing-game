@@ -34,6 +34,7 @@ mod luces_de_la_cosechadora;
 mod mira;
 mod modelos;
 mod modelos_de_enemigos;
+mod morro;
 mod nave;
 mod nivel;
 mod nubes_toxicas;
@@ -55,6 +56,9 @@ mod pruebas_de_cosechadora;
 #[cfg(test)]
 mod pruebas_de_fumigadores;
 mod puntaje;
+mod punteria;
+#[cfg(test)]
+mod punteria_de_ensayo;
 mod radio;
 mod recolectables;
 mod resaltes;

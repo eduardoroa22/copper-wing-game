@@ -2,6 +2,7 @@ use std::f32::consts::PI;
 
 use glam::{EulerRot, Mat4, Vec2, Vec3};
 
+use super::morro::Morro;
 use super::paredes::Paredes;
 use crate::utilidades::factor_de_suavizado;
 
@@ -14,8 +15,6 @@ pub const LIMITE_DEL_CAMPO: Vec2 = Vec2::new(34.0, 20.0);
 const MARGEN_DE_AVISO: f32 = 7.0;
 const FUERZA_DE_RETORNO: f32 = 5.0;
 const ALABEO_MAXIMO: f32 = 0.75;
-const CABECEO_MAXIMO: f32 = 0.32;
-const GUINIADA_MAXIMA: f32 = 0.28;
 const TAMANIO: f32 = 2.8;
 const GIRO_DEL_MODELO: f32 = PI;
 const RITMO_DE_FLOTACION: f32 = 2.0;
@@ -42,6 +41,7 @@ pub struct Nave {
     tiempo_de_derrape: f32,
     sentido_del_derrape: f32,
     limite: Vec2,
+    morro: Morro,
 }
 
 impl Default for Nave {
@@ -56,17 +56,20 @@ impl Default for Nave {
             tiempo_de_derrape: 0.0,
             sentido_del_derrape: 0.0,
             limite: LIMITE_DEL_CAMPO,
+            morro: Morro::default(),
         }
     }
 }
 
 impl Nave {
-    pub fn actualizar(&mut self, direccion: Vec2, delta: f32) {
+    pub fn actualizar(&mut self, direccion: Vec2, desvio_de_la_mira: Vec2, delta: f32) {
         self.tiempo_de_vuelo += delta;
         if self.esta_derribada() {
+            self.morro.actualizar(Vec2::ZERO, Vec2::ZERO, delta);
             self.caer(delta);
             return;
         }
+        self.morro.actualizar(direccion, desvio_de_la_mira, delta);
         let velocidad_deseada = direccion * VELOCIDAD_MAXIMA - self.exceso() * FUERZA_DE_RETORNO;
         let avance = factor_de_suavizado(RAPIDEZ_DE_RESPUESTA, delta);
         self.velocidad = self.velocidad.lerp(velocidad_deseada, avance);
@@ -142,6 +145,14 @@ impl Nave {
         self.posicion
     }
 
+    pub fn velocidad(&self) -> Vec2 {
+        self.velocidad
+    }
+
+    pub fn morro(&self) -> Morro {
+        self.morro
+    }
+
     pub fn casco_restante(&self) -> f32 {
         self.casco as f32 / CASCO_COMPLETO as f32
     }
@@ -183,10 +194,11 @@ impl Nave {
         let lugar = Vec3::new(self.posicion.x, self.posicion.y + flotacion, 0.0);
         let fuerza_del_derrape = self.tiempo_de_derrape / DURACION_DEL_DERRAPE;
         let inclinacion_extra = self.sentido_del_derrape * ALABEO_DEL_DERRAPE * fuerza_del_derrape;
+        let giro = self.morro.angulos();
         let actitud = Mat4::from_euler(
             EulerRot::YXZ,
-            -empuje.x * GUINIADA_MAXIMA,
-            empuje.y * CABECEO_MAXIMO,
+            -giro.x,
+            giro.y,
             -empuje.x * ALABEO_MAXIMO + self.tiempo_de_caida * GIRO_DE_CAIDA - inclinacion_extra,
         );
         Mat4::from_translation(lugar)
@@ -211,86 +223,5 @@ fn aviso_de_borde(coordenada: f32, limite: f32) -> f32 {
 }
 
 #[cfg(test)]
-mod pruebas {
-    use super::{CASCO_COMPLETO, LIMITE_DEL_CAMPO, Nave};
-    use glam::Vec2;
-
-    const CUADRO: f32 = 1.0 / 60.0;
-
-    fn volar(nave: &mut Nave, direccion: Vec2, cuadros: u32) {
-        for _ in 0..cuadros {
-            nave.actualizar(direccion, CUADRO);
-        }
-    }
-
-    #[test]
-    fn el_borde_cede_pero_devuelve_la_nave() {
-        let mut nave = Nave::default();
-        volar(&mut nave, Vec2::X, 900);
-        assert!(nave.posicion().x > LIMITE_DEL_CAMPO.x);
-        assert!(nave.posicion().x < LIMITE_DEL_CAMPO.x + 6.0);
-        assert!(nave.avisos_de_borde()[1] > 0.5);
-        volar(&mut nave, Vec2::ZERO, 600);
-        assert!(nave.posicion().x <= LIMITE_DEL_CAMPO.x + 0.1);
-    }
-
-    #[test]
-    fn sin_direccion_la_nave_se_queda_quieta() {
-        let mut nave = Nave::default();
-        nave.actualizar(Vec2::ZERO, 0.5);
-        assert_eq!(nave.posicion(), Vec2::ZERO);
-        assert_eq!(nave.avisos_de_borde(), [0.0; 4]);
-    }
-
-    #[test]
-    fn un_golpe_quita_casco_y_protege_un_momento() {
-        let mut nave = Nave::default();
-        assert!(nave.recibir_golpe(Vec2::X));
-        assert!(!nave.recibir_golpe(Vec2::X));
-        assert_eq!(nave.casco, CASCO_COMPLETO - 1);
-    }
-
-    #[test]
-    fn el_derrape_desplaza_de_golpe_y_protege_mientras_dura() {
-        let mut nave = Nave::default();
-        nave.derrapar(1.0);
-        assert!(nave.esta_derrapando());
-        assert!(!nave.recibir_golpe(Vec2::X));
-        volar(&mut nave, Vec2::ZERO, 30);
-        assert!(nave.posicion().x > 6.0);
-        assert!(!nave.esta_derrapando());
-        assert!(nave.recibir_golpe(Vec2::X));
-    }
-
-    #[test]
-    fn el_golpe_marca_la_nave_sin_ocultarla_y_se_apaga() {
-        let mut nave = Nave::default();
-        assert_eq!(nave.marca_del_golpe(), 0.0);
-        assert!(nave.recibir_golpe(Vec2::X));
-        assert!(nave.marca_del_golpe() > 0.9);
-        volar(&mut nave, Vec2::ZERO, 120);
-        assert_eq!(nave.marca_del_golpe(), 0.0);
-    }
-
-    #[test]
-    fn curar_devuelve_un_punto_sin_pasar_del_maximo() {
-        let mut nave = Nave::default();
-        nave.curar();
-        assert_eq!(nave.casco, CASCO_COMPLETO);
-        assert!(nave.recibir_golpe(Vec2::X));
-        nave.curar();
-        assert_eq!(nave.casco, CASCO_COMPLETO);
-    }
-
-    #[test]
-    fn sin_casco_la_nave_cae() {
-        let mut nave = Nave::default();
-        for _ in 0..CASCO_COMPLETO {
-            assert!(nave.recibir_golpe(Vec2::Y));
-            volar(&mut nave, Vec2::ZERO, 120);
-        }
-        assert!(nave.esta_derribada());
-        volar(&mut nave, Vec2::ZERO, 300);
-        assert!(nave.termino_de_caer());
-    }
-}
+#[path = "pruebas_de_la_nave.rs"]
+mod pruebas;

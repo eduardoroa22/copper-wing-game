@@ -109,6 +109,7 @@ impl Portada {
             campo_visual: 55f32.to_radians(),
             plano_cercano: 0.2,
             plano_lejano: 1200.0,
+            alabeo: 0.0,
         };
         let cobre = Mat4::from_translation(Vec3::new(0.0, -0.8 + (tiempo * 1.2).sin() * 0.25, 0.0))
             * Mat4::from_rotation_z((tiempo * 0.7).sin() * 0.18)

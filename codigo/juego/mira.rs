@@ -1,14 +1,13 @@
-use glam::Vec2;
-
 use super::amenazas::Blanco;
-use super::arsenal::{RADIO_DEL_LASER, SALIDA_DEL_LASER, VELOCIDAD_DEL_LASER, VIDA_DEL_LASER};
+use super::arsenal::linea_de_tiro;
+use super::morro::LineaDeTiro;
+use super::punteria::hay_blanco_en_la_linea;
 use super::simulacion::Simulacion;
 use super::sucesos::Suceso;
 use crate::motor::{Interfaz, Mira};
 
 const DISTANCIA_DEL_MARCO: f32 = 30.0;
 const DISTANCIA_DEL_ROMBO: f32 = 80.0;
-const CERCANIA_MINIMA: f32 = 3.0;
 const HOLGURA_DE_ENTRADA: f32 = 0.3;
 const HOLGURA_DE_SALIDA: f32 = 1.2;
 const TIEMPO_DE_ENTRADA: f32 = 0.07;
@@ -40,13 +39,11 @@ pub struct EstadoDeLaMira {
 impl EstadoDeLaMira {
     pub fn actualizar(&mut self, sucesos: &[Suceso], simulacion: &Simulacion, delta: f32) {
         let blancos = if puede_apuntar(simulacion) {
-            let mut blancos = simulacion.amenazas.blancos();
-            blancos.extend(simulacion.incursion.blancos());
-            blancos
+            simulacion.blancos_a_tiro()
         } else {
             Vec::new()
         };
-        self.apuntar(origen_de_la_linea(simulacion), &blancos, delta);
+        self.apuntar(linea_de_la_nave(simulacion), &blancos, delta);
         self.apagar_el_acierto(delta);
         if let Some(acierto) = sucesos.iter().filter_map(acierto_de).max() {
             self.marcar(acierto);
@@ -59,10 +56,10 @@ impl EstadoDeLaMira {
         if !puede_apuntar(simulacion) {
             return;
         }
-        let origen = origen_de_la_linea(simulacion);
+        let linea = linea_de_la_nave(simulacion);
         interfaz.mira = Some(Mira {
-            cercana: origen.extend(-DISTANCIA_DEL_MARCO),
-            lejana: origen.extend(-DISTANCIA_DEL_ROMBO),
+            cercana: linea.punto_a(DISTANCIA_DEL_MARCO),
+            lejana: linea.punto_a(DISTANCIA_DEL_ROMBO),
             alerta: self
                 .desde_el_sobrecalentamiento
                 .map_or(self.alerta, pulso_del_sobrecalentamiento),
@@ -72,13 +69,13 @@ impl EstadoDeLaMira {
         });
     }
 
-    fn apuntar(&mut self, origen: Vec2, blancos: &[Blanco], delta: f32) {
+    fn apuntar(&mut self, linea: LineaDeTiro, blancos: &[Blanco], delta: f32) {
         let holgura = if self.alerta > 0.0 {
             HOLGURA_DE_SALIDA
         } else {
             HOLGURA_DE_ENTRADA
         };
-        self.alerta = if hay_blanco_en_la_linea(origen, blancos, holgura) {
+        self.alerta = if hay_blanco_en_la_linea(linea, blancos, holgura) {
             (self.alerta + delta / TIEMPO_DE_ENTRADA).min(1.0)
         } else {
             (self.alerta - delta / TIEMPO_DE_SALIDA).max(0.0)
@@ -132,8 +129,9 @@ fn puede_apuntar(simulacion: &Simulacion) -> bool {
     !simulacion.nave.esta_derribada() && !simulacion.nivel.esta_terminado()
 }
 
-fn origen_de_la_linea(simulacion: &Simulacion) -> Vec2 {
-    simulacion.nave.posicion() + Vec2::new(0.0, SALIDA_DEL_LASER.y)
+fn linea_de_la_nave(simulacion: &Simulacion) -> LineaDeTiro {
+    let nave = &simulacion.nave;
+    linea_de_tiro(nave.posicion().extend(0.0), nave.morro())
 }
 
 fn acierto_de(suceso: &Suceso) -> Option<Acierto> {
@@ -163,26 +161,6 @@ fn retroceso_amortiguado(tiempo: f32) -> f32 {
         * (1.0 - AMORTIGUAMIENTO_DEL_RETROCESO * AMORTIGUAMIENTO_DEL_RETROCESO).sqrt();
     let caida = AMORTIGUAMIENTO_DEL_RETROCESO * PULSACION_DEL_RETROCESO;
     (-caida * tiempo).exp() * (amortiguado * tiempo).cos()
-}
-
-pub fn hay_blanco_en_la_linea(origen: Vec2, blancos: &[Blanco], holgura: f32) -> bool {
-    blancos
-        .iter()
-        .any(|blanco| esta_en_la_linea(origen, blanco, holgura))
-}
-
-fn esta_en_la_linea(origen: Vec2, blanco: &Blanco, holgura: f32) -> bool {
-    let centro = blanco.centro;
-    let cierre = VELOCIDAD_DEL_LASER + blanco.velocidad.z;
-    if centro.z >= -CERCANIA_MINIMA || cierre <= 0.0 {
-        return false;
-    }
-    let vuelo = -centro.z / cierre;
-    if vuelo > VIDA_DEL_LASER {
-        return false;
-    }
-    let previsto = centro.truncate() + blanco.velocidad.truncate() * vuelo;
-    previsto.distance(origen) <= blanco.radio + RADIO_DEL_LASER + holgura
 }
 
 #[cfg(test)]
