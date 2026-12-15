@@ -11,7 +11,6 @@ $NotaDeLaMusica = @(
     "It is not covered by the CC BY 4.0 license in LICENSE-RECURSOS."
 )
 $Plataforma = "x86_64-pc-windows-msvc"
-$ModelosSinUsar = @("nave_arrozal.glb", "piloto_arrozal.glb")
 $Raiz = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $MakeAppx = Join-Path $HerramientasDeWindows "makeappx.exe"
 $MakePri = Join-Path $HerramientasDeWindows "makepri.exe"
@@ -49,7 +48,6 @@ function Copy-Recursos {
     foreach ($carpeta in "modelos", "texturas", "musica", "sonidos", "iconos") {
         $nueva = New-Item -ItemType Directory -Path (Join-Path $destino $carpeta) -Force
         Get-ChildItem (Join-Path $Raiz "recursos\$carpeta") -File |
-            Where-Object { $ModelosSinUsar -notcontains $_.Name } |
             Copy-Item -Destination $nueva
     }
     if (-not (Test-Path (Join-Path $destino "musica\tema_de_vuelo.ogg"))) { throw "Falta la musica del juego." }
