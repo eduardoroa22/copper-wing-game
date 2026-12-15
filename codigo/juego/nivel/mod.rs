@@ -4,6 +4,7 @@ mod guion_de_la_arena;
 mod guion_de_la_incursion;
 mod guion_de_los_ataques;
 mod guion_del_asedio;
+mod guion_del_rescate;
 mod guion_del_trillador;
 mod programa;
 #[cfg(test)]
@@ -40,6 +41,7 @@ const FUMIGADORES_EN_LOS_SILOS: f32 = 10.0;
 const ARENA_CON_TUTORIAL: f32 = 95.0;
 const ARENA_SIN_TUTORIAL: f32 = 60.0;
 const ESPERA_TRAS_LA_ARENA: f32 = 5.0;
+const MINAS_EN_LOS_SILOS: std::ops::Range<f32> = 8.0..66.0;
 const DURACION_DE_LOS_SILOS: f32 = 75.0;
 const VELOCIDAD_EN_LOS_SILOS: f32 = 1.2;
 const CAMBIO_DE_VELOCIDAD: f32 = 3.0;
@@ -157,6 +159,10 @@ impl Nivel {
 
     pub fn hay_siembra(&self) -> bool {
         self.sector == Sector::Campos
+    }
+
+    pub fn hay_minas(&self) -> bool {
+        self.sector == Sector::Silos && MINAS_EN_LOS_SILOS.contains(&self.tiempo)
     }
 
     pub fn hay_fumigadores(&self) -> bool {

@@ -17,6 +17,8 @@ impl Arena {
                 lugar,
                 suceso: Suceso::SegadorDerribado,
             })
+            .or_else(|| self.acosadoras.recibir_disparo(en_el_mundo, radio))
+            .or_else(|| self.acorazadas.recibir_disparo(en_el_mundo, radio))
             .or_else(|| self.golpear_al_jefe(en_el_mundo, radio))
             .or_else(|| self.vigias.recibir_disparo(en_el_mundo, radio))
             .or_else(|| self.golpear_a_la_nodriza(en_el_mundo, radio))
@@ -62,6 +64,8 @@ impl Arena {
                 jefe.toca(en_el_mundo, radio).then(|| jefe.lugar())
             })
             .or_else(|| self.vigias.choca_con(en_el_mundo, radio))
+            .or_else(|| self.acosadoras.embestir(en_el_mundo, radio))
+            .or_else(|| self.acorazadas.choca_con(en_el_mundo, radio))
             .or_else(|| {
                 let choca = self.nodriza.as_ref()?.choca(en_el_mundo, radio);
                 choca.then_some(en_el_mundo + Vec3::NEG_Z * FONDO_DEL_CHOQUE)

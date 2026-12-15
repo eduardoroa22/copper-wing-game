@@ -5,7 +5,7 @@ use super::sucesos::Suceso;
 
 const CUADRO: f32 = 1.0 / 60.0;
 const DURACION_MAXIMA: f32 = 780.0;
-const PARTIDAS_POR_DESTREZA: u32 = 30;
+const PARTIDAS_POR_DESTREZA: u32 = 120;
 
 #[derive(Default)]
 struct Resumen {

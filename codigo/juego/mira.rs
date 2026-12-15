@@ -136,9 +136,10 @@ fn linea_de_la_nave(simulacion: &Simulacion) -> LineaDeTiro {
 
 fn acierto_de(suceso: &Suceso) -> Option<Acierto> {
     match suceso {
-        Suceso::ImpactoEnSilo | Suceso::ImpactoEnJefe | Suceso::ImpactoEnEnemigo => {
-            Some(Acierto::Impacto)
-        }
+        Suceso::ImpactoEnSilo
+        | Suceso::ImpactoEnJefe
+        | Suceso::ImpactoEnEnemigo
+        | Suceso::MinaEncendida => Some(Acierto::Impacto),
         Suceso::SegadorDerribado
         | Suceso::EspantapajarosDerribado
         | Suceso::FumigadorDerribado

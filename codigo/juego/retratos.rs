@@ -51,6 +51,16 @@ fn retrato_de(hablante: Hablante, tiempo: f32, modelos: &Modelos) -> Retrato {
             camara: camara(Vec3::new(0.0, 0.36, 0.8), Vec3::new(0.0, 0.35, 0.0), 32.0),
             marco: MARCO_DEL_RETRATO,
         },
+        Hablante::Mateo => Retrato {
+            modelo: modelos.mateo,
+            transformacion: Mat4::from_rotation_y((tiempo * 0.8).sin() * VAIVEN_DE_RO),
+            actuacion: Some(Actuacion::de(Movimiento {
+                nombre: ANIMACION_DE_RO,
+                instante: tiempo,
+            })),
+            camara: camara(Vec3::new(0.0, 0.36, 0.8), Vec3::new(0.0, 0.35, 0.0), 32.0),
+            marco: MARCO_DEL_RETRATO,
+        },
         Hablante::Brujula => Retrato {
             modelo: modelos.brujula,
             transformacion: Mat4::from_translation(

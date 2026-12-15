@@ -1,6 +1,7 @@
 use super::incursion::SonidosDelInterior;
 use super::sonidos_de_la_arena::SonidosDeLaArena;
 use super::sonidos_de_la_carga::SonidosDeLaCarga;
+use super::sonidos_de_los_encuentros::SonidosDeLosEncuentros;
 use super::sonidos_de_los_jefes::SonidosDeLosJefes;
 use super::sucesos::Suceso;
 use crate::motor::{Altavoz, IdBucle, IdSonido};
@@ -61,6 +62,7 @@ pub struct Sonidos {
     carga: SonidosDeLaCarga,
     arena: SonidosDeLaArena,
     jefes: SonidosDeLosJefes,
+    encuentros: SonidosDeLosEncuentros,
     dentro: bool,
 }
 
@@ -171,6 +173,7 @@ impl Sonidos {
             carga: SonidosDeLaCarga::crear(altavoz, &mut azar),
             arena: SonidosDeLaArena::crear(altavoz, &mut azar),
             jefes: SonidosDeLosJefes::crear(altavoz, &mut azar),
+            encuentros: SonidosDeLosEncuentros::crear(altavoz, &mut azar),
             dentro: false,
         }
     }
@@ -224,7 +227,7 @@ impl Sonidos {
             Suceso::Disparo => self.laser,
             Suceso::Sobrecalentamiento => self.sobrecalentamiento,
             Suceso::ImpactoEnSilo => self.impacto,
-            Suceso::SiloRoto => self.silo_roto,
+            Suceso::SiloRoto | Suceso::MinaEstalla => self.silo_roto,
             Suceso::SegadorDerribado | Suceso::EspantapajarosDerribado => self.explosion,
             Suceso::FumigadorDerribado => self.silo_roto,
             Suceso::GolpeALaNave => self.golpe,
@@ -252,7 +255,9 @@ impl Sonidos {
             Suceso::IncursionIniciada => self.golpe,
             Suceso::AvisoAnexoTres => self.alarma,
             Suceso::CompuertaDeFuga => self.silo_roto,
-            Suceso::AtaqueDesdeAtras => self.pasada,
+            Suceso::AtaqueDesdeAtras
+            | Suceso::DesgranadoraALaCola
+            | Suceso::DesgranadoraPasadaDeLargo => self.pasada,
             Suceso::TolvaLlega => self.pasada_de_la_tolva,
             Suceso::DesgranadoraDerribada | Suceso::TolvaEstrellada => self.explosion,
             Suceso::EmpacadoraDerribada | Suceso::EscotillaRota => self.silo_roto,
@@ -263,7 +268,8 @@ impl Sonidos {
                     .carga
                     .de(suceso)
                     .or_else(|| self.arena.de(suceso))
-                    .or_else(|| self.jefes.de(suceso));
+                    .or_else(|| self.jefes.de(suceso))
+                    .or_else(|| self.encuentros.de(suceso));
             }
         };
         Some(sonido)

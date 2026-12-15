@@ -43,6 +43,7 @@ impl Asedio {
                 trampa: self.trampa,
                 disparos: &mut self.disparos,
                 hay_tregua: false,
+                hace_sacacorchos: false,
             };
             self.nodriza.actualizar(
                 &mut presa,

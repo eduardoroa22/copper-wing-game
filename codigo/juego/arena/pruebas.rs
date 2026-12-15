@@ -40,6 +40,7 @@ impl Campo {
             trampa: None,
             disparos: &mut self.disparos,
             hay_tregua: false,
+            hace_sacacorchos: false,
             sucesos: &mut self.sucesos,
         })
     }
@@ -80,6 +81,7 @@ fn los_segadores_se_acercan_y_disparan_solo_desde_delante() {
     let mut mas_cerca = f32::MAX;
     for _ in 0..(40.0 / CUADRO) as u32 {
         let antes = campo.disparos.transformaciones().count();
+        campo.arena.acosadoras.retirar();
         campo.avanzar(Vec2::new(0.5, 0.0));
         let ahora: Vec<Vec3> = campo
             .disparos

@@ -28,15 +28,6 @@ impl Lado {
             Self::Abajo => Vec2::NEG_Y,
         }
     }
-
-    pub fn contrario(self) -> Self {
-        match self {
-            Self::Izquierda => Self::Derecha,
-            Self::Derecha => Self::Izquierda,
-            Self::Arriba => Self::Abajo,
-            Self::Abajo => Self::Arriba,
-        }
-    }
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]

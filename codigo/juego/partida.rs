@@ -19,7 +19,7 @@ use super::sucesos::Suceso;
 use super::tablero::escribir_nombre_del_jefe;
 use super::vista_de_la_arena::{componer_la_arena, horizonte_de};
 use super::vista_de_la_carga::componer_la_carga;
-use super::vista_de_las_amenazas::{componer_la_cosechadora, componer_piezas};
+use super::vista_de_las_amenazas::{componer_el_rescate, componer_la_cosechadora, componer_piezas};
 use crate::motor::{
     Almacen, Altavoz, Entrada, Escena, Interfaz, Presupuesto, guardar_numero, leer_numero,
 };
@@ -186,6 +186,7 @@ impl Partida {
             nave.transformacion(),
             resalte_de_cobre(nave.marca_del_golpe()),
         );
+        componer_el_rescate(&simulacion.rescate, modelos, escena);
         simulacion.efectos.propulsor().componer(escena);
         componer_la_cosechadora(simulacion, modelos, horizonte_de(simulacion), escena);
         escena.agregar_varios(modelos.punto_debil, amenazas.seniales_de_puntos_debiles());
@@ -231,7 +232,7 @@ impl Partida {
             poner_retrato(escena, &semblante, modelos);
         }
         if simulacion.vida_del_jefe() > 0.0 {
-            escribir_nombre_del_jefe(escena, simulacion.hay_trillador());
+            escribir_nombre_del_jefe(escena, simulacion.nombre_en_la_barra());
         }
         let esta_derribada = simulacion.nave.esta_derribada();
         simulacion.nivel.escribir(escena, esta_derribada);

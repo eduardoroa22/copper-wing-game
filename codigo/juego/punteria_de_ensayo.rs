@@ -55,6 +55,7 @@ impl Punteria {
 
 fn velocidad_de(simulacion: &Simulacion, punto: Vec3, avance: f32) -> Vec3 {
     let mut blancos = simulacion.amenazas.blancos();
+    blancos.extend(simulacion.rescate.blancos());
     blancos.extend(simulacion.incursion.blancos());
     blancos
         .iter()
@@ -66,6 +67,7 @@ pub fn elegir_blanco(simulacion: &Simulacion) -> Objetivo {
     let amenazas = &simulacion.amenazas;
     let recolectables = &simulacion.recolectables;
     let debiles = amenazas.seniales_de_puntos_debiles().map(lugar);
+    let perseguidores = simulacion.rescate.blancos().map(|blanco| blanco.centro);
     let interiores = simulacion
         .incursion
         .blancos()
@@ -87,7 +89,7 @@ pub fn elegir_blanco(simulacion: &Simulacion) -> Objetivo {
     let flota = amenazas
         .blancos_de_la_flota()
         .filter(|blanco| blanco.z > -220.0 && blanco.z < -30.0);
-    if let Some(enemigo) = debiles.chain(interiores).next() {
+    if let Some(enemigo) = perseguidores.chain(debiles).chain(interiores).next() {
         return Objetivo::Enemigo(enemigo);
     }
     if let Some(premio) = premios.next() {

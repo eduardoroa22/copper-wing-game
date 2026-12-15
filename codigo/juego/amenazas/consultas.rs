@@ -23,6 +23,7 @@ impl Amenazas {
         self.cultivos.agregar_piezas(&mut piezas);
         self.fumigadores.agregar_piezas(&mut piezas);
         self.flota.agregar_piezas(&mut piezas);
+        self.minas.agregar_piezas(&mut piezas);
         piezas
     }
 
@@ -31,6 +32,7 @@ impl Amenazas {
             .balizas()
             .chain(self.fumigadores.balizas())
             .chain(self.flota.balizas())
+            .chain(self.minas.balizas())
     }
 
     pub fn resplandores_de_la_cosechadora(&self, centro_de_camara: Vec2) -> Vec<Resplandor> {
@@ -43,6 +45,7 @@ impl Amenazas {
             .chain(self.cultivos.blancos(self.avance))
             .chain(self.fumigadores.blancos())
             .chain(self.flota.blancos())
+            .chain(self.minas.blancos(self.avance))
             .collect()
     }
 

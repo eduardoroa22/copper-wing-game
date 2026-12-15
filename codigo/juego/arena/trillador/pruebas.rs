@@ -40,6 +40,7 @@ impl Duelo {
             trampa: self.trampa,
             disparos: &mut self.disparos,
             hay_tregua: false,
+            hace_sacacorchos: false,
         };
         self.jefe.actualizar(&mut presa, CUADRO, &mut self.sucesos);
         self.reloj += CUADRO;

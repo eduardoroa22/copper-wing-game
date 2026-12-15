@@ -19,8 +19,20 @@ impl Simulacion {
             InicioDeArena::Riel => (Sector::Arena, Arena::desde_el_riel()),
             InicioDeArena::Trillador => (Sector::Arena, Arena::ante_el_trillador()),
             InicioDeArena::Salida => (Sector::Arena, Arena::ya_despejada()),
+            InicioDeArena::Flotilla => (Sector::Arena, Arena::ante_la_flotilla()),
             InicioDeArena::Nodriza => (Sector::Cosechadora, Arena::ante_la_nodriza()),
             InicioDeArena::Tambor => (Sector::Cosechadora, Arena::ante_el_tambor()),
+            InicioDeArena::Minas => return Self::empezar(Nivel::desde(Sector::Silos)),
+            InicioDeArena::Escolta => {
+                let mut simulacion = Self::empezar(Nivel::desde(Sector::Campos));
+                simulacion.rescate.empezar_sin_perseguidores();
+                return simulacion;
+            }
+            InicioDeArena::Rescate => {
+                let mut simulacion = Self::empezar(Nivel::desde(Sector::Campos));
+                simulacion.sucesos.push(Suceso::MateoPideAyuda);
+                return simulacion;
+            }
         };
         let mut simulacion = Self::empezar(Nivel::desde(sector));
         simulacion.entrar_en(arena);
@@ -136,6 +148,7 @@ impl Simulacion {
             trampa,
             disparos: &mut self.tiros_enemigos,
             hay_tregua: self.nave.esta_derribada(),
+            hace_sacacorchos: self.nave.desvia_los_tiros(),
             sucesos: &mut self.sucesos,
         });
         self.tiros_enemigos

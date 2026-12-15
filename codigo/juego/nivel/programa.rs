@@ -8,6 +8,7 @@ use crate::juego::coreografia::{
 use crate::juego::enjambre::Escuadra;
 use crate::juego::sucesos::Suceso;
 
+pub const MOMENTO_DEL_RESCATE: f32 = 67.0;
 pub const ADELANTO_SIN_TUTORIAL: f32 = 35.0;
 
 const fn desde_atras(lado: Lado, formacion: Formacion) -> Numero {
@@ -45,14 +46,21 @@ const fn cruce(desde: Vec2, hasta: Vec2, comba: Vec2, formacion: Formacion) -> N
     })
 }
 
-const fn desgranadoras(lado: Lado, pareja: bool) -> Numero {
-    Numero::Desgranadoras { lado, pareja }
+const fn helice_desde_atras(lado: Lado) -> Numero {
+    Numero::Segadores(Escuadra {
+        maniobra: Maniobra::DesdeAtras {
+            lado,
+            junto_a_la_pared: true,
+        },
+        formacion: EN_HELICE,
+        armada: false,
+    })
 }
 
-pub const CAMPOS: [(f32, Numero); 9] = [
+pub const CAMPOS: [(f32, Numero); 7] = [
     (44.0, desde_atras(Lado::Derecha, EN_V)),
     (
-        52.0,
+        49.0,
         cruce(
             Vec2::new(-75.0, 18.0),
             Vec2::new(75.0, -14.0),
@@ -60,13 +68,11 @@ pub const CAMPOS: [(f32, Numero); 9] = [
             EN_FILA,
         ),
     ),
-    (60.0, desgranadoras(Lado::Izquierda, true)),
-    (65.0, desde_atras(Lado::Abajo, EN_HELICE)),
-    (70.0, Numero::Tolva { sueltas: 2 }),
-    (78.0, Numero::Empacadora(Lado::Abajo)),
-    (82.0, desgranadoras(Lado::Derecha, true)),
+    (54.0, Numero::Tolva { sueltas: 2 }),
+    (61.0, Numero::Empacadora(Lado::Abajo)),
+    (MOMENTO_DEL_RESCATE, Numero::PilotoAliado),
     (
-        86.0,
+        87.0,
         cruce(
             Vec2::new(75.0, 30.0),
             Vec2::new(-75.0, 30.0),
@@ -74,14 +80,14 @@ pub const CAMPOS: [(f32, Numero); 9] = [
             EN_TIJERA,
         ),
     ),
-    (90.0, Numero::Empacadora(Lado::Abajo)),
+    (90.0, desde_atras(Lado::Abajo, EN_HELICE)),
 ];
 
 pub const SILOS: [(f32, Numero); 4] = [
     (12.0, junto_a_la_pared(Lado::Izquierda)),
-    (30.0, junto_a_la_pared(Lado::Derecha)),
-    (45.0, desgranadoras(Lado::Izquierda, false)),
-    (58.0, junto_a_la_pared(Lado::Izquierda)),
+    (30.0, helice_desde_atras(Lado::Derecha)),
+    (45.0, junto_a_la_pared(Lado::Derecha)),
+    (58.0, helice_desde_atras(Lado::Izquierda)),
 ];
 
 #[derive(Default)]

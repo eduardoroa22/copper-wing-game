@@ -27,6 +27,8 @@ pub fn temblor_de(suceso: Suceso) -> Option<f32> {
         Suceso::ReguladorRoto => Some(0.45),
         Suceso::SalidaAlCielo => Some(0.55),
         Suceso::ChatarraAvisa => Some(0.12),
+        Suceso::MinaEstalla => Some(0.22),
+        Suceso::EscudoRoto => Some(0.2),
         Suceso::DesgranadoraDerribada => Some(0.12),
         Suceso::EscotillaRota | Suceso::EmpacadoraDerribada => Some(0.25),
         Suceso::TolvaDerribada => Some(0.5),

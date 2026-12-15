@@ -24,6 +24,7 @@ const LINEA_DE_GRAN_COSECHA: &str =
 pub enum Hablante {
     Brujula,
     Ro,
+    Mateo,
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -110,6 +111,7 @@ impl Transmisiones {
         let nombre = match gesto.hablante() {
             Hablante::Brujula => "BRÚJULA",
             Hablante::Ro => "RO",
+            Hablante::Mateo => "MATEO",
         };
         escribir_transmision(escena, nombre, texto, gesto.color());
     }

@@ -7,13 +7,15 @@ pub struct Estadisticas {
     pub derribos: u32,
     pub semillas: u32,
     pub combo_maximo: u32,
+    pub mateo_a_salvo: bool,
 }
 
 impl Estadisticas {
     pub fn anotar(&mut self, sucesos: &[Suceso]) {
         for suceso in sucesos {
             match suceso {
-                Suceso::Disparo | Suceso::TiroCargado => self.disparos += 1,
+                Suceso::MateoSalvado => self.mateo_a_salvo = true,
+                Suceso::Disparo | Suceso::TiroCargado | Suceso::TiroDoble => self.disparos += 1,
                 Suceso::SemillaRecogida => self.semillas += 1,
                 Suceso::Cosecha(cantidad) => self.combo_maximo = self.combo_maximo.max(*cantidad),
                 suceso if suceso.es_derribo() => self.derribos += 1,

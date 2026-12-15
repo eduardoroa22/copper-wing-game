@@ -17,6 +17,9 @@ const PUNTOS_POR_EMPACADORA: u32 = 400;
 const PUNTOS_POR_ESCOTILLA: u32 = 250;
 const PUNTOS_POR_TOLVA: u32 = 1000;
 const PUNTOS_POR_PACA: u32 = 25;
+const PUNTOS_POR_SALVAR_A_MATEO: u32 = 2000;
+const PUNTOS_POR_TERRAZAS_LIMPIAS: u32 = 500;
+const PUNTOS_POR_ESCUDO: u32 = 100;
 const PUNTOS_POR_COSECHA: u32 = 50;
 
 #[derive(Default)]
@@ -62,6 +65,9 @@ fn puntos_de(suceso: &Suceso) -> u32 {
         Suceso::RoceHeroico => PUNTOS_POR_ROCE_HEROICO,
         Suceso::EngranajeAtascado => PUNTOS_POR_ENGRANAJE_ATASCADO,
         Suceso::ReguladorRoto => PUNTOS_POR_REGULADOR_ROTO,
+        Suceso::MateoSalvado => PUNTOS_POR_SALVAR_A_MATEO,
+        Suceso::TerrazasLimpias => PUNTOS_POR_TERRAZAS_LIMPIAS,
+        Suceso::EscudoRoto => PUNTOS_POR_ESCUDO,
         Suceso::DesgranadoraDerribada => PUNTOS_POR_DESGRANADORA,
         Suceso::EmpacadoraDerribada => PUNTOS_POR_EMPACADORA,
         Suceso::EscotillaRota => PUNTOS_POR_ESCOTILLA,

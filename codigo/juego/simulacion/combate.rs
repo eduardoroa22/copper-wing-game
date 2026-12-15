@@ -18,6 +18,7 @@ impl Simulacion {
     pub fn blancos_a_tiro(&self) -> Vec<Blanco> {
         let mut blancos = self.amenazas.blancos();
         blancos.extend(self.incursion.blancos());
+        blancos.extend(self.rescate.blancos());
         if let Some(arena) = &self.arena {
             blancos.extend(arena.blancos());
         }
@@ -30,6 +31,7 @@ impl Simulacion {
             amenazas,
             incursion,
             arena,
+            rescate,
             silos,
             efectos,
             recolectables,
@@ -40,6 +42,7 @@ impl Simulacion {
         arsenal.laseres().retirar_si(|punto| {
             let impacto = incursion
                 .recibir_disparo(punto, RADIO_DEL_LASER)
+                .or_else(|| rescate.recibir_disparo(punto, RADIO_DEL_LASER))
                 .or_else(|| amenazas.recibir_disparo(punto, RADIO_DEL_LASER))
                 .or_else(|| arena.as_mut()?.recibir_disparo(punto, RADIO_DEL_LASER))
                 .map(|baja| (baja.suceso, baja.lugar))

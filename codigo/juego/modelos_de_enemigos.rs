@@ -2,6 +2,7 @@ use std::f32::consts::FRAC_PI_2;
 
 use glam::Mat4;
 
+use super::mallas_de_enemigos::{escudo_de_empacadora, mina_de_espinas};
 use crate::motor::{Almacen, IdModelo, ruta_de_modelo};
 use crate::utilidades::Resultado;
 
@@ -48,6 +49,8 @@ pub struct ModelosDeEnemigos {
     pub empacadora: ModeloAjustado,
     pub tolva: ModeloAjustado,
     pub paca: IdModelo,
+    pub escudo: IdModelo,
+    pub mina: IdModelo,
 }
 
 impl Registro {
@@ -89,6 +92,8 @@ impl ModelosDeEnemigos {
             empacadora: EMPACADORA.cargar(almacen)?,
             tolva: TOLVA.cargar(almacen)?,
             paca: almacen.crear_caja(COLOR_DE_LA_PACA),
+            escudo: almacen.crear_malla(&escudo_de_empacadora()),
+            mina: almacen.crear_malla(&mina_de_espinas()),
         })
     }
 }

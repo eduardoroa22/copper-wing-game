@@ -66,7 +66,20 @@ pub const EN_TIJERA: Formacion = Formacion {
     tijera: 1.8,
 };
 
-pub const DE_FRENTE: [Formacion; 3] = [
+pub const DE_FRENTE: [Formacion; 5] = [
+    quieta(&[
+        puesto(0.0, 0.0, 0.0, 0.0),
+        puesto(-3.8, 1.4, -3.5, 0.0),
+        puesto(3.8, 1.4, -3.5, 0.0),
+        puesto(-7.6, 2.8, -7.0, 0.0),
+        puesto(7.6, 2.8, -7.0, 0.0),
+    ]),
+    quieta(&[
+        puesto(4.5, 0.0, 0.0, 0.0),
+        puesto(0.0, 4.5, -3.0, 0.0),
+        puesto(-4.5, 0.0, -6.0, 0.0),
+        puesto(0.0, -4.5, -9.0, 0.0),
+    ]),
     quieta(&[
         puesto(0.0, 0.0, 0.0, 0.0),
         puesto(-5.0, 2.0, -7.0, 0.0),

@@ -8,9 +8,9 @@ use crate::juego::sucesos::Suceso;
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Numero {
     Segadores(Escuadra),
-    Desgranadoras { lado: Lado, pareja: bool },
     Empacadora(Lado),
     Tolva { sueltas: usize },
+    PilotoAliado,
 }
 
 impl Amenazas {
@@ -27,16 +27,12 @@ impl Amenazas {
                 };
                 self.enjambre.lanzar_escuadra(escuadra, objetivo);
             }
-            Numero::Desgranadoras { lado, pareja } => {
-                sucesos.push(Suceso::AtaqueDesdeAtras);
-                self.flota
-                    .lanzar_desgranadoras(lado, pareja, objetivo, armadas);
-            }
             Numero::Empacadora(lado) => {
                 sucesos.push(Suceso::AtaqueDesdeAtras);
                 sucesos.push(Suceso::EmpacadoraLlega);
                 self.flota.lanzar_empacadora(lado, objetivo, armadas);
             }
+            Numero::PilotoAliado => sucesos.push(Suceso::MateoPideAyuda),
             Numero::Tolva { sueltas } => {
                 sucesos.push(Suceso::TolvaLlega);
                 self.flota.lanzar_tolva(objetivo, sueltas);
