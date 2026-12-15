@@ -5,6 +5,7 @@ mod tiros;
 use glam::Vec3;
 
 use super::amenazas::Blanco;
+use super::arena::Traslado;
 use super::morro::LineaDeTiro;
 use super::sucesos::Suceso;
 
@@ -60,6 +61,13 @@ impl Carga {
         self.activa = false;
         self.progreso = 0.0;
         lista.then_some(Liberacion { blanco })
+    }
+
+    pub fn trasladar(&mut self, traslado: &Traslado) {
+        if let Some(blanco) = &mut self.fijado {
+            blanco.centro = traslado.solidario(blanco.centro);
+            blanco.velocidad = traslado.girar(blanco.velocidad);
+        }
     }
 
     pub fn cancelar(&mut self) {

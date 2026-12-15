@@ -1,5 +1,7 @@
 use glam::Vec3;
 
+use super::arena::Traslado;
+
 const DURACION: f32 = 1.6;
 const SUBIDA: f32 = 4.0;
 const ARRASTRE: f32 = 0.35;
@@ -33,6 +35,12 @@ impl RotulosDeCosecha {
             cantidad,
             edad: 0.0,
         });
+    }
+
+    pub fn trasladar(&mut self, traslado: &Traslado) {
+        for rotulo in &mut self.lista {
+            rotulo.lugar = traslado.solidario(rotulo.lugar);
+        }
     }
 
     pub fn actualizar(&mut self, velocidad_de_avance: f32, delta: f32) {

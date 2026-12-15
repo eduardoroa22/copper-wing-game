@@ -18,6 +18,10 @@ struct Interfaz {
     incursion: vec4<f32>,
     radio: vec4<f32>,
     retaguardia: vec4<f32>,
+    radar: vec4<f32>,
+    radar_cerco: vec4<f32>,
+    radar_senial: vec4<f32>,
+    radar_contactos: array<vec4<f32>, 24>,
 };
 
 @group(0) @binding(0) var<uniform> interfaz: Interfaz;
@@ -91,6 +95,8 @@ fn color_de_los_indicadores(plano: vec2<f32>, pixel: f32) -> vec4<f32> {
     var capa = color_del_tablero(plano, pixel);
     capa = encimar(capa, color_del_marcador(plano, pixel));
     capa = encimar(capa, color_del_jefe(plano, pixel));
+    capa = encimar(capa, color_del_radar(plano, pixel));
+    capa = encimar(capa, color_de_la_prioridad(plano, pixel));
     return vec4<f32>(capa.rgb, capa.a * (1.0 - interfaz.secundaria.z));
 }
 

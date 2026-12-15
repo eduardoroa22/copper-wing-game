@@ -7,7 +7,7 @@ mod pasada;
 mod resultado;
 
 pub use azar::Azar;
-pub use geometria::punto_mas_cercano_del_segmento;
+pub use geometria::{girar_hacia, punto_mas_cercano_del_segmento};
 pub use imagen::{ImagenColor, cadena_de_reducciones};
 pub use matematica::{avance_entre, factor_de_suavizado};
 pub use onda::{

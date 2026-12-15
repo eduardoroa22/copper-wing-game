@@ -1,5 +1,6 @@
 use glam::Vec3;
 
+use crate::juego::arena::Traslado;
 use crate::motor::{Cinta, PuntoDeCinta};
 
 const VIDA: f32 = 0.4;
@@ -35,6 +36,12 @@ pub struct Estelas {
 }
 
 impl Estelas {
+    pub fn trasladar(&mut self, traslado: &Traslado) {
+        for rastro in self.lados.iter_mut().flatten() {
+            rastro.lugar = traslado.solidario(rastro.lugar);
+        }
+    }
+
     pub fn actualizar(
         &mut self,
         puntas: Option<&Puntas>,

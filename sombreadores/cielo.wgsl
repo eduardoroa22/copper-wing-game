@@ -4,6 +4,7 @@ struct Camara {
     luz: vec4<f32>,
     niebla: vec4<f32>,
     pantalla: vec4<f32>,
+    cielo: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> camara: Camara;

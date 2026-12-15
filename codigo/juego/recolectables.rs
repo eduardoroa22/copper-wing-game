@@ -1,5 +1,6 @@
 use glam::{Mat4, Quat, Vec2, Vec3};
 
+use super::arena::Traslado;
 use super::persecucion::FONDO_VISIBLE;
 use super::sucesos::Suceso;
 use crate::motor::Resplandor;
@@ -8,6 +9,8 @@ use crate::utilidades::Azar;
 const PRIMER_BIDON: f32 = 8.0;
 const ESPERA_ENTRE_BIDONES: f32 = 11.0;
 const PROFUNDIDAD_DE_ENTRADA: f32 = -420.0;
+const PROFUNDIDAD_EN_CAMPO_ABIERTO: f32 = -220.0;
+const ALCANCE_EN_CAMPO_ABIERTO: f32 = 320.0;
 const ZONA_DE_BIDONES: Vec2 = Vec2::new(26.0, 14.0);
 const SEMILLAS_POR_SILO: usize = 4;
 const DISPERSION_DE_SEMILLAS: f32 = 3.5;
@@ -42,6 +45,7 @@ pub struct Recolectables {
     lista: Vec<Recolectable>,
     azar: Azar,
     espera_de_bidon: f32,
+    en_campo_abierto: bool,
 }
 
 impl Recolectables {
@@ -50,6 +54,17 @@ impl Recolectables {
             lista: Vec::new(),
             azar: Azar::nuevo(SEMILLA_DEL_AZAR),
             espera_de_bidon: PRIMER_BIDON,
+            en_campo_abierto: false,
+        }
+    }
+
+    pub fn abrir_el_campo(&mut self, abierto: bool) {
+        self.en_campo_abierto = abierto;
+    }
+
+    pub fn trasladar(&mut self, traslado: &Traslado) {
+        for recolectable in &mut self.lista {
+            recolectable.posicion = traslado.fijo(recolectable.posicion);
         }
     }
 
@@ -75,10 +90,15 @@ impl Recolectables {
         self.espera_de_bidon -= delta;
         if self.espera_de_bidon <= 0.0 {
             self.espera_de_bidon = ESPERA_ENTRE_BIDONES;
+            let profundidad = if self.en_campo_abierto {
+                PROFUNDIDAD_EN_CAMPO_ABIERTO
+            } else {
+                PROFUNDIDAD_DE_ENTRADA
+            };
             let lugar = Vec3::new(
                 self.azar.entre(-ZONA_DE_BIDONES.x, ZONA_DE_BIDONES.x),
                 self.azar.entre(-ZONA_DE_BIDONES.y, ZONA_DE_BIDONES.y),
-                PROFUNDIDAD_DE_ENTRADA,
+                profundidad,
             );
             self.agregar(Clase::Bidon, lugar);
         }
@@ -92,8 +112,14 @@ impl Recolectables {
                 recolectable.posicion += tiron;
             }
         }
-        self.lista
-            .retain(|recolectable| recolectable.posicion.z <= FONDO_VISIBLE);
+        let abierto = self.en_campo_abierto;
+        self.lista.retain(|recolectable| {
+            if abierto {
+                recolectable.posicion.length() <= ALCANCE_EN_CAMPO_ABIERTO
+            } else {
+                recolectable.posicion.z <= FONDO_VISIBLE
+            }
+        });
     }
 
     pub fn recoger(&mut self, lugar: Vec3, sucesos: &mut Vec<Suceso>) {

@@ -67,6 +67,10 @@ impl Persecucion {
         self.campo_extra += falta.clamp(-paso, paso);
     }
 
+    pub fn recentrar(&mut self, paso: Vec2) {
+        self.centro -= paso;
+    }
+
     pub fn fijar_campo_extra(&mut self, grados: f32) {
         self.campo_extra_deseado = grados;
     }

@@ -3,6 +3,7 @@ use glam::Vec2;
 use super::guion::{
     AVISO_FINAL, COBRE_DERRIBADA, TITULO_DE_CAMPOS, TITULO_DE_COSECHADORA, TITULO_DE_SILOS,
 };
+use super::guion_de_la_arena::TITULO_DE_LA_ARENA;
 use super::guion_de_la_incursion::TITULO_DE_INCURSION;
 use super::{MOMENTO_DE_LOS_ROTULOS, Nivel, Sector};
 use crate::motor::{Escena, Texto};
@@ -52,6 +53,7 @@ impl Nivel {
     fn titulo(&self) -> Option<&'static str> {
         match self.sector {
             Sector::Campos => Some(TITULO_DE_CAMPOS),
+            Sector::Arena => Some(TITULO_DE_LA_ARENA),
             Sector::Silos => Some(TITULO_DE_SILOS),
             Sector::Cosechadora => Some(TITULO_DE_COSECHADORA),
             Sector::Incursion => Some(TITULO_DE_INCURSION),

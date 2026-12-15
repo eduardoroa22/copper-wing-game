@@ -8,10 +8,12 @@ mod tobera;
 use glam::Mat4;
 
 use anillos::Anillos;
-use estelas::{Estelas, PUNTAS_DEL_MODELO, Puntas};
+pub use estelas::PUNTAS_DEL_MODELO;
+use estelas::{Estelas, Puntas};
 use humo::{CHIMENEA_DEL_MODELO, Chimenea, Humo};
 pub use tobera::{Empuje, TOBERA_DEL_MODELO, Tobera, componer_tobera};
 
+use crate::juego::arena::Traslado;
 use crate::motor::Escena;
 
 const FRACCION_DEL_AVANCE: f32 = 0.12;
@@ -22,6 +24,7 @@ const GIRO_FUERTE: f32 = 0.6;
 const MUESTRAS_MINIMAS: f32 = 4.0;
 const MUESTRAS_EXTRA: f32 = 6.0;
 const INTERVALO_DE_MUESTRA: f32 = 1.0 / 60.0;
+const PASOS_EN_CALIDAD_BAJA: usize = 3;
 const PASOS_DE_SUAVIZADO: usize = 2;
 
 pub struct Vuelo {
@@ -73,6 +76,12 @@ impl Propulsor {
         self.densidad = densidad.clamp(0.1, 1.0);
     }
 
+    pub fn trasladar(&mut self, traslado: &Traslado) {
+        self.estelas.trasladar(traslado);
+        self.anillos.trasladar(traslado);
+        self.humo.trasladar(traslado);
+    }
+
     pub fn actualizar(&mut self, vuelo: Option<&Vuelo>, velocidad_de_avance: f32, delta: f32) {
         let retroceso = velocidad_de_avance * FRACCION_DEL_AVANCE;
         self.tiempo += delta;
@@ -108,7 +117,7 @@ impl Propulsor {
 
     pub fn componer(&self, escena: &mut Escena) {
         let pasos = if self.densidad < 0.5 {
-            1
+            PASOS_EN_CALIDAD_BAJA
         } else {
             PASOS_DE_SUAVIZADO
         };

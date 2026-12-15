@@ -2,6 +2,7 @@ use glam::Vec3;
 #[cfg(test)]
 use glam::{Mat4, Quat};
 
+use super::arena::Traslado;
 use super::persecucion::FONDO_VISIBLE;
 
 pub struct Impacto {
@@ -57,6 +58,34 @@ impl Proyectiles {
                 .into_iter()
                 .any(&mut impacta)
         });
+    }
+
+    pub fn anclar_al_mundo(&mut self, traslado: &Traslado) {
+        for proyectil in &mut self.lista {
+            proyectil.posicion = traslado.fijo(proyectil.posicion);
+            proyectil.velocidad = traslado.girar(proyectil.velocidad);
+        }
+    }
+
+    pub fn girar_con_la_nave(&mut self, traslado: &Traslado) {
+        for proyectil in &mut self.lista {
+            proyectil.posicion = traslado.solidario(proyectil.posicion);
+            proyectil.velocidad = traslado.girar(proyectil.velocidad);
+        }
+    }
+
+    pub fn desviar(&mut self, centro: Vec3, radio: f32) -> Vec<Vec3> {
+        let mut rebotes = Vec::new();
+        for proyectil in &mut self.lista {
+            let afuera = proyectil.posicion - centro;
+            let se_acerca = proyectil.velocidad.dot(afuera) < 0.0;
+            if se_acerca && afuera.length() <= radio {
+                let rumbo = afuera.normalize_or(Vec3::NEG_Z);
+                proyectil.velocidad = rumbo * proyectil.velocidad.length();
+                rebotes.push(proyectil.posicion);
+            }
+        }
+        rebotes
     }
 
     pub fn vaciar(&mut self) {

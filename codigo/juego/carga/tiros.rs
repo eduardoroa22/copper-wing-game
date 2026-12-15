@@ -2,6 +2,8 @@ use glam::Vec3;
 
 use super::fijacion::seguir;
 use crate::juego::amenazas::Blanco;
+use crate::juego::arena::Traslado;
+use crate::utilidades::girar_hacia;
 
 const RAPIDEZ: f32 = 170.0;
 const GIRO_POR_SEGUNDO: f32 = 7.0;
@@ -38,7 +40,11 @@ impl TirosCargados {
                 .and_then(|previo| seguir(previo, blancos, delta))
                 .map(|blanco| blanco.centro);
             if let Some(destino) = tiro.blanco {
-                tiro.velocidad = virar(tiro.velocidad, destino - tiro.lugar, delta);
+                tiro.velocidad = girar_hacia(
+                    tiro.velocidad,
+                    destino - tiro.lugar,
+                    GIRO_POR_SEGUNDO * delta,
+                ) * RAPIDEZ;
             }
             tiro.lugar += tiro.velocidad * delta;
             tiro.vida -= delta;
@@ -60,21 +66,17 @@ impl TirosCargados {
         estallidos
     }
 
+    pub fn trasladar(&mut self, traslado: &Traslado) {
+        for tiro in &mut self.lista {
+            tiro.lugar = traslado.solidario(tiro.lugar);
+            tiro.velocidad = traslado.girar(tiro.velocidad);
+            tiro.blanco = tiro.blanco.map(|blanco| traslado.solidario(blanco));
+        }
+    }
+
     pub fn tiros(&self) -> impl Iterator<Item = &TiroCargado> + '_ {
         self.lista.iter()
     }
-}
-
-fn virar(velocidad: Vec3, hacia: Vec3, delta: f32) -> Vec3 {
-    let actual = velocidad.normalize_or(Vec3::NEG_Z);
-    let deseado = hacia.normalize_or(actual);
-    let angulo = actual.angle_between(deseado);
-    let paso = (GIRO_POR_SEGUNDO * delta).min(angulo);
-    if angulo <= f32::EPSILON {
-        return actual * RAPIDEZ;
-    }
-    let eje = actual.cross(deseado).normalize_or(Vec3::Y);
-    glam::Quat::from_axis_angle(eje, paso) * actual * RAPIDEZ
 }
 
 #[cfg(test)]

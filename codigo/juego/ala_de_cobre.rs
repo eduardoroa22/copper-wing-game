@@ -161,7 +161,7 @@ impl Juego for AlaDeCobre {
             pendientes.push(Estado::PantallaCompleta(true));
         }
         Ok(Self {
-            momento: if Partida::arranca_en_la_incursion() {
+            momento: if Partida::arranca_directo() {
                 Momento::Partida
             } else if Cinematica::arranca_directo() {
                 Momento::Cinematica

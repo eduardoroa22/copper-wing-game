@@ -3,6 +3,7 @@ use std::f32::consts::TAU;
 use glam::Vec3;
 
 use super::tobera::Tobera;
+use crate::juego::arena::Traslado;
 use crate::motor::{Cinta, PuntoDeCinta};
 
 const ANILLOS_POR_ARRANQUE: u32 = 3;
@@ -31,6 +32,16 @@ impl Anillos {
     pub fn arrancar(&mut self) {
         self.pendientes = ANILLOS_POR_ARRANQUE;
         self.espera = 0.0;
+    }
+
+    pub fn trasladar(&mut self, traslado: &Traslado) {
+        for anillo in &mut self.anillos {
+            let tobera = &mut anillo.tobera;
+            tobera.lugar = traslado.solidario(tobera.lugar);
+            tobera.atras = traslado.girar(tobera.atras);
+            tobera.derecha = traslado.girar(tobera.derecha);
+            tobera.arriba = traslado.girar(tobera.arriba);
+        }
     }
 
     pub fn actualizar(&mut self, tobera: Option<&Tobera>, retroceso: f32, delta: f32) {

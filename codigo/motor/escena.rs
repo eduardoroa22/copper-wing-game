@@ -1,10 +1,12 @@
 use glam::{Mat4, Vec2, Vec3};
 
 use super::animacion::Actuacion;
+use super::cielo::Cielo;
 use super::cinta::Cinta;
 use super::ilustracion::{Astro, Ilustracion};
 use super::malla::Instancia;
 use super::pluma::Pluma;
+use super::radar::Radar;
 use super::resalte::Resalte;
 use super::resplandor::Resplandor;
 use super::superposiciones::{Mira, Secuestro};
@@ -21,6 +23,7 @@ pub struct Ambiente {
     pub tormenta: f32,
     pub banco_de_niebla: f32,
     pub interior: f32,
+    pub cielo: Cielo,
 }
 
 impl Default for Ambiente {
@@ -32,6 +35,7 @@ impl Default for Ambiente {
             tormenta: 0.0,
             banco_de_niebla: 0.0,
             interior: 0.0,
+            cielo: Cielo::default(),
         }
     }
 }
@@ -63,6 +67,7 @@ pub struct Interfaz {
     pub lineas_de_velocidad: f32,
     pub calor_ambiental: f32,
     pub tiempo_de_efectos: f32,
+    pub radar: Option<Radar>,
 }
 
 const CENTRO_DEL_RENGLON: f32 = 0.6;

@@ -27,6 +27,7 @@ const SOMBREADOR_DE_INTERFAZ: &str = concat!(
     include_str!("../../sombreadores/interfaz_mira.wgsl"),
     include_str!("../../sombreadores/interfaz_efectos.wgsl"),
     include_str!("../../sombreadores/interfaz_secuestro.wgsl"),
+    include_str!("../../sombreadores/interfaz_radar.wgsl"),
 );
 const SOMBREADOR_DE_TEXTO: &str = include_str!("../../sombreadores/texto.wgsl");
 const SOMBREADOR_DE_RESPLANDOR: &str = include_str!("../../sombreadores/resplandor.wgsl");

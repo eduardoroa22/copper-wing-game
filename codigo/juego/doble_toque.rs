@@ -1,6 +1,7 @@
 use crate::motor::{Entrada, Tecla};
 
 const VENTANA_ENTRE_TOQUES: f32 = 0.28;
+const VENTANA_DEL_SACACORCHOS: f32 = 0.25;
 const DURACION_MAXIMA_DEL_TOQUE: f32 = 0.22;
 const TECLAS: [(Tecla, Toque); 4] = [
     (Tecla::ArrowLeft, Toque::Izquierda),
@@ -69,9 +70,34 @@ impl Rastro {
     }
 }
 
+#[derive(Default)]
+pub struct ToqueDeDerrape {
+    sentido: f32,
+    restante: f32,
+}
+
+impl ToqueDeDerrape {
+    pub fn actualizar(&mut self, delta: f32) {
+        self.restante = (self.restante - delta).max(0.0);
+    }
+
+    pub fn empezar(&mut self, sentido: f32) {
+        self.sentido = sentido;
+        self.restante = VENTANA_DEL_SACACORCHOS;
+    }
+
+    pub fn encadena(&mut self, sentido: f32) -> bool {
+        let encadena = self.restante > 0.0 && self.sentido == sentido;
+        if encadena {
+            self.restante = 0.0;
+        }
+        encadena
+    }
+}
+
 #[cfg(test)]
 mod pruebas {
-    use super::{DobleToque, Toque};
+    use super::{DobleToque, Toque, ToqueDeDerrape};
     use crate::motor::{Entrada, Tecla};
 
     const CUADRO: f32 = 1.0 / 60.0;
@@ -104,6 +130,20 @@ mod pruebas {
             self.esperar(segundos);
             self.entrada.soltar(tecla);
         }
+    }
+
+    #[test]
+    fn el_segundo_toque_del_mismo_lado_encadena_una_sola_vez() {
+        let mut toque = ToqueDeDerrape::default();
+        assert!(!toque.encadena(1.0));
+        toque.empezar(1.0);
+        toque.actualizar(0.1);
+        assert!(!toque.encadena(-1.0));
+        assert!(toque.encadena(1.0));
+        assert!(!toque.encadena(1.0));
+        toque.empezar(1.0);
+        toque.actualizar(0.3);
+        assert!(!toque.encadena(1.0));
     }
 
     #[test]
