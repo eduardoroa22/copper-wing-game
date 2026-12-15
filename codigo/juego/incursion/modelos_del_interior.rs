@@ -1,8 +1,7 @@
 use glam::Mat4;
 
-use super::mallas_de_sabotaje::{
-    eje_del_engranaje, engranaje_gigante, hoja_de_compuerta, rodillo_de_puas,
-};
+use super::malla_del_engranaje::engranaje_gigante;
+use super::mallas_de_sabotaje::{eje_del_engranaje, hoja_de_compuerta, rodillo_de_puas};
 use super::mallas_del_conducto::{
     maquinaria, panel_con_franja, panel_con_lamparas, panel_con_tuberia, panel_liso,
 };
@@ -60,7 +59,9 @@ pub enum Parte {
     Regulador,
     Rombo,
     Segador,
-    Enredadera,
+    Tallo,
+    Nudo,
+    Follaje,
     Haz,
     Baliza,
     Marco,
@@ -94,7 +95,9 @@ impl LienzoDeEscena<'_> {
             Parte::Regulador => interior.regulador,
             Parte::Rombo => self.modelos.punto_debil,
             Parte::Segador => self.modelos.segador,
-            Parte::Enredadera => self.modelos.enredadera,
+            Parte::Tallo => self.modelos.enredaderas.tallo,
+            Parte::Nudo => self.modelos.enredaderas.nudo,
+            Parte::Follaje => self.modelos.enredaderas.hoja,
             Parte::Haz => self.modelos.semilla,
             Parte::Baliza => self.modelos.luz_de_emergencia,
             Parte::Marco => self.modelos.acero_del_conducto,

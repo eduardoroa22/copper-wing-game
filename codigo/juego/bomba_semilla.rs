@@ -1,7 +1,8 @@
 use glam::{Mat4, Quat, Vec3};
 
+use super::enredaderas::{Ramaje, ramaje_de_zarza};
 use super::trampa::Trampa;
-use crate::utilidades::{Azar, avance_entre};
+use crate::utilidades::avance_entre;
 
 pub const BOMBAS_MAXIMAS: u32 = 3;
 
@@ -13,10 +14,6 @@ const RADIO_DE_LA_ZARZA: f32 = 24.0;
 const DURACION_DE_LA_ZARZA: f32 = 4.5;
 const TIEMPO_DE_BROTE: f32 = 0.45;
 const TIEMPO_DE_MARCHITAR: f32 = 0.7;
-const TALLOS: usize = 44;
-const GROSOR_DEL_TALLO: f32 = 0.45;
-const MECIDO_DEL_TALLO: f32 = 0.12;
-const SEMILLA_DE_LOS_TALLOS: u32 = 3131;
 
 struct Vuelo {
     posicion: Vec3,
@@ -113,29 +110,10 @@ impl BombasSemilla {
         })
     }
 
-    pub fn enredaderas(&self) -> Vec<Mat4> {
-        let Some(zarza) = &self.zarza else {
-            return Vec::new();
-        };
-        let mut azar = Azar::nuevo(SEMILLA_DE_LOS_TALLOS);
-        let crecimiento = zarza.crecimiento();
-        (0..TALLOS)
-            .map(|_| {
-                let rumbo = Vec3::new(
-                    azar.entre(-1.0, 1.0),
-                    azar.entre(-1.0, 1.0),
-                    azar.entre(-0.6, 0.6),
-                );
-                let mecido = (zarza.tiempo * 2.0 + azar.entre(0.0, 6.0)).sin() * MECIDO_DEL_TALLO;
-                let rumbo = (rumbo + Vec3::Y * mecido).normalize_or(Vec3::Y);
-                let largo = RADIO_DE_LA_ZARZA * crecimiento * azar.entre(0.45, 1.0);
-                Mat4::from_scale_rotation_translation(
-                    Vec3::new(GROSOR_DEL_TALLO, GROSOR_DEL_TALLO, largo.max(0.01)),
-                    Quat::from_rotation_arc(Vec3::Z, rumbo),
-                    zarza.centro + rumbo * largo * 0.5,
-                )
-            })
-            .collect()
+    pub fn ramaje(&self) -> Ramaje {
+        self.zarza.as_ref().map_or_else(Ramaje::default, |zarza| {
+            ramaje_de_zarza(zarza.centro, zarza.tiempo, zarza.crecimiento())
+        })
     }
 }
 
@@ -153,7 +131,7 @@ impl Zarza {
 
 #[cfg(test)]
 mod pruebas {
-    use super::{BOMBAS_MAXIMAS, BombasSemilla, DURACION_DE_LA_ZARZA, TALLOS};
+    use super::{BOMBAS_MAXIMAS, BombasSemilla, DURACION_DE_LA_ZARZA};
     use glam::Vec3;
 
     const CUADRO: f32 = 1.0 / 60.0;
@@ -179,10 +157,10 @@ mod pruebas {
             .trampa()
             .map(|trampa| (trampa.centro.z < -40.0, trampa.radio > 20.0));
         assert_eq!(trampa, Some((true, true)));
-        assert_eq!(bombas.enredaderas().len(), TALLOS);
+        assert!(!bombas.ramaje().tallos.is_empty());
         bombas.actualizar(DURACION_DE_LA_ZARZA);
         assert!(bombas.trampa().is_none());
-        assert!(bombas.enredaderas().is_empty());
+        assert!(bombas.ramaje().tallos.is_empty());
     }
 
     #[test]

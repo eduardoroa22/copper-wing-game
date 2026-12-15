@@ -5,6 +5,7 @@ use super::bomba_semilla::{BOMBAS_MAXIMAS, BombasSemilla};
 use super::canion::Canion;
 use super::derrape::{CARGAS_MAXIMAS, Derrape};
 use super::doble_toque::DobleToque;
+use super::enredaderas::Ramaje;
 use super::maniobra::Maniobra;
 use super::morro::{LineaDeTiro, Morro};
 use super::nave::Nave;
@@ -145,8 +146,8 @@ impl Arsenal {
         self.bombas.semillas_en_vuelo()
     }
 
-    pub fn enredaderas(&self) -> Vec<Mat4> {
-        self.bombas.enredaderas()
+    pub fn ramaje(&self) -> Ramaje {
+        self.bombas.ramaje()
     }
 
     fn maniobrar(&mut self, maniobra: Maniobra, nave: &mut Nave, sucesos: &mut Vec<Suceso>) {

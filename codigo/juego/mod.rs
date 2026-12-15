@@ -23,6 +23,7 @@ mod doble_toque;
 mod efectos;
 mod empacadoras;
 mod enjambre;
+mod enredaderas;
 #[cfg(test)]
 mod ensayo;
 mod escenario;

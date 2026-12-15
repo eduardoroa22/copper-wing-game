@@ -1,3 +1,4 @@
+use super::enredaderas::ModelosDeEnredadera;
 use super::escenario::ModelosDelEscenario;
 use super::incursion::ModelosDelInterior;
 use super::laminas::Laminas;
@@ -11,7 +12,6 @@ use crate::utilidades::Resultado;
 const COLOR_DE_CHISPA: [u8; 3] = [255, 175, 60];
 const COLOR_DE_SEMILLA: [u8; 3] = [255, 215, 70];
 const COLOR_DE_PUNTO_DEBIL: [u8; 3] = [255, 240, 120];
-const COLOR_DE_ENREDADERA: [u8; 3] = [70, 215, 90];
 const COLOR_DE_PANEL_CLARO: [u8; 3] = [176, 104, 62];
 const COLOR_DE_PANEL_OSCURO: [u8; 3] = [70, 78, 74];
 const COLOR_DE_LUZ_DE_RIEGO: [u8; 3] = [60, 230, 210];
@@ -34,7 +34,7 @@ pub struct Modelos {
     pub chispa: IdModelo,
     pub semilla: IdModelo,
     pub punto_debil: IdModelo,
-    pub enredadera: IdModelo,
+    pub enredaderas: ModelosDeEnredadera,
     pub panel_claro: IdModelo,
     pub panel_oscuro: IdModelo,
     pub luz_de_riego: IdModelo,
@@ -63,7 +63,7 @@ impl Modelos {
             chispa: almacen.crear_caja_luminosa(COLOR_DE_CHISPA),
             semilla: almacen.crear_caja_luminosa(COLOR_DE_SEMILLA),
             punto_debil: almacen.crear_caja_luminosa(COLOR_DE_PUNTO_DEBIL),
-            enredadera: almacen.crear_caja_luminosa(COLOR_DE_ENREDADERA),
+            enredaderas: ModelosDeEnredadera::cargar(almacen),
             panel_claro: almacen.crear_caja(COLOR_DE_PANEL_CLARO),
             panel_oscuro: almacen.crear_caja(COLOR_DE_PANEL_OSCURO),
             luz_de_riego: almacen.crear_caja_luminosa(COLOR_DE_LUZ_DE_RIEGO),

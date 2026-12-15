@@ -218,7 +218,7 @@ impl Partida {
         let resalte_del_jefe = resalte_con_impacto(RESALTE_ENEMIGO, amenazas.destello_del_jefe());
         escena.agregar_varios_resaltados(modelos.trillador, amenazas.jefes(), resalte_del_jefe);
         escena.agregar_varios(modelos.semilla, arsenal.semillas_en_vuelo());
-        escena.agregar_varios(modelos.enredadera, arsenal.enredaderas().into_iter());
+        modelos.enredaderas.componer(escena, arsenal.ramaje());
         escena.agregar_varios(modelos.chispa, simulacion.efectos.chispas());
         escena.agregar_varios(modelos.bidon, recolectables.bidones());
         let semillas = recolectables
