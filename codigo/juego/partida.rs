@@ -58,11 +58,11 @@ impl Partida {
         })
     }
 
-    pub fn cercania_al_agua(&self) -> f32 {
+    pub fn fuerza_del_roce(&self) -> f32 {
         self.simulacion
             .arrozal
             .as_ref()
-            .map_or(0.0, Arrozal::cercania)
+            .map_or(0.0, Arrozal::fuerza_del_roce)
     }
 
     pub fn cuaderno(&self) -> &Cuaderno {

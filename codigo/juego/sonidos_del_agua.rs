@@ -7,8 +7,8 @@ const CHOQUE: &str = "choque_con_el_agua.ogg";
 const TIRO: &str = "tiro_en_el_agua.ogg";
 const HUNDIMIENTO: &str = "hundimiento.ogg";
 const SILENCIO_EN_DECIBELIOS: f32 = -60.0;
-const ROCE_LEJANO: f32 = -26.0;
-const ROCE_A_RAS: f32 = -5.0;
+const ROCE_LEJANO: f32 = -34.0;
+const ROCE_A_RAS: f32 = -10.0;
 const RITMO_LEJANO: f64 = 0.9;
 const RITMO_A_RAS: f64 = 1.08;
 
@@ -55,7 +55,7 @@ fn nivel_del_roce(cercania: f32) -> (f32, f64) {
     if cercania <= 0.0 {
         return (SILENCIO_EN_DECIBELIOS, RITMO_LEJANO);
     }
-    let volumen = ROCE_LEJANO + (ROCE_A_RAS - ROCE_LEJANO) * cercania.sqrt();
+    let volumen = ROCE_LEJANO + (ROCE_A_RAS - ROCE_LEJANO) * cercania;
     let ritmo = RITMO_LEJANO + (RITMO_A_RAS - RITMO_LEJANO) * f64::from(cercania);
     (volumen, ritmo)
 }

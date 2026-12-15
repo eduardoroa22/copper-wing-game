@@ -51,7 +51,7 @@ fn caer_en_picado_duele_una_vez_y_despues_la_nave_salta_como_una_piedra() {
         .iter()
         .filter(|suceso| **suceso == Suceso::AguaGolpeada)
         .count();
-    assert!((3..14).contains(&saltos), "{saltos}");
+    assert!((2..5).contains(&saltos), "{saltos}");
     assert!(vuelo.nave.posicion().y > NIVEL_DEL_AGUA);
 }
 
@@ -64,6 +64,21 @@ fn bajar_con_cuidado_enfria_y_levanta_espuma_sin_golpes() {
     assert!(vuelo.arrozal.factor_de_enfriamiento() > 2.0);
     assert!(vuelo.arrozal.espuma.cantidad_de_gotas() > 20);
     assert!(vuelo.sucesos.contains(&Suceso::AguaRozada));
+}
+
+#[test]
+fn el_roce_se_calma_al_seguir_a_ras_y_calla_al_subir() {
+    let mut vuelo = Vuelo::nuevo();
+    let mut mayor = 0.0f32;
+    for _ in 0..18 {
+        vuelo.volar(Vec2::NEG_Y * 0.6, 0.1);
+        mayor = mayor.max(vuelo.arrozal.fuerza_del_roce());
+    }
+    vuelo.volar(Vec2::NEG_Y * 0.6, 4.0);
+    let en_calma = vuelo.arrozal.fuerza_del_roce();
+    assert!(en_calma > 0.3 && en_calma < mayor, "{en_calma} {mayor}");
+    vuelo.volar(Vec2::Y, 2.0);
+    assert_eq!(vuelo.arrozal.fuerza_del_roce(), 0.0);
 }
 
 #[test]

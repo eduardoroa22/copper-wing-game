@@ -20,7 +20,10 @@ use crate::motor::Agua;
 pub const NIVEL_DEL_AGUA: f32 = -22.0;
 pub const ALTURA_DE_FLOTACION: f32 = 1.3;
 const IMPULSO_DEL_SALTO: f32 = 12.0;
-const PAUSA_ENTRE_SALPICADURAS: f32 = 0.45;
+const PAUSA_ENTRE_SALPICADURAS: f32 = 0.9;
+const PAUSA_ENTRE_TIROS: f32 = 0.4;
+const RITMO_DE_LA_CALMA: f32 = 1.4;
+const ROCE_EN_CALMA: f32 = 0.75;
 const ENFRIAMIENTO_EXTRA: f32 = 2.2;
 const CERCANIA_PARA_AVISAR: f32 = 0.5;
 const SALPICADURA_DEL_SALTO: usize = 10;
@@ -34,6 +37,8 @@ pub struct Arrozal {
     cercania: f32,
     choque: Option<Vec3>,
     pausa: f32,
+    pausa_de_los_tiros: f32,
+    tiempo_a_ras: f32,
     se_hundio: bool,
     espuma: Espuma,
     postes: Postes,
@@ -54,6 +59,7 @@ impl Arrozal {
         self.tiempo += delta;
         self.avance += velocidad_de_avance * delta;
         self.pausa = (self.pausa - delta).max(0.0);
+        self.pausa_de_los_tiros = (self.pausa_de_los_tiros - delta).max(0.0);
         self.espuma.actualizar(velocidad_de_avance, delta);
         let rozado = self
             .postes
@@ -67,6 +73,11 @@ impl Arrozal {
             0.0
         } else {
             cercania_al_agua(nave.posicion().y - NIVEL_DEL_AGUA)
+        };
+        self.tiempo_a_ras = if self.cercania > 0.0 {
+            self.tiempo_a_ras + delta
+        } else {
+            0.0
         };
         if antes < CERCANIA_PARA_AVISAR && self.cercania >= CERCANIA_PARA_AVISAR {
             sucesos.push(Suceso::AguaRozada);
@@ -118,8 +129,17 @@ impl Arrozal {
             .or_else(|| self.postes.chocar_con(nave, radio))
     }
 
-    pub fn cercania(&self) -> f32 {
-        self.cercania
+    pub fn anunciar_el_tiro(&mut self) -> bool {
+        let suena = self.pausa_de_los_tiros <= 0.0;
+        if suena {
+            self.pausa_de_los_tiros = PAUSA_ENTRE_TIROS;
+        }
+        suena
+    }
+
+    pub fn fuerza_del_roce(&self) -> f32 {
+        let novedad = (-self.tiempo_a_ras * RITMO_DE_LA_CALMA).exp();
+        self.cercania * (ROCE_EN_CALMA + (1.0 - ROCE_EN_CALMA) * novedad)
     }
 
     pub fn factor_de_enfriamiento(&self) -> f32 {

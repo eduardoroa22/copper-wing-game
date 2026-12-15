@@ -26,7 +26,7 @@ impl Simulacion {
             entro_un_tiro |= entra;
             entra
         });
-        if entro_un_tiro {
+        if entro_un_tiro && arrozal.anunciar_el_tiro() {
             self.sucesos.push(Suceso::TiroEnElAgua);
         }
         self.tiros_enemigos

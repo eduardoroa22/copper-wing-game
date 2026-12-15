@@ -243,7 +243,7 @@ impl Juego for AlaDeCobre {
         let (intensidad, cercania) = match self.momento {
             Momento::Partida => (
                 self.partida.intensidad_del_motor(),
-                self.partida.cercania_al_agua(),
+                self.partida.fuerza_del_roce(),
             ),
             _ => (None, 0.0),
         };
