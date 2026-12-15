@@ -34,7 +34,7 @@ pub(super) const fn ro_con(momento: f32, gesto: GestoDeRo, texto: &'static str) 
     }
 }
 
-pub const TUTORIAL: [Frase; 8] = [
+pub const TUTORIAL: [Frase; 9] = [
     brujula(
         1.5,
         "Despegue correcto. Para moverte: W A S D o las flechas. Viento del este, 3 nudos.",
@@ -45,20 +45,24 @@ pub const TUTORIAL: [Frase; 8] = [
         "Espacio dispara. Si el cañón se calienta, suéltalo: no es una regadera.",
     ),
     brujula(
-        16.0,
+        15.0,
         "Q y E: derrape lateral. Chispas incluidas, sin costo adicional.",
     ),
     brujula(
-        22.5,
+        20.5,
+        "Dos toques de flecha: tirabuzón, looping o picado. Gastan derrape y me marean un 12 %.",
+    ),
+    brujula(
+        26.0,
         "F lanza una bomba semilla. Enredaderas de crecimiento rápido: 4 metros por segundo.",
     ),
     brujula(
-        29.0,
+        31.5,
         "Mayúscula: turbo. Los bidones recargan el derrape. Las semillas doradas, el casco.",
     ),
-    ro_con(35.5, Decidida, "Suficiente, Brújula."),
+    ro_con(36.0, Decidida, "Suficiente, Brújula."),
     brujula(
-        37.5,
+        38.0,
         "Última cosa: un chorro de riego enfría el cañón un 30 %. Tú decides.",
     ),
 ];
