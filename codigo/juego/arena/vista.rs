@@ -2,6 +2,7 @@ use glam::{Mat4, Quat, Vec2, Vec3};
 
 use super::direccion::Arena;
 use super::pilotaje::RADIO_DEL_CERCO;
+use super::trillador::Trillador;
 use super::vigias::RADIO_DEL_VIGIA;
 use crate::juego::amenazas::Blanco;
 use crate::juego::enjambre::CUERPO_DEL_SEGADOR;
@@ -24,7 +25,9 @@ impl Arena {
             .vigias
             .cabezas()
             .map(|cabeza| (cabeza, Vec3::ZERO, RADIO_DEL_VIGIA));
+        let jefe = self.jefe.iter().map(Trillador::blanco);
         cazadores
+            .chain(jefe)
             .chain(vigias)
             .map(|(lugar, velocidad, radio)| Blanco {
                 centro: marco.a_la_nave(lugar),
@@ -71,6 +74,15 @@ impl Arena {
 
     pub fn aviso_trasero(&self) -> Option<Vec3> {
         let marco = self.pilotaje.marco();
+        let embestida = self
+            .jefe
+            .iter()
+            .filter(|jefe| jefe.furia() > 0.0)
+            .map(Trillador::lugar)
+            .find(|lugar| marco.rumbo().dot(*lugar - marco.lugar) < 0.0);
+        if let Some(lugar) = embestida {
+            return Some(marco.a_la_nave(lugar));
+        }
         self.cazadores
             .acechando_por_detras(marco.lugar, marco.rumbo())
             .map(|lugar| marco.a_la_nave(lugar))
@@ -131,6 +143,11 @@ impl Arena {
             .cazadores
             .lugares()
             .map(|lugar| contacto(lugar, false))
+            .chain(
+                self.jefe
+                    .iter()
+                    .map(|jefe| contacto(jefe.blanco().0, false)),
+            )
             .chain(self.vigias.cabezas().map(|lugar| contacto(lugar, true)))
             .collect();
         Some(Radar {

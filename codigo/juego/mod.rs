@@ -55,6 +55,8 @@ mod persecucion;
 mod piezas;
 #[cfg(test)]
 mod piloto_de_ensayo;
+#[cfg(test)]
+mod piloto_de_la_arena;
 mod portada;
 mod propulsor;
 mod proyectiles;
@@ -79,13 +81,13 @@ mod simulacion;
 mod sonidos;
 mod sonidos_de_la_arena;
 mod sonidos_de_la_carga;
+mod sonidos_del_trillador;
 mod sucesos;
 mod tablero;
 mod tolvas;
 mod trampa;
 mod transmisiones;
 mod trazado_de_silos;
-mod trillador;
 mod tunel;
 mod turbo;
 mod vista_de_la_arena;

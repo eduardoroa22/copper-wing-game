@@ -6,6 +6,7 @@ use crate::juego::proyectiles::Proyectiles;
 use crate::juego::sucesos::Suceso;
 
 const CUADRO: f32 = 1.0 / 60.0;
+const GOLPES_DE_SOBRA: u32 = 600;
 
 struct Campo {
     arena: Arena,
@@ -52,7 +53,11 @@ impl Campo {
     fn arrasar(&mut self) {
         let blancos = self.arena.blancos();
         for blanco in blancos {
-            self.arena.recibir_disparo(blanco.centro, 0.5);
+            for _ in 0..GOLPES_DE_SOBRA {
+                if self.arena.recibir_disparo(blanco.centro, 0.5).is_none() {
+                    break;
+                }
+            }
         }
     }
 }

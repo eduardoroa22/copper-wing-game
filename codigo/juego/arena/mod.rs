@@ -3,6 +3,7 @@ mod depuracion;
 mod direccion;
 mod golpes;
 mod marco;
+mod oleadas;
 mod pilotaje;
 mod polen;
 mod presa;
@@ -10,8 +11,10 @@ mod prioridad;
 #[cfg(test)]
 mod pruebas;
 mod terreno;
+mod trillador;
 mod vigias;
 mod vista;
+mod vista_del_jefe;
 mod vuelta_en_u;
 
 pub use depuracion::{InicioDeArena, inicio_en_la_arena};

@@ -101,6 +101,9 @@ impl Simulacion {
         for (alejamiento, origen) in golpes {
             if self.nave.recibir_golpe(alejamiento.truncate()) {
                 self.bitacora.anotar(origen);
+                if let (Origen::Embestida, Some(arena)) = (origen, &mut self.arena) {
+                    arena.anotar_embestida_acertada();
+                }
                 self.persecucion.sacudir(1.0);
                 self.efectos.golpear_a_la_nave(lugar);
                 self.sucesos.push(if self.nave.esta_derribada() {

@@ -3,6 +3,7 @@ use glam::Vec3;
 use super::Simulacion;
 use crate::juego::arena::InicioDeArena;
 use crate::juego::nivel::Sector;
+use crate::juego::piloto_de_ensayo::{Destreza, Piloto};
 use crate::juego::sucesos::Suceso;
 use crate::motor::{Entrada, Tecla};
 
@@ -81,4 +82,51 @@ fn en_campo_abierto_el_laser_sigue_el_rumbo_de_la_nave() {
     let adelantados = rayos.iter().filter(|(lugar, _)| lugar.z < -5.0).count();
     assert!(adelantados * 2 >= rayos.len());
     assert!(simulacion.nave.posicion().length() < 12.0);
+}
+
+#[test]
+fn caer_ante_el_trillador_devuelve_al_comienzo_de_su_pelea() {
+    let mut simulacion = Simulacion::desde_la_arena(InicioDeArena::Trillador);
+    assert!(volar(&mut simulacion, 4.0).contains(&Suceso::JefeAparece));
+    assert!(simulacion.hay_trillador() && simulacion.vida_del_jefe() > 0.9);
+    simulacion.reiniciar();
+    assert_eq!(simulacion.nivel.sector(), Sector::Arena);
+    assert!(!simulacion.hay_trillador());
+    let sucesos = volar(&mut simulacion, 4.0);
+    assert!(sucesos.contains(&Suceso::JefeAparece));
+    assert!(!sucesos.contains(&Suceso::SegadorDerribado));
+    assert!(simulacion.hay_trillador());
+}
+
+#[test]
+fn el_nivel_normal_pasa_por_el_campo_abierto_y_el_trillador_antes_de_los_silos() {
+    let mut simulacion = Simulacion::empezar(crate::juego::nivel::Nivel::nuevo(false));
+    let mut piloto = Piloto::nuevo(Destreza::Habil, 1000);
+    let mut vistos = Vec::new();
+    let mut sectores = vec![Sector::Campos];
+    for _ in 0..(260.0 / CUADRO) as u32 {
+        let entrada = piloto.pilotar(&simulacion, CUADRO);
+        vistos.extend(simulacion.avanzar(&entrada, CUADRO));
+        let sector = simulacion.nivel.sector();
+        if sectores.last() != Some(&sector) {
+            sectores.push(sector);
+        }
+        if sector == Sector::Silos {
+            break;
+        }
+    }
+    assert_eq!(sectores, [Sector::Campos, Sector::Arena, Sector::Silos]);
+    let orden = [
+        Suceso::ArenaAbierta,
+        Suceso::JefeAparece,
+        Suceso::JefeDerribado,
+        Suceso::ArenaDespejada,
+        Suceso::ArenaCerrada,
+    ];
+    let momentos: Vec<Option<usize>> = orden
+        .iter()
+        .map(|suceso| vistos.iter().position(|otro| otro == suceso))
+        .collect();
+    assert!(momentos.iter().all(Option::is_some), "{momentos:?}");
+    assert!(momentos.is_sorted(), "{momentos:?}");
 }

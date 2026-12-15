@@ -1,4 +1,4 @@
-use glam::Vec3;
+use glam::{Quat, Vec3};
 
 use super::marco::Marco;
 use crate::juego::proyectiles::Proyectiles;
@@ -29,10 +29,27 @@ impl Presa<'_> {
         delante && (ALCANCE_CERCANO..ALCANCE_LEJANO).contains(&distancia) && !self.hay_tregua
     }
 
-    pub fn tirar_desde(&mut self, origen: Vec3, rapidez: f32) {
+    pub fn encuentro_desde(&self, origen: Vec3, rapidez: f32) -> Vec3 {
         let vuelo = tiempo_de_encuentro(self.lugar - origen, self.velocidad, rapidez);
-        let previsto = self.lugar + self.velocidad * vuelo;
-        let velocidad = (previsto - origen).normalize_or(Vec3::Z) * rapidez;
+        self.lugar + self.velocidad * vuelo
+    }
+
+    pub fn tirar_desde(&mut self, origen: Vec3, rapidez: f32) {
+        let hacia = self.encuentro_desde(origen, rapidez) - origen;
+        self.lanzar(origen, hacia, rapidez);
+    }
+
+    pub fn tirar_en_abanico(&mut self, origen: Vec3, cuantos: usize, abertura: f32, rapidez: f32) {
+        let hacia = self.encuentro_desde(origen, rapidez) - origen;
+        for indice in 0..cuantos {
+            let parte = indice as f32 / (cuantos.max(2) - 1) as f32 - 0.5;
+            let giro = Quat::from_rotation_y(parte * abertura);
+            self.lanzar(origen, giro * hacia, rapidez);
+        }
+    }
+
+    fn lanzar(&mut self, origen: Vec3, hacia: Vec3, rapidez: f32) {
+        let velocidad = hacia.normalize_or(Vec3::Z) * rapidez;
         self.disparos.lanzar(
             self.marco.a_la_nave(origen),
             self.marco.girar_a_la_nave(velocidad),

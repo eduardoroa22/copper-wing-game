@@ -30,22 +30,6 @@ fn sin_ordenes_no_aparece_ningun_jefe() {
 }
 
 #[test]
-fn el_trillador_convocado_embiste_y_cae_a_disparos() {
-    let mut amenazas = Amenazas::nuevas();
-    let mut sucesos = Vec::new();
-    amenazas.convocar_trillador(Vec2::ZERO, &mut sucesos);
-    amenazas.convocar_trillador(Vec2::ZERO, &mut sucesos);
-    assert_eq!(sucesos, vec![Suceso::JefeAparece]);
-    assert!(avanzar(&mut amenazas, 8.0).contains(&Suceso::JefeEmbiste));
-    let mut ultimo = None;
-    while let Some(lugar) = amenazas.trillador() {
-        ultimo = amenazas.recibir_disparo(lugar, 0.5).map(|baja| baja.suceso);
-    }
-    assert_eq!(ultimo, Some(Suceso::JefeDerribado));
-    assert_eq!(amenazas.jefes().count(), 0);
-}
-
-#[test]
 fn la_cosechadora_convocada_llega_con_sus_puntos_debiles() {
     let mut amenazas = Amenazas::nuevas();
     let mut sucesos = Vec::new();
@@ -55,18 +39,4 @@ fn la_cosechadora_convocada_llega_con_sus_puntos_debiles() {
     assert_eq!(amenazas.vida_del_jefe(), 1.0);
     assert_eq!(amenazas.seniales_de_puntos_debiles().count(), 2);
     assert!(amenazas.recibir_disparo(Vec3::Y * 900.0, 0.5).is_none());
-}
-
-#[test]
-fn el_trillador_convocado_es_un_blanco() {
-    let mut amenazas = Amenazas::nuevas();
-    amenazas.convocar_trillador(Vec2::ZERO, &mut Vec::new());
-    avanzar(&mut amenazas, 0.5);
-    let lugar = amenazas.trillador().unwrap_or(Vec3::Y * 900.0);
-    assert!(
-        amenazas
-            .blancos()
-            .iter()
-            .any(|blanco| blanco.centro == lugar)
-    );
 }

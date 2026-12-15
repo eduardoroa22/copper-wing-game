@@ -40,7 +40,7 @@ use crate::motor::{Entrada, Presupuesto, Tecla};
 
 const TECLAS_DE_TURBO: [Tecla; 2] = [Tecla::ShiftLeft, Tecla::ShiftRight];
 const SEMILLAS_POR_REPARACION: u32 = 7;
-const REPARACION_POR_TRILLADOR: u32 = 2;
+const REPARACION_POR_TRILLADOR: u32 = 3;
 
 pub struct Simulacion {
     pub(super) nivel: Nivel,
@@ -142,10 +142,7 @@ impl Simulacion {
         self.resolver_golpes_a_la_nave();
         let mut sucesos = self.cerrar_sucesos();
         self.reaccionar(&mut sucesos);
-        if self.nivel.sector() != self.sector_conocido {
-            self.sector_conocido = self.nivel.sector();
-            self.puntos_del_sector = self.puntaje.actual();
-        }
+        self.seguir_al_nivel();
         self.persecucion.actualizar(
             self.nave.posicion(),
             self.nave.velocidad(),
@@ -167,7 +164,11 @@ impl Simulacion {
         if self.nivel.esta_terminado() {
             self.volver_a_empezar();
         } else {
+            let ante_el_jefe = self.arena.as_ref().is_some_and(Arena::llego_el_jefe);
             self.reiniciar_en(self.nivel.sector(), self.puntos_del_sector);
+            if ante_el_jefe {
+                self.entrar_en(Arena::ante_el_trillador());
+            }
         }
     }
 

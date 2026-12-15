@@ -21,6 +21,13 @@ const COLOR_DE_LA_LUZ_DE_EMERGENCIA: [u8; 3] = [120, 20, 14];
 const COLOR_DE_LA_CHATARRA: [u8; 3] = [62, 58, 56];
 
 #[derive(Clone, Copy)]
+pub struct ModelosDelTrillador {
+    pub cuerpo: IdModelo,
+    pub rodillo: IdModelo,
+    pub nucleo: IdModelo,
+}
+
+#[derive(Clone, Copy)]
 pub struct Modelos {
     pub nave: IdModelo,
     pub ro: IdModelo,
@@ -28,7 +35,7 @@ pub struct Modelos {
     pub silo: IdModelo,
     pub cosechadora: IdModelo,
     pub segador: IdModelo,
-    pub trillador: IdModelo,
+    pub trillador: ModelosDelTrillador,
     pub bidon: IdModelo,
     pub semilla_dorada: IdModelo,
     pub chispa: IdModelo,
@@ -57,7 +64,11 @@ impl Modelos {
             silo: almacen.cargar_modelo("silo_flotante.glb")?,
             cosechadora: almacen.cargar_modelo("cosechadora.glb")?,
             segador: almacen.cargar_modelo("segador.glb")?,
-            trillador: almacen.cargar_modelo("trillador.glb")?,
+            trillador: ModelosDelTrillador {
+                cuerpo: almacen.cargar_modelo("trillador.glb")?,
+                rodillo: almacen.cargar_modelo("trillador_rodillo.glb")?,
+                nucleo: almacen.cargar_modelo("trillador_nucleo.glb")?,
+            },
             bidon: almacen.cargar_modelo("bidon_combustible.glb")?,
             semilla_dorada: almacen.cargar_modelo("semilla_dorada.glb")?,
             chispa: almacen.crear_caja_luminosa(COLOR_DE_CHISPA),

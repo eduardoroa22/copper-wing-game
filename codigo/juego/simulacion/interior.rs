@@ -2,6 +2,7 @@ use crate::juego::carga::ModoDeDisparo;
 use glam::Vec3;
 
 use super::Simulacion;
+use crate::juego::arena::Arena;
 use crate::juego::cosechadora::Etapa;
 use crate::juego::incursion::{
     ActoInterior, BOMBAS_MINIMAS_EN_INCURSION, CASCO_MINIMO_EN_INCURSION, Incursion,
@@ -54,9 +55,17 @@ impl Simulacion {
     }
 
     pub fn vida_del_jefe(&self) -> f32 {
+        let en_la_arena = self.arena.as_ref().map_or(0.0, Arena::vida_del_jefe);
         self.amenazas
             .vida_del_jefe()
             .max(self.incursion.vida_de_reguladores())
+            .max(en_la_arena)
+    }
+
+    pub fn hay_trillador(&self) -> bool {
+        self.arena
+            .as_ref()
+            .is_some_and(|arena| arena.trillador().is_some())
     }
 
     pub(super) fn preparar_la_boca(&mut self) {

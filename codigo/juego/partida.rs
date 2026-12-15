@@ -10,8 +10,7 @@ use super::nave::CASCO_COMPLETO;
 use super::pantalla_de_resultados::{Balance, componer_resultados};
 use super::puntaje::Puntaje;
 use super::resaltes::{
-    RESALTE_DE_SEMILLA, RESALTE_DE_SILO, RESALTE_DEL_CAMPO, RESALTE_ENEMIGO, resalte_con_impacto,
-    resalte_de_cobre,
+    RESALTE_DE_SEMILLA, RESALTE_DE_SILO, RESALTE_DEL_CAMPO, RESALTE_ENEMIGO, resalte_de_cobre,
 };
 use super::retratos::poner_retrato;
 use super::simulacion::Simulacion;
@@ -210,8 +209,6 @@ impl Partida {
         );
         escena.agregar_resplandores(simulacion.riego.chorros());
         escena.agregar_varios_resaltados(modelos.segador, amenazas.segadores(), RESALTE_ENEMIGO);
-        let resalte_del_jefe = resalte_con_impacto(RESALTE_ENEMIGO, amenazas.destello_del_jefe());
-        escena.agregar_varios_resaltados(modelos.trillador, amenazas.jefes(), resalte_del_jefe);
         escena.agregar_varios(modelos.semilla, arsenal.semillas_en_vuelo());
         modelos.enredaderas.componer(escena, arsenal.ramaje());
         escena.agregar_varios(modelos.chispa, simulacion.efectos.chispas());
@@ -234,7 +231,7 @@ impl Partida {
             poner_retrato(escena, &semblante, modelos);
         }
         if simulacion.vida_del_jefe() > 0.0 {
-            escribir_nombre_del_jefe(escena, simulacion.amenazas.hay_trillador());
+            escribir_nombre_del_jefe(escena, simulacion.hay_trillador());
         }
         let esta_derribada = simulacion.nave.esta_derribada();
         simulacion.nivel.escribir(escena, esta_derribada);
