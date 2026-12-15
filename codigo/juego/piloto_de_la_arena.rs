@@ -76,6 +76,7 @@ impl PilotoDeLaArena {
             return entrada;
         };
         let hacia = presa - nave;
+        let minima = if simulacion.hay_asedio() { 60.0 } else { 35.0 };
         let giro = hacia.x.atan2(-hacia.z);
         let subida = hacia
             .y
@@ -90,7 +91,7 @@ impl PilotoDeLaArena {
             } else if let Some(jefe) = jefe_encima(simulacion, nave) {
                 self.palanca.x = if jefe.x > 0.0 { -1.0 } else { 1.0 };
                 self.palanca.y = 1.0;
-            } else if giro.abs() > ANGULO_DE_MEDIA_VUELTA && hacia.length() > 60.0 {
+            } else if giro.abs() > ANGULO_DE_MEDIA_VUELTA && hacia.length() > minima {
                 entrada.pulsar(Tecla::KeyC);
             }
         }

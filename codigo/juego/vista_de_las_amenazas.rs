@@ -2,7 +2,11 @@ use glam::Mat4;
 
 use super::modelos::Modelos;
 use super::piezas::{Piezas, TODAS_LAS_PIEZAS};
-use super::resaltes::{resalte_con_impacto, resalte_de_la_cosechadora, resalte_de_pieza};
+use super::resaltes::{
+    RESALTE_ALIADO, RESALTE_ENEMIGO, resalte_con_impacto, resalte_de_la_cosechadora,
+    resalte_de_pieza,
+};
+use super::rescate::Rescate;
 use super::simulacion::Simulacion;
 use crate::motor::{Escena, Resplandor};
 
@@ -48,4 +52,12 @@ pub fn componer_piezas(piezas: &Piezas, modelos: &Modelos, escena: &mut Escena) 
             escena.agregar_resaltado(modelos.de_pieza(pieza), forma, resalte);
         }
     }
+}
+
+pub fn componer_el_rescate(rescate: &Rescate, modelos: &Modelos, escena: &mut Escena) {
+    if let Some(forma) = rescate.nave() {
+        escena.agregar_resaltado(modelos.garza, forma, RESALTE_ALIADO);
+    }
+    escena.agregar_varios_resaltados(modelos.segador, rescate.segadores(), RESALTE_ENEMIGO);
+    escena.agregar_resplandores(rescate.brillos().into_iter());
 }

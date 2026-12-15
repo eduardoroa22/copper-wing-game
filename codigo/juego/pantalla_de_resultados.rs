@@ -19,7 +19,7 @@ const COLUMNA_DEL_CONCEPTO: f32 = -0.5;
 const COLUMNA_DEL_VALOR: f32 = 0.12;
 const ANCHO_DE_COLUMNA: f32 = 0.6;
 const PRIMERA_FILA: f32 = 0.3;
-const SEPARACION: f32 = 0.075;
+const SEPARACION: f32 = 0.068;
 const TITULO: &str = "NIVEL 1 COMPLETADO";
 const AYUDA: &str = "ENTER: VOLVER A VOLAR";
 
@@ -43,6 +43,11 @@ pub fn componer_resultados(escena: &mut Escena, resultado: &Balance) {
         COLOR_DEL_TITULO,
     );
     let estadisticas = resultado.estadisticas;
+    let rescate = if estadisticas.mateo_a_salvo {
+        "A SALVO"
+    } else {
+        "SE RETIRÓ"
+    };
     let filas = [
         ("PUNTOS", resultado.puntos.to_string()),
         (
@@ -52,6 +57,7 @@ pub fn componer_resultados(escena: &mut Escena, resultado: &Balance) {
         ("DERRIBOS", estadisticas.derribos.to_string()),
         ("SEMILLAS", estadisticas.semillas.to_string()),
         ("MEJOR COSECHA", format!("X{}", estadisticas.combo_maximo)),
+        ("MATEO", rescate.to_string()),
     ];
     for (numero, (concepto, valor)) in filas.iter().enumerate() {
         let altura = PRIMERA_FILA - numero as f32 * SEPARACION;

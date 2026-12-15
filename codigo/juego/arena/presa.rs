@@ -15,6 +15,7 @@ pub struct Presa<'a> {
     pub trampa: Option<Trampa>,
     pub disparos: &'a mut Proyectiles,
     pub hay_tregua: bool,
+    pub hace_sacacorchos: bool,
 }
 
 impl Presa<'_> {

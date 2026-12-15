@@ -2,10 +2,13 @@ use super::guion_de_la_arena::{CAMPO_DESPEJADO, LLEGADA, PERIMETRO, RUMBO_LIBRE}
 use super::guion_de_la_incursion::{CAMARA, DIENTE_TRABADO, FUGA, INCURSION, SUCCION};
 use super::guion_de_los_ataques::{CONTACTO_A_LAS_SEIS, EMPACADORA, TOLVA, TOLVA_DERRIBADA};
 use super::guion_del_asedio::{HAZ, TAMBOR, TAMBOR_FRENADO};
+use super::guion_del_rescate::{
+    AUXILIO, DESGRANADORA, DESPEDIDA, MINAS, RETIRADA, SALVADO, TERRAZAS_LIMPIAS,
+};
 use super::guion_del_trillador::{NUCLEO_ABIERTO, PUAS, TRILLADOR};
-use crate::juego::gestos::Gesto;
 use crate::juego::gestos::GestoDeBrujula::{self, Azul, Roja, Verde};
 use crate::juego::gestos::GestoDeRo::{self, Alerta, Decidida, Sonrisa};
+use crate::juego::gestos::{Gesto, GestoDeMateo};
 
 pub struct Frase {
     pub momento: f32,
@@ -33,6 +36,14 @@ pub(super) const fn ro_con(momento: f32, gesto: GestoDeRo, texto: &'static str) 
     Frase {
         momento,
         gesto: Gesto::Ro(gesto),
+        texto,
+    }
+}
+
+pub(super) const fn mateo_con(momento: f32, gesto: GestoDeMateo, texto: &'static str) -> Frase {
+    Frase {
+        momento,
+        gesto: Gesto::Mateo(gesto),
         texto,
     }
 }
@@ -139,7 +150,7 @@ pub const AVISO_FINAL: &str = "AVISO 7-C · CORPORACIÓN LA COSECHADORA\n\nVERDE
 pub const COBRE_DERRIBADA: &str = "COBRE DERRIBADA";
 
 pub fn todas_las_frases() -> impl Iterator<Item = &'static Frase> {
-    let bloques: [&'static [Frase]; 27] = [
+    let bloques: [&'static [Frase]; 34] = [
         &LLEGADA,
         &RUMBO_LIBRE,
         &PERIMETRO,
@@ -152,6 +163,13 @@ pub fn todas_las_frases() -> impl Iterator<Item = &'static Frase> {
         &TRILLADOR,
         &PUAS,
         &NUCLEO_ABIERTO,
+        &AUXILIO,
+        &SALVADO,
+        &DESPEDIDA,
+        &RETIRADA,
+        &DESGRANADORA,
+        &MINAS,
+        &TERRAZAS_LIMPIAS,
         &HAZ,
         &TAMBOR,
         &TAMBOR_FRENADO,
@@ -180,10 +198,13 @@ mod pruebas {
         CONTACTO_A_LAS_SEIS, EMPACADORA, TOLVA, TOLVA_DERRIBADA,
     };
     use crate::juego::nivel::guion_del_asedio::{HAZ, TAMBOR, TAMBOR_FRENADO};
+    use crate::juego::nivel::guion_del_rescate::{
+        AUXILIO, DESGRANADORA, DESPEDIDA, MINAS, RETIRADA, SALVADO, TERRAZAS_LIMPIAS,
+    };
     use crate::juego::nivel::guion_del_trillador::{NUCLEO_ABIERTO, PUAS, TRILLADOR};
     use crate::juego::transmisiones::Hablante;
 
-    fn bloques() -> [&'static [Frase]; 24] {
+    fn bloques() -> [&'static [Frase]; 31] {
         [
             &LLEGADA,
             &RUMBO_LIBRE,
@@ -199,6 +220,13 @@ mod pruebas {
             &TRILLADOR,
             &PUAS,
             &NUCLEO_ABIERTO,
+            &AUXILIO,
+            &SALVADO,
+            &DESPEDIDA,
+            &RETIRADA,
+            &DESGRANADORA,
+            &MINAS,
+            &TERRAZAS_LIMPIAS,
             &HAZ,
             &TAMBOR,
             &TAMBOR_FRENADO,

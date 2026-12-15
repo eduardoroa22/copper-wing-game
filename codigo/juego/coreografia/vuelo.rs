@@ -198,14 +198,6 @@ impl Vuelo {
         self.peligroso = false;
     }
 
-    pub fn acercar_el_ancla(&mut self, objetivo: Vec2, rapidez: f32, delta: f32) {
-        if let Some(combate) = &mut self.combate {
-            let lateral = combate.ancla.truncate();
-            let paso = (objetivo - lateral).clamp_length_max(rapidez * delta);
-            combate.ancla += paso.extend(0.0);
-        }
-    }
-
     pub fn esta_activo(&self) -> bool {
         !self.termino && (self.combate.is_some() || self.tiempo_en_el_recorrido() >= 0.0)
     }

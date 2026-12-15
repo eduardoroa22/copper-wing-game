@@ -2,9 +2,9 @@ use super::estadisticas::Estadisticas;
 use crate::motor::{guardar_numero, leer_numero};
 
 const ARCHIVO_DE_LA_MEDALLA: &str = "mejor_medalla.txt";
-const PUNTOS_PARA_PLATA: u32 = 32_000;
-const PUNTOS_PARA_ORO: u32 = 40_000;
-const PUNTOS_PARA_COBRE_S: u32 = 48_000;
+const PUNTOS_PARA_PLATA: u32 = 34_000;
+const PUNTOS_PARA_ORO: u32 = 43_000;
+const PUNTOS_PARA_COBRE_S: u32 = 51_000;
 const PRECISION_PARA_COBRE_S: f32 = 0.55;
 const COMBO_PARA_COBRE_S: u32 = 4;
 

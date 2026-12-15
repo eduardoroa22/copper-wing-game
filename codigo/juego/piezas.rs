@@ -9,9 +9,11 @@ pub enum Pieza {
     Empacadora,
     Tolva,
     Paca,
+    Escudo,
+    Mina,
 }
 
-pub const TODAS_LAS_PIEZAS: [Pieza; 7] = [
+pub const TODAS_LAS_PIEZAS: [Pieza; 9] = [
     Pieza::TerrazaFlotante,
     Pieza::Espantapajaros,
     Pieza::Fumigador,
@@ -19,6 +21,8 @@ pub const TODAS_LAS_PIEZAS: [Pieza; 7] = [
     Pieza::Empacadora,
     Pieza::Tolva,
     Pieza::Paca,
+    Pieza::Escudo,
+    Pieza::Mina,
 ];
 
 pub const DURACION_DEL_DESTELLO: f32 = 0.07;

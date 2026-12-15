@@ -4,6 +4,7 @@ use glam::{Vec2, Vec3};
 
 use super::amenazas::{Baja, Blanco};
 use super::coreografia::{Cuerpo, EN_FILA, Estilo, Lado, Perfil, Vuelo, puesto_suelto};
+use super::escudo::{Escudo, Golpe};
 use super::pacas::Pacas;
 use super::piezas::{DURACION_DEL_DESTELLO, Pieza, Piezas, apagar_destello, fuerza_del_destello};
 use super::sucesos::Suceso;
@@ -37,7 +38,7 @@ const PERFIL: Perfil = Perfil {
     margen: 1.0,
 };
 
-pub const VIDA_DE_LA_EMPACADORA: u32 = 30;
+pub const VIDA_DE_LA_EMPACADORA: u32 = 22;
 pub const DANIO_EN_LA_BOCA: u32 = 5;
 const BOCA_DEL_MODELO: Vec3 = Vec3::new(0.0, -0.05, 0.47);
 const RADIO_DE_LA_BOCA: f32 = 3.2;
@@ -59,6 +60,7 @@ struct Empacadora {
     destello: f32,
     reloj_de_la_boca: f32,
     va_armada: bool,
+    escudo: Escudo,
 }
 
 pub struct Empacadoras {
@@ -80,6 +82,16 @@ impl Empacadora {
     fn boca_abierta(&self) -> bool {
         self.vuelo.tiempo_en_combate().is_some()
             && self.momento_de_la_boca() >= CERRADA + ABRIENDOSE
+    }
+
+    fn subida_de_la_plancha(&self) -> f32 {
+        if self.boca_abierta() {
+            1.0
+        } else if self.se_esta_abriendo() {
+            (self.momento_de_la_boca() - CERRADA) / ABRIENDOSE
+        } else {
+            0.0
+        }
     }
 
     fn boca(&self) -> Vec3 {
@@ -116,6 +128,7 @@ impl Empacadoras {
             destello: 0.0,
             reloj_de_la_boca: 0.0,
             va_armada: armada,
+            escudo: Escudo::default(),
         });
     }
 
@@ -129,6 +142,7 @@ impl Empacadoras {
     ) {
         for empacadora in &mut self.lista {
             apagar_destello(&mut empacadora.destello, delta);
+            empacadora.escudo.apagar(delta);
             if atrapa(trampa, empacadora.vuelo.posicion()) {
                 continue;
             }
@@ -163,22 +177,31 @@ impl Empacadoras {
                 && empacadora.boca().distance_squared(punto)
                     <= alcance_de_la_boca * alcance_de_la_boca
         });
-        let (indice, danio) = match por_la_boca {
-            Some(indice) => (indice, DANIO_EN_LA_BOCA),
+        match por_la_boca {
+            Some(indice) => self.herir(indice, DANIO_EN_LA_BOCA, punto),
             None => {
                 let indice = self
                     .lista
                     .iter()
                     .position(|empacadora| empacadora.vuelo.toca(punto, radio))?;
-                if self.lista[indice].vuelo.tiempo_en_combate().is_some() {
-                    return Some(Baja {
-                        lugar: punto,
-                        suceso: Suceso::CascoBlindado,
-                    });
-                }
-                (indice, 1)
+                let empacadora = &mut self.lista[indice];
+                let golpe = if empacadora.vuelo.tiempo_en_combate().is_some() {
+                    let desde_el_centro = punto - empacadora.vuelo.posicion();
+                    empacadora.escudo.golpear(Vec3::Z, desde_el_centro, radio)
+                } else {
+                    Golpe::Entra(1)
+                };
+                let (lugar, suceso) = match golpe {
+                    Golpe::Entra(danio) => return self.herir(indice, danio, punto),
+                    Golpe::Rebota => (punto, Suceso::CascoBlindado),
+                    Golpe::LoRompe => (empacadora.boca(), Suceso::EscudoRoto),
+                };
+                Some(Baja { lugar, suceso })
             }
-        };
+        }
+    }
+
+    fn herir(&mut self, indice: usize, danio: u32, punto: Vec3) -> Option<Baja> {
         let empacadora = &mut self.lista[indice];
         empacadora.vida = empacadora.vida.saturating_sub(danio);
         if empacadora.vida > 0 {
@@ -209,6 +232,11 @@ impl Empacadoras {
                 empacadora.vuelo.transformacion(),
                 fuerza_del_destello(empacadora.destello),
             ));
+            empacadora.escudo.agregar_pieza(
+                empacadora.vuelo.transformacion(),
+                empacadora.subida_de_la_plancha(),
+                piezas,
+            );
         }
     }
 

@@ -1,5 +1,9 @@
 const VARIABLE_DE_INICIO: &str = "COPPER_WING_ARENA";
 const VALOR_DE_LA_SALIDA: &str = "salida";
+const VALOR_DEL_RESCATE: &str = "rescate";
+const VALOR_DE_LA_ESCOLTA: &str = "escolta";
+const VALOR_DE_LA_FLOTILLA: &str = "flotilla";
+const VALOR_DE_LAS_MINAS: &str = "minas";
 const VALOR_DEL_TAMBOR: &str = "tambor";
 const VALOR_DE_LA_NODRIZA: &str = "nodriza";
 const VALOR_DEL_TRILLADOR: &str = "trillador";
@@ -10,6 +14,10 @@ pub enum InicioDeArena {
     Trillador,
     Nodriza,
     Tambor,
+    Flotilla,
+    Rescate,
+    Escolta,
+    Minas,
     Salida,
 }
 
@@ -32,6 +40,10 @@ fn inicio_desde(valor: &str) -> InicioDeArena {
         VALOR_DEL_TRILLADOR => InicioDeArena::Trillador,
         VALOR_DE_LA_NODRIZA => InicioDeArena::Nodriza,
         VALOR_DEL_TAMBOR => InicioDeArena::Tambor,
+        VALOR_DEL_RESCATE => InicioDeArena::Rescate,
+        VALOR_DE_LAS_MINAS => InicioDeArena::Minas,
+        VALOR_DE_LA_FLOTILLA => InicioDeArena::Flotilla,
+        VALOR_DE_LA_ESCOLTA => InicioDeArena::Escolta,
         _ => InicioDeArena::Riel,
     }
 }

@@ -7,6 +7,7 @@ use super::escenario::{
     ALTURA_DE_LA_CABEZA, RADIO_DE_LA_CABEZA, baliza_del_espantapajaros, boca_del_espantapajaros,
     forma_de_la_terraza, forma_del_espantapajaros,
 };
+use super::linea_de_aviso::linea_de_aviso;
 use super::piezas::{DURACION_DEL_DESTELLO, Pieza, Piezas, apagar_destello, fuerza_del_destello};
 use super::proyectiles::Proyectiles;
 use super::sucesos::Suceso;
@@ -33,6 +34,8 @@ const COLOR_DE_LA_BALIZA: [f32; 4] = [1.3, 0.08, 0.04, 0.6];
 const NUCLEO_DE_LA_BALIZA: [f32; 3] = [1.0, 0.85, 0.7];
 const TAMANIO_DEL_NUCLEO_DE_LA_BALIZA: f32 = 0.3;
 const RITMO_DEL_DESTELLO: f32 = 24.0;
+const MIRA_FIJA: f32 = 0.25;
+const RACHA_CON_PREMIO: u32 = 3;
 const VIDA_DEL_ESPANTAPAJAROS: u32 = 4;
 const ALCANCE_LEJANO: f32 = -200.0;
 const ALCANCE_CERCANO: f32 = -35.0;
@@ -54,6 +57,7 @@ struct Espantapajaros {
     espera: f32,
     rumbo: f32,
     esta_apuntando: bool,
+    mira: Vec3,
     destello: f32,
 }
 
@@ -72,6 +76,8 @@ pub struct Cultivos {
     azar: Azar,
     distancia_a_la_siguiente: f32,
     lado: f32,
+    racha: u32,
+    premio: bool,
 }
 
 impl Cultivos {
@@ -82,6 +88,8 @@ impl Cultivos {
             azar: Azar::nuevo(SEMILLA),
             distancia_a_la_siguiente: 0.0,
             lado: 1.0,
+            racha: 0,
+            premio: false,
         }
     }
 
@@ -98,7 +106,10 @@ impl Cultivos {
             if atrapa(siembra.trampa, vigia.cabeza) {
                 continue;
             }
-            let mira = blanco - vigia.cabeza;
+            if vigia.espera > MIRA_FIJA {
+                vigia.mira = blanco;
+            }
+            let mira = vigia.mira - vigia.cabeza;
             vigia.rumbo = mira.x.atan2(mira.z);
             vigia.espera -= delta;
             let esta_a_tiro = vigia.cabeza.z > ALCANCE_LEJANO && vigia.cabeza.z < ALCANCE_CERCANO;
@@ -107,14 +118,18 @@ impl Cultivos {
             if esta_listo && vigia.espera <= 0.0 {
                 vigia.espera = self.azar.entre(ESPERA_MINIMA, ESPERA_MAXIMA);
                 let boca = boca_del_espantapajaros(vigia.cabeza, vigia.rumbo);
-                let rumbo = (blanco - boca).normalize_or(Vec3::Z);
+                let rumbo = (vigia.mira - boca).normalize_or(Vec3::Z);
                 siembra.disparos.lanzar(boca, rumbo * VELOCIDAD_DEL_TIRO);
             }
         }
         self.terrazas
             .retain(|terraza| terraza.suelo.z <= LIMITE_TRASERO);
+        let antes = self.espantapajaros.len();
         self.espantapajaros
             .retain(|vigia| vigia.cabeza.z <= LIMITE_TRASERO);
+        if self.espantapajaros.len() < antes {
+            self.racha = 0;
+        }
         self.distancia_a_la_siguiente -= avance;
         if siembra.hay_siembra && self.distancia_a_la_siguiente <= 0.0 {
             self.distancia_a_la_siguiente = SEPARACION_DE_TERRAZAS;
@@ -134,10 +149,16 @@ impl Cultivos {
             });
         }
         let caido = self.espantapajaros.swap_remove(indice);
+        self.racha += 1;
+        self.premio |= self.racha.is_multiple_of(RACHA_CON_PREMIO);
         Some(Baja {
             lugar: caido.cabeza,
             suceso: Suceso::EspantapajarosDerribado,
         })
+    }
+
+    pub fn tomar_el_premio(&mut self) -> bool {
+        std::mem::take(&mut self.premio)
     }
 
     pub fn choca_con(&self, lugar: Vec3, radio: f32) -> Option<Vec3> {
@@ -166,11 +187,15 @@ impl Cultivos {
         self.espantapajaros
             .iter()
             .filter(|vigia| vigia.esta_apuntando)
-            .map(|vigia| {
+            .flat_map(|vigia| {
                 let pulso = 1.0 + 0.35 * (vigia.espera * RITMO_DEL_DESTELLO).sin();
                 let lugar = baliza_del_espantapajaros(vigia.cabeza, vigia.rumbo);
-                Resplandor::redondo(lugar, RADIO_DE_LA_BALIZA * pulso, COLOR_DE_LA_BALIZA)
-                    .con_nucleo(NUCLEO_DE_LA_BALIZA, TAMANIO_DEL_NUCLEO_DE_LA_BALIZA)
+                let baliza =
+                    Resplandor::redondo(lugar, RADIO_DE_LA_BALIZA * pulso, COLOR_DE_LA_BALIZA)
+                        .con_nucleo(NUCLEO_DE_LA_BALIZA, TAMANIO_DEL_NUCLEO_DE_LA_BALIZA);
+                let boca = boca_del_espantapajaros(vigia.cabeza, vigia.rumbo);
+                let carga = 1.0 - (vigia.espera / AVISO_ANTES_DEL_TIRO).clamp(0.0, 1.0);
+                std::iter::once(baliza).chain(linea_de_aviso(boca, vigia.mira, carga))
             })
     }
 
@@ -218,58 +243,12 @@ impl Cultivos {
             espera,
             rumbo: 0.0,
             esta_apuntando: false,
+            mira: Vec3::ZERO,
             destello: 0.0,
         });
     }
 }
 
 #[cfg(test)]
-mod pruebas {
-    use super::{Cultivos, Siembra, VIDA_DEL_ESPANTAPAJAROS};
-    use crate::juego::proyectiles::Proyectiles;
-    use crate::juego::sucesos::Suceso;
-    use glam::Vec2;
-
-    fn avanzar(cultivos: &mut Cultivos, disparos: &mut Proyectiles, segundos: f32, armados: bool) {
-        for _ in 0..(segundos * 60.0) as u32 {
-            let siembra = Siembra {
-                velocidad_de_avance: 70.0,
-                hay_siembra: true,
-                estan_armados: armados,
-                objetivo: Vec2::new(0.0, -20.0),
-                disparos: &mut *disparos,
-                trampa: None,
-            };
-            cultivos.actualizar(1.0 / 60.0, siembra);
-        }
-    }
-
-    #[test]
-    fn las_terrazas_traen_espantapajaros_que_solo_disparan_armados() {
-        let mut cultivos = Cultivos::nuevos();
-        let mut disparos = Proyectiles::nuevos(0.3, 2.0, 60.0);
-        avanzar(&mut cultivos, &mut disparos, 12.0, false);
-        assert!(cultivos.terrazas.len() > 5);
-        assert!(cultivos.cabezas().count() > 0);
-        assert_eq!(disparos.transformaciones().count(), 0);
-        avanzar(&mut cultivos, &mut disparos, 8.0, true);
-        assert!(disparos.transformaciones().count() > 0);
-    }
-
-    #[test]
-    fn un_espantapajaros_cae_tras_varios_disparos_y_se_puede_rozar() {
-        let mut cultivos = Cultivos::nuevos();
-        let mut disparos = Proyectiles::nuevos(0.3, 2.0, 60.0);
-        avanzar(&mut cultivos, &mut disparos, 12.0, false);
-        let cabeza = cultivos.cabezas().next().unwrap_or_default();
-        assert!(cultivos.choca_con(cabeza, 1.0).is_some());
-        let mut ultimo = None;
-        for _ in 0..VIDA_DEL_ESPANTAPAJAROS {
-            ultimo = cultivos
-                .recibir_disparo(cabeza, 0.5)
-                .map(|baja| baja.suceso);
-        }
-        assert_eq!(ultimo, Some(Suceso::EspantapajarosDerribado));
-        assert!(cultivos.cabezas().all(|otra| otra != cabeza));
-    }
-}
+#[path = "pruebas_de_cultivos.rs"]
+mod pruebas;

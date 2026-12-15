@@ -33,6 +33,8 @@ pub struct Modelos {
     pub nave: IdModelo,
     pub ro: IdModelo,
     pub brujula: IdModelo,
+    pub mateo: IdModelo,
+    pub garza: IdModelo,
     pub silo: IdModelo,
     pub cosechadora: IdModelo,
     pub tambor: IdModelo,
@@ -63,6 +65,8 @@ impl Modelos {
             nave: almacen.cargar_modelo("nave_cobre.glb")?,
             ro: almacen.cargar_modelo("ro_piloto.glb")?,
             brujula: almacen.cargar_modelo("brujula.glb")?,
+            mateo: almacen.cargar_modelo("piloto_arrozal.glb")?,
+            garza: almacen.cargar_modelo("nave_arrozal.glb")?,
             silo: almacen.cargar_modelo("silo_flotante.glb")?,
             cosechadora: almacen.cargar_modelo("cosechadora.glb")?,
             tambor: almacen.cargar_modelo("cosechadora_tambor.glb")?,
@@ -106,6 +110,8 @@ impl Modelos {
             Pieza::Empacadora => self.enemigos.empacadora.id,
             Pieza::Tolva => self.enemigos.tolva.id,
             Pieza::Paca => self.enemigos.paca,
+            Pieza::Escudo => self.enemigos.escudo,
+            Pieza::Mina => self.enemigos.mina,
         }
     }
 

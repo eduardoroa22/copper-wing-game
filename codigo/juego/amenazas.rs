@@ -8,6 +8,7 @@ use super::cultivos::{Cultivos, Siembra};
 use super::enjambre::{Acoso, Enjambre};
 use super::flota::{Flota, Maniobras};
 use super::fumigadores::Fumigadores;
+use super::minas::Minas;
 use super::sucesos::Suceso;
 
 pub use numeros::Numero;
@@ -29,11 +30,13 @@ pub struct Blanco {
 pub struct Amenazas {
     enjambre: Enjambre,
     flota: Flota,
+    minas: Minas,
     cosechadora: Cosechadora,
     cultivos: Cultivos,
     fumigadores: Fumigadores,
     hay_siembra: bool,
     hay_fumigadores: bool,
+    hay_minas: bool,
     avance: f32,
     armadas: bool,
 }
@@ -43,11 +46,13 @@ impl Amenazas {
         Self {
             enjambre: Enjambre::nuevo(),
             flota: Flota::nueva(),
+            minas: Minas::nuevas(),
             cosechadora: Cosechadora::nueva(),
             cultivos: Cultivos::nuevos(),
             fumigadores: Fumigadores::nuevos(),
             hay_siembra: false,
             hay_fumigadores: false,
+            hay_minas: false,
             avance: 0.0,
             armadas: true,
         }
@@ -63,6 +68,15 @@ impl Amenazas {
         self.fumigadores = Fumigadores::nuevos();
         self.cultivos = Cultivos::nuevos();
         self.flota.vaciar();
+        self.minas.vaciar();
+    }
+
+    pub fn sembrar_minas(&mut self, hay_minas: bool) {
+        self.hay_minas = hay_minas;
+    }
+
+    pub fn estallidos_de_minas(&mut self) -> Vec<Vec3> {
+        self.minas.tomar_los_estallidos()
     }
 
     pub fn esconder_la_cosechadora(&mut self) {
@@ -73,6 +87,7 @@ impl Amenazas {
         self.enjambre = Enjambre::nuevo();
         self.fumigadores = Fumigadores::nuevos();
         self.flota.vaciar();
+        self.minas.vaciar();
         self.cosechadora.tragar();
     }
 
@@ -94,6 +109,11 @@ impl Amenazas {
             trampa,
         };
         self.cultivos.actualizar(delta, siembra);
+        if self.cultivos.tomar_el_premio() {
+            sucesos.push(Suceso::TerrazasLimpias);
+        }
+        self.minas
+            .actualizar(delta, acoso.velocidad_de_avance, self.hay_minas, sucesos);
         self.fumigadores.actualizar(
             delta,
             acoso.velocidad_de_avance,
@@ -107,7 +127,6 @@ impl Amenazas {
             delta,
             avance: acoso.velocidad_de_avance,
             objetivo,
-            disparos: &mut *acoso.disparos,
             trampa,
             sueltas: &mut sueltas,
             sucesos,
@@ -128,6 +147,7 @@ impl Amenazas {
         }
         self.flota
             .recibir_disparo(punto, radio)
+            .or_else(|| self.minas.recibir_disparo(punto, radio))
             .or_else(|| self.cultivos.recibir_disparo(punto, radio))
             .or_else(|| self.fumigadores.recibir_disparo(punto, radio))
     }
@@ -138,6 +158,7 @@ impl Amenazas {
         }
         self.flota
             .embestir(lugar, radio)
+            .or_else(|| self.minas.embestir(lugar, radio))
             .or_else(|| self.cultivos.choca_con(lugar, radio))
             .or_else(|| self.fumigadores.choca_con(lugar, radio))
     }

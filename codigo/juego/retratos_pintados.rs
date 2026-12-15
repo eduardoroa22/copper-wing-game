@@ -26,6 +26,7 @@ const IMAGEN_ENTERA: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
 pub struct RetratosPintados {
     ro: [Option<IdIlustracion>; 4],
     brujula: [Option<IdIlustracion>; 4],
+    mateo: [Option<IdIlustracion>; 4],
 }
 
 impl RetratosPintados {
@@ -74,6 +75,7 @@ impl RetratosPintados {
         match gesto {
             Gesto::Ro(gesto) => self.ro[gesto as usize],
             Gesto::Brujula(gesto) => self.brujula[gesto as usize],
+            Gesto::Mateo(gesto) => self.mateo[gesto as usize],
         }
     }
 
@@ -81,6 +83,7 @@ impl RetratosPintados {
         match gesto {
             Gesto::Ro(gesto) => &mut self.ro[gesto as usize],
             Gesto::Brujula(gesto) => &mut self.brujula[gesto as usize],
+            Gesto::Mateo(gesto) => &mut self.mateo[gesto as usize],
         }
     }
 }
@@ -96,7 +99,7 @@ fn archivo_de(gesto: Gesto) -> String {
 fn recorte_de(hablante: Hablante) -> [f32; 4] {
     match hablante {
         Hablante::Ro => RECORTE_DE_RO,
-        Hablante::Brujula => IMAGEN_ENTERA,
+        Hablante::Brujula | Hablante::Mateo => IMAGEN_ENTERA,
     }
 }
 
@@ -106,7 +109,7 @@ fn onda(reloj: f32, periodo: f32) -> f32 {
 
 fn vida_del_retrato(hablante: Hablante, reloj: f32) -> (f32, Vec2) {
     match hablante {
-        Hablante::Ro => {
+        Hablante::Ro | Hablante::Mateo => {
             let respiracion = 0.5 - 0.5 * (reloj * TAU / PERIODO_DE_LA_RESPIRACION).cos();
             let vaiven = VAIVEN_DE_RO * onda(reloj, PERIODO_DEL_VAIVEN);
             (

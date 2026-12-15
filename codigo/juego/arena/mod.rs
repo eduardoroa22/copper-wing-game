@@ -1,3 +1,5 @@
+mod acorazadas;
+mod acosadoras;
 mod asedio;
 mod cazadores;
 mod depuracion;
@@ -12,6 +14,8 @@ mod presa;
 mod prioridad;
 #[cfg(test)]
 mod pruebas;
+#[cfg(test)]
+mod pruebas_de_la_flotilla;
 mod solidos;
 mod terreno;
 mod trillador;

@@ -1,5 +1,7 @@
 use glam::{Vec2, Vec3};
 
+use super::acorazadas::Acorazadas;
+use super::acosadoras::Acosadoras;
 use super::cazadores::Cazadores;
 use super::marco::Marco;
 use super::nodriza::{CENTRO_DEL_CERCO, Nodriza, RADIO_DEL_ASEDIO, esta_dentro_del_casco};
@@ -45,6 +47,7 @@ pub struct PasoDeArena<'a> {
     pub trampa: Option<Trampa>,
     pub disparos: &'a mut Proyectiles,
     pub hay_tregua: bool,
+    pub hace_sacacorchos: bool,
     pub sucesos: &'a mut Vec<Suceso>,
 }
 
@@ -53,6 +56,8 @@ pub struct Arena {
     pub(super) terreno: Terreno,
     pub(super) cazadores: Cazadores,
     pub(super) vigias: Vigias,
+    pub(super) acosadoras: Acosadoras,
+    pub(super) acorazadas: Acorazadas,
     pub(super) polen: Polen,
     pub(super) prioridad: Prioridad,
     pub(super) velocidad: f32,
@@ -126,6 +131,8 @@ impl Arena {
             terreno,
             cazadores: Cazadores::default(),
             vigias,
+            acosadoras: Acosadoras::default(),
+            acorazadas: Acorazadas::default(),
             polen: Polen::default(),
             prioridad: Prioridad::default(),
             velocidad: 0.0,
@@ -160,6 +167,7 @@ impl Arena {
             trampa,
             disparos,
             hay_tregua,
+            hace_sacacorchos,
             sucesos,
         } = paso;
         self.tiempo += delta;
@@ -173,8 +181,11 @@ impl Arena {
             trampa,
             disparos,
             hay_tregua: hay_tregua || self.fase != Fase::Combate,
+            hace_sacacorchos,
         };
         self.cazadores.actualizar(&mut presa, &mut self.azar, delta);
+        self.acosadoras.actualizar(&mut presa, delta, sucesos);
+        self.acorazadas.actualizar(&mut presa, delta);
         self.apartar_a_los_cazadores();
         self.vigias.actualizar(&mut presa, &mut self.azar, delta);
         if let Some(jefe) = &mut self.jefe {
@@ -228,6 +239,7 @@ impl Arena {
         self.cazadores
             .lugares()
             .chain(self.vigias.cabezas())
+            .chain(self.flotilla().map(|(lugar, _, _)| lugar))
             .chain(debiles.map(|debil| debil.lugar))
     }
 

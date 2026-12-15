@@ -4,7 +4,6 @@ use super::distancia_a_la_caja;
 use super::{
     DISTANCIA_MINIMA_DE_PASADA, EN_FILA, EN_HELICE, EN_TIJERA, EN_V, Lado, Maniobra, Vuelo,
 };
-use crate::juego::desgranadoras::Desgranadoras;
 use crate::juego::empacadoras::Empacadoras;
 use crate::juego::enjambre::{Acoso, Enjambre, Escuadra};
 use crate::juego::pacas::Pacas;
@@ -86,30 +85,21 @@ fn los_segadores_de_atras_nunca_rozan_la_nave_y_acaban_delante() {
 }
 
 #[test]
-fn las_desgranadoras_y_las_empacadoras_adelantan_sin_rozar_y_vuelven_de_frente() {
+fn las_empacadoras_adelantan_sin_rozar_y_vuelven_de_frente() {
     for lado in LADOS {
         for quieta in [true, false] {
-            let mut desgranadoras = Desgranadoras::nuevas();
             let mut empacadoras = Empacadoras::nuevas();
             let mut pacas = Pacas::default();
-            let mut disparos = Proyectiles::nuevos(0.3, 2.0, 5.0);
-            desgranadoras.lanzar(lado, true, nave_en(0.0, quieta), false);
             empacadoras.lanzar(lado, nave_en(0.0, quieta), false);
-            let (mut rapidas, mut lentas) = (None, None);
+            let mut lentas = None;
             for cuadro in 0..(30.0 / CUADRO) as u32 {
                 let nave = nave_en(cuadro as f32 * CUADRO, quieta);
-                if rapidas.is_none() {
-                    desgranadoras.actualizar(CUADRO, AVANCE, nave, &mut disparos, None);
-                    revisar_holgura(desgranadoras.vuelos(), nave);
-                    rapidas = todos_delante(desgranadoras.vuelos());
-                }
                 if lentas.is_none() {
                     empacadoras.actualizar(CUADRO, AVANCE, nave, &mut pacas, None);
                     revisar_holgura(empacadoras.vuelos(), nave);
                     lentas = todos_delante(empacadoras.vuelos());
                 }
             }
-            assert_eq!(rapidas, Some(true), "desgranadoras por {lado:?}");
             assert_eq!(lentas, Some(true), "empacadora por {lado:?}");
         }
     }

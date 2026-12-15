@@ -12,6 +12,7 @@ mod pruebas_de_la_arena;
 #[cfg(test)]
 mod pruebas_de_paredes;
 mod reacciones;
+mod rescate;
 
 use super::amenazas::Amenazas;
 use super::anillos_de_riego::AnillosDeRiego;
@@ -31,6 +32,7 @@ use super::persecucion::Persecucion;
 use super::proyectiles::Proyectiles;
 use super::puntaje::Puntaje;
 use super::recolectables::Recolectables;
+use super::rescate::Rescate;
 use super::sucesos::Suceso;
 use super::trampa::atrapa;
 use super::transmisiones::Transmisiones;
@@ -39,7 +41,6 @@ use super::turbo::Turbo;
 use crate::motor::{Entrada, Presupuesto, Tecla};
 
 const TECLAS_DE_TURBO: [Tecla; 2] = [Tecla::ShiftLeft, Tecla::ShiftRight];
-const SEMILLAS_POR_REPARACION: u32 = 7;
 const REPARACION_POR_TRILLADOR: u32 = 3;
 
 pub struct Simulacion {
@@ -53,6 +54,7 @@ pub struct Simulacion {
     pub(super) amenazas: Amenazas,
     pub(super) incursion: Incursion,
     pub(super) arena: Option<Arena>,
+    pub(super) rescate: Rescate,
     pub(super) tiros_enemigos: Proyectiles,
     pub(super) recolectables: Recolectables,
     pub(super) transmisiones: Transmisiones,
@@ -91,6 +93,7 @@ impl Simulacion {
             amenazas: Amenazas::nuevas(),
             incursion: Incursion::nueva(),
             arena: None,
+            rescate: Rescate::default(),
             tiros_enemigos: Proyectiles::nuevos(0.45, 2.6, 5.0),
             recolectables: Recolectables::nuevos(),
             transmisiones: Transmisiones::default(),
@@ -140,6 +143,7 @@ impl Simulacion {
         self.mover_el_mundo(delta);
         self.resolver_laseres();
         self.resolver_tiros_cargados();
+        self.resolver_las_minas();
         self.resolver_golpes_a_la_nave();
         let mut sucesos = self.cerrar_sucesos();
         self.reaccionar(&mut sucesos);
@@ -232,15 +236,18 @@ impl Simulacion {
         self.nivel.actualizar(delta, mando);
         self.amenazas
             .disponer(self.nivel.hay_siembra(), self.nivel.hay_fumigadores());
+        self.amenazas.sembrar_minas(self.nivel.hay_minas());
+        let hay_tregua = self.hay_tregua();
         let acoso = Acoso {
             objetivo: self.nave.posicion(),
             velocidad_de_avance,
             disparos: &mut self.tiros_enemigos,
-            hay_tregua: !(self.nivel.hay_oleadas() || self.incursion.pide_segadores()),
+            hay_tregua,
             trampa,
         };
         self.amenazas.actualizar(delta, acoso, &mut self.sucesos);
         self.mover_la_arena(velocidad_de_avance, delta);
+        self.acompaniar_a_mateo(delta);
         self.tiros_enemigos.actualizar(delta);
         self.tiros_enemigos
             .retirar_si(|punto| atrapa(trampa, punto));
@@ -273,18 +280,7 @@ impl Simulacion {
         if sucesos.contains(&Suceso::TamborAlDescubierto) {
             self.nave.curar();
         }
-        for _ in sucesos
-            .iter()
-            .filter(|suceso| **suceso == Suceso::SemillaRecogida)
-        {
-            self.semillas_recogidas += 1;
-            if self
-                .semillas_recogidas
-                .is_multiple_of(SEMILLAS_POR_REPARACION)
-            {
-                self.nave.curar();
-            }
-        }
+        self.contar_las_semillas(&sucesos);
         self.nivel.anotar(&sucesos);
         self.transmisiones.reaccionar(&sucesos);
         self.arsenal.reabastecer_por(&sucesos);

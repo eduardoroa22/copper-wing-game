@@ -34,6 +34,7 @@ impl Arena {
         cazadores
             .chain(jefe)
             .chain(vigias)
+            .chain(self.flotilla())
             .chain(debiles)
             .map(|(lugar, velocidad, radio)| Blanco {
                 centro: marco.a_la_nave(lugar),
@@ -43,11 +44,17 @@ impl Arena {
             .collect()
     }
 
+    pub(super) fn flotilla(&self) -> impl Iterator<Item = (Vec3, Vec3, f32)> + '_ {
+        self.acosadoras.blancos().chain(self.acorazadas.blancos())
+    }
+
     pub fn piezas(&self) -> Piezas {
         let vista = self.pilotaje.marco().vista();
         let mut piezas = Piezas::new();
         self.terreno.agregar_piezas(&mut piezas);
         self.vigias.agregar_piezas(&mut piezas);
+        self.acosadoras.agregar_piezas(&mut piezas);
+        self.acorazadas.agregar_piezas(&mut piezas);
         for (_, forma, _) in &mut piezas {
             *forma = vista * *forma;
         }
@@ -68,7 +75,8 @@ impl Arena {
 
     pub fn balizas(&self) -> impl Iterator<Item = Resplandor> + '_ {
         let marco = self.pilotaje.marco();
-        self.vigias.balizas().map(|baliza| Resplandor {
+        let balizas = self.vigias.balizas().chain(self.acosadoras.balizas());
+        balizas.map(|baliza| Resplandor {
             centro: marco.a_la_nave(baliza.centro),
             ..baliza
         })
@@ -87,6 +95,13 @@ impl Arena {
             .map(Trillador::lugar)
             .find(|lugar| marco.rumbo().dot(*lugar - marco.lugar) < 0.0);
         if let Some(lugar) = embestida {
+            return Some(marco.a_la_nave(lugar));
+        }
+        let acosadora = self
+            .acosadoras
+            .apuntando()
+            .find(|lugar| marco.rumbo().dot(*lugar - marco.lugar) < 0.0);
+        if let Some(lugar) = acosadora {
             return Some(marco.a_la_nave(lugar));
         }
         self.cazadores
@@ -154,6 +169,7 @@ impl Arena {
                     .iter()
                     .map(|jefe| contacto(jefe.blanco().0, false)),
             )
+            .chain(self.flotilla().map(|(lugar, _, _)| contacto(lugar, false)))
             .chain(self.vigias.cabezas().map(|lugar| contacto(lugar, true)))
             .chain(
                 self.nodriza

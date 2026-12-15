@@ -4,6 +4,7 @@ use super::direccion::Arena;
 use super::marco::Traslado;
 use super::nodriza::resbalar_por_el_casco;
 use super::pilotaje::Orden;
+use super::{acorazadas, acosadoras};
 use crate::juego::amenazas::Baja;
 use crate::juego::sucesos::Suceso;
 
@@ -64,6 +65,10 @@ impl Arena {
         let terreno = &self.terreno;
         self.cazadores
             .apartar(|lugar| terreno.salida_de_la_tierra(lugar, RADIO_DEL_CAZADOR));
+        self.acosadoras
+            .apartar(|lugar| terreno.salida_de_la_tierra(lugar, acosadoras::RADIO));
+        self.acorazadas
+            .apartar(|lugar| terreno.salida_de_la_tierra(lugar, acorazadas::RADIO));
     }
 
     fn empujes(&self, nave: Vec3) -> (Vec3, Vec3) {

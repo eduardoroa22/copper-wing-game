@@ -1,6 +1,7 @@
 use super::transmisiones::Hablante;
 
 pub const COLOR_DE_RO: [f32; 3] = [0.35, 0.9, 0.82];
+pub const COLOR_DE_MATEO: [f32; 3] = [0.84, 0.95, 0.42];
 pub const COLOR_DE_BRUJULA: [f32; 3] = [1.0, 0.75, 0.25];
 pub const COLOR_DE_BRUJULA_CONTENTA: [f32; 3] = [0.4, 1.0, 0.45];
 pub const COLOR_DE_BRUJULA_EN_ALARMA: [f32; 3] = [1.0, 0.2, 0.12];
@@ -24,14 +25,28 @@ pub enum GestoDeBrujula {
     Azul,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum GestoDeMateo {
+    #[default]
+    Sereno,
+    Apurado,
+    Risa,
+    Herido,
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Gesto {
     Ro(GestoDeRo),
     Brujula(GestoDeBrujula),
+    Mateo(GestoDeMateo),
 }
 
 impl GestoDeRo {
     pub const TODOS: [Self; 4] = [Self::Seria, Self::Decidida, Self::Sonrisa, Self::Alerta];
+}
+
+impl GestoDeMateo {
+    pub const TODOS: [Self; 4] = [Self::Sereno, Self::Apurado, Self::Risa, Self::Herido];
 }
 
 impl GestoDeBrujula {
@@ -67,6 +82,7 @@ impl Gesto {
         match hablante {
             Hablante::Ro => Self::Ro(GestoDeRo::Seria),
             Hablante::Brujula => Self::Brujula(GestoDeBrujula::Ambar),
+            Hablante::Mateo => Self::Mateo(GestoDeMateo::Sereno),
         }
     }
 
@@ -74,6 +90,7 @@ impl Gesto {
         match self {
             Self::Ro(_) => Hablante::Ro,
             Self::Brujula(_) => Hablante::Brujula,
+            Self::Mateo(_) => Hablante::Mateo,
         }
     }
 
@@ -81,6 +98,7 @@ impl Gesto {
         match self {
             Self::Ro(_) => COLOR_DE_RO,
             Self::Brujula(gesto) => gesto.color(),
+            Self::Mateo(_) => COLOR_DE_MATEO,
         }
     }
 
@@ -88,6 +106,7 @@ impl Gesto {
         match self.hablante() {
             Hablante::Ro => "ro",
             Hablante::Brujula => "brujula",
+            Hablante::Mateo => "mateo",
         }
     }
 
@@ -101,6 +120,10 @@ impl Gesto {
             Self::Brujula(GestoDeBrujula::Verde) => "verde",
             Self::Brujula(GestoDeBrujula::Roja) => "roja",
             Self::Brujula(GestoDeBrujula::Azul) => "azul",
+            Self::Mateo(GestoDeMateo::Sereno) => "sereno",
+            Self::Mateo(GestoDeMateo::Apurado) => "apurado",
+            Self::Mateo(GestoDeMateo::Risa) => "risa",
+            Self::Mateo(GestoDeMateo::Herido) => "herido",
         }
     }
 
@@ -109,6 +132,7 @@ impl Gesto {
             .into_iter()
             .map(Self::Ro)
             .chain(GestoDeBrujula::TODOS.into_iter().map(Self::Brujula))
+            .chain(GestoDeMateo::TODOS.into_iter().map(Self::Mateo))
     }
 }
 
@@ -151,7 +175,7 @@ mod pruebas {
             Gesto::Ro(GestoDeRo::Seria)
         );
         let nombres: Vec<_> = Gesto::todos().map(Gesto::nombre).collect();
-        assert_eq!(nombres.len(), 8);
+        assert_eq!(nombres.len(), 12);
         assert!(
             nombres
                 .iter()

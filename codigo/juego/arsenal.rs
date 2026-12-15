@@ -26,6 +26,7 @@ pub const SALIDA_DEL_LASER: Vec3 = Vec3::new(1.05, -0.1, -1.6);
 const CONVERGENCIA: f32 = 250.0;
 const SALIDA_DE_LA_BOMBA: Vec3 = Vec3::new(0.0, -0.3, -2.0);
 pub const PUNTA_DEL_MORRO: Vec3 = Vec3::new(0.0, -0.1, -2.3);
+const DURACION_DEL_LASER_DOBLE: f32 = 20.0;
 const BOMBAS_POR_JEFE: u32 = 1;
 
 pub struct Arsenal {
@@ -38,6 +39,7 @@ pub struct Arsenal {
     gatillo: Gatillo,
     carga: Carga,
     tiros_cargados: TirosCargados,
+    canion_prestado: f32,
 }
 
 impl Arsenal {
@@ -52,6 +54,7 @@ impl Arsenal {
             gatillo: Gatillo::default(),
             carga: Carga::default(),
             tiros_cargados: TirosCargados::default(),
+            canion_prestado: 0.0,
         }
     }
 
@@ -102,12 +105,14 @@ impl Arsenal {
             sucesos.push(Suceso::BombaFlorece);
         }
         self.laseres.actualizar(delta);
+        self.canion_prestado = (self.canion_prestado - delta).max(0.0);
     }
 
     pub fn reabastecer_por(&mut self, sucesos: &[Suceso]) {
         for suceso in sucesos {
             match suceso {
                 Suceso::JefeDerribado => self.bombas.reponer(BOMBAS_POR_JEFE),
+                Suceso::MateoSalvado => self.canion_prestado = DURACION_DEL_LASER_DOBLE,
                 Suceso::CosechadoraVencida => self.bombas.reponer(BOMBAS_MAXIMAS),
                 Suceso::BidonRecogido => {
                     self.derrape.llenar();
@@ -243,6 +248,11 @@ impl Arsenal {
         if let Some(lado) = self.canion.actualizar(gatillo, delta) {
             let (salida, velocidad) = trayectoria_asistida(lugar, morro, lado, destino);
             self.laseres.lanzar(salida, velocidad);
+            if self.canion_prestado > 0.0 {
+                let (salida, velocidad) = trayectoria_asistida(lugar, morro, -lado, destino);
+                self.laseres.lanzar(salida, velocidad);
+                sucesos.push(Suceso::TiroDoble);
+            }
             self.gatillo.contar_tiro();
             sucesos.push(Suceso::Disparo);
         }

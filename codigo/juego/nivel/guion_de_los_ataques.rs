@@ -24,9 +24,9 @@ pub const EMPACADORA: [Frase; 2] = [
     brujula_con(
         1.0,
         Azul,
-        "Empacadora. Escudo frontal de 30 centímetros; la boca de carga se abre antes de cada paca de 450 kilos.",
+        "Empacadora: escudo frontal de 30 centímetros. El disparo cargado lo parte; el costado va sin nada.",
     ),
-    ro_con(6.0, Decidida, "Apunto a la boca."),
+    ro_con(6.0, Decidida, "Al costado."),
 ];
 
 pub const TOLVA_DERRIBADA: [Frase; 2] = [
