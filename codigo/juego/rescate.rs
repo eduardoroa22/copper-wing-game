@@ -4,24 +4,22 @@ use glam::{Mat4, Quat, Vec2, Vec3};
 
 use super::amenazas::{Baja, Blanco};
 use super::enjambre::CUERPO_DEL_SEGADOR;
+use super::garza::{Garza, GestoDelPiloto};
 use super::sucesos::Suceso;
-use crate::motor::{Actuacion, Movimiento, Resplandor};
+use crate::motor::Resplandor;
 use crate::utilidades::factor_de_suavizado;
 
 const TAMANIO_DE_CERCA: f32 = 4.4;
 const TAMANIO_DE_LEJOS: f32 = 9.5;
-const GIRO_DEL_MODELO: f32 = PI * 1.25;
-const ASIENTO: Vec3 = Vec3::new(0.02, -0.05, -0.03);
-const GIRO_DEL_PILOTO: f32 = -PI * 0.25;
-const TAMANIO_DEL_PILOTO: f32 = 0.44;
-const GESTO_DEL_PILOTO: &str = "idle";
+const CHARLA: std::ops::Range<f32> = 0.3..5.2;
+const RITMO_DEL_FALLO: f32 = 11.0;
 const ENTRADA: Vec3 = Vec3::new(-20.0, 10.0, 26.0);
 const PUESTO_DE_HUIDA: Vec3 = Vec3::new(0.0, 4.0, -64.0);
 const VAIVEN: Vec2 = Vec2::new(15.0, 6.0);
 const RITMO: Vec2 = Vec2::new(0.9, 1.3);
-const PUESTO_DE_ALA: Vec3 = Vec3::new(8.5, 1.5, -6.0);
+const PUESTO_DE_ALA: Vec3 = Vec3::new(7.5, 2.4, -12.0);
 const ZONA: Vec2 = Vec2::new(30.0, 17.0);
-const SALIDA: Vec3 = Vec3::new(30.0, 70.0, -260.0);
+const SALIDA: Vec3 = Vec3::new(170.0, 60.0, -190.0);
 const RETIRADA: Vec3 = Vec3::new(-90.0, -10.0, -220.0);
 const PERSEGUIDORES: [Vec3; 3] = [
     Vec3::new(0.0, 5.0, 17.0),
@@ -61,6 +59,7 @@ pub struct Rescate {
     lugar: Vec3,
     inclinacion: f32,
     perseguidores: Vec<Perseguidor>,
+    garza: Garza,
 }
 
 impl Default for Rescate {
@@ -72,6 +71,7 @@ impl Default for Rescate {
             lugar: ENTRADA,
             inclinacion: 0.0,
             perseguidores: Vec::new(),
+            garza: Garza::default(),
         }
     }
 }
@@ -120,6 +120,8 @@ impl Rescate {
             }
             _ => {}
         }
+        self.garza
+            .actualizar(self.gesto_de_mateo(), self.empuje(), delta);
         if matches!(self.estado, Estado::SeVa { a_salvo: false }) {
             for perseguidor in &mut self.perseguidores {
                 perseguidor.lugar += Vec3::new(0.0, 45.0, -60.0) * delta;
@@ -184,23 +186,31 @@ impl Rescate {
         (self.estado != Estado::Ausente).then(|| {
             Mat4::from_translation(self.lugar)
                 * Mat4::from_rotation_z(self.inclinacion.clamp(-0.6, 0.6))
-                * Mat4::from_rotation_y(GIRO_DEL_MODELO)
+                * Mat4::from_rotation_x(self.garza.cabeceo())
+                * Mat4::from_rotation_y(PI)
                 * Mat4::from_scale(Vec3::splat(tamanio))
         })
     }
 
-    pub fn piloto(&self) -> Option<(Mat4, Actuacion)> {
-        let reposo = Movimiento {
-            nombre: GESTO_DEL_PILOTO,
-            instante: self.tiempo,
-        };
-        self.nave().map(|nave| {
-            let forma = nave
-                * Mat4::from_translation(ASIENTO)
-                * Mat4::from_rotation_y(GIRO_DEL_PILOTO)
-                * Mat4::from_scale(Vec3::splat(TAMANIO_DEL_PILOTO));
-            (forma, Actuacion::de(reposo))
-        })
+    pub fn garza(&self) -> &Garza {
+        &self.garza
+    }
+
+    fn gesto_de_mateo(&self) -> GestoDelPiloto {
+        match self.estado {
+            Estado::Acompania if CHARLA.contains(&self.tiempo) => GestoDelPiloto::Hablar,
+            Estado::SeVa { a_salvo: true } => GestoDelPiloto::Despedirse,
+            _ => GestoDelPiloto::Conducir,
+        }
+    }
+
+    fn empuje(&self) -> f32 {
+        match self.estado {
+            Estado::Perseguido => 0.85,
+            Estado::SeVa { a_salvo: true } => 1.0,
+            Estado::SeVa { a_salvo: false } => 0.3 + 0.25 * (self.tiempo * RITMO_DEL_FALLO).sin(),
+            _ => 0.5,
+        }
     }
 
     pub fn segadores(&self) -> impl Iterator<Item = Mat4> + '_ {

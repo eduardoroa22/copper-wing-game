@@ -1,3 +1,4 @@
+use super::boca::Boca;
 use super::gestos::{
     COLOR_DE_BRUJULA, COLOR_DE_BRUJULA_CONTENTA, COLOR_DE_BRUJULA_EN_ALARMA, Gesto, GestoDeBrujula,
 };
@@ -33,6 +34,7 @@ pub struct Semblante {
     pub anterior: Option<Gesto>,
     pub tiempo: f32,
     pub reloj: f32,
+    pub boca: Boca,
 }
 
 #[derive(Default)]
@@ -96,11 +98,12 @@ impl Transmisiones {
     }
 
     pub fn semblante(&self) -> Option<Semblante> {
-        self.linea.map(|(gesto, _)| Semblante {
+        self.linea.map(|(gesto, texto)| Semblante {
             gesto,
             anterior: self.anterior,
             tiempo: self.tiempo_en_pantalla,
             reloj: self.reloj,
+            boca: Boca::al_decir(texto, self.tiempo_en_pantalla, self.duracion),
         })
     }
 

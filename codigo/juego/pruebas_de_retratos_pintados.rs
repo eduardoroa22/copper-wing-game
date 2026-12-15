@@ -1,4 +1,7 @@
-use super::{RetratosPintados, archivo_de, opacidad_del_fundido, vida_del_retrato};
+use super::{
+    RetratosPintados, archivo_de, archivo_de_la_boca, opacidad_del_fundido, vida_del_retrato,
+};
+use crate::juego::boca::Boca;
 use crate::juego::gestos::{Gesto, GestoDeBrujula, GestoDeRo};
 use crate::juego::radio::MARCO_DEL_RETRATO;
 use crate::juego::transmisiones::{Hablante, Semblante};
@@ -12,6 +15,7 @@ fn semblante(gesto: Gesto, anterior: Option<Gesto>, tiempo: f32) -> Semblante {
         anterior,
         tiempo,
         reloj: 3.0,
+        boca: Boca::Cerrada,
     }
 }
 
@@ -114,4 +118,32 @@ fn los_archivos_siguen_el_nombre_de_cada_gesto() {
 #[test]
 fn en_calidad_baja_los_retratos_no_se_reducen() {
     assert!(Calidad::Bajo.lado_maximo_de_ilustracion() >= LADO_DE_LOS_RETRATOS);
+}
+
+#[test]
+fn al_hablar_cambia_la_boca_y_el_fundido_sigue_igual() {
+    let mut retratos = solo_la_seria_de_ro();
+    let seria = Gesto::Ro(GestoDeRo::Seria);
+    if let Some(casilla) = retratos.casilla_de_la_boca(seria, Boca::Abierta) {
+        *casilla = Some(IdIlustracion::de_prueba(9));
+    }
+    let hablando = |boca| Semblante {
+        boca,
+        ..semblante(seria, None, 1.0)
+    };
+    let cara = |boca| retratos.ilustraciones(&hablando(boca)).expect("retrato")[0].id;
+    assert_eq!(cara(Boca::Abierta), IdIlustracion::de_prueba(9));
+    assert_eq!(cara(Boca::Media), IdIlustracion::de_prueba(7));
+}
+
+#[test]
+fn cada_gesto_con_cara_tiene_dos_bocas_pintadas() {
+    let carpeta = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("recursos/texturas");
+    for gesto in Gesto::todos().filter(|gesto| gesto.hablante() != Hablante::Brujula) {
+        let pintadas = Boca::TODAS
+            .into_iter()
+            .filter(|boca| carpeta.join(archivo_de_la_boca(gesto, *boca)).exists())
+            .count();
+        assert_eq!(pintadas, 2, "{gesto:?}");
+    }
 }
