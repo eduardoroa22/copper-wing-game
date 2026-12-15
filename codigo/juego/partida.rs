@@ -181,7 +181,11 @@ impl Partida {
         );
         let piezas = amenazas.piezas();
         for pieza in TODAS_LAS_PIEZAS {
-            let de_esta_pieza = piezas.iter().copied().filter(|(otra, _, _)| *otra == pieza);
+            let ajuste = modelos.ajuste_de_pieza(pieza);
+            let de_esta_pieza = piezas
+                .iter()
+                .filter(|(otra, _, _)| *otra == pieza)
+                .map(|(otra, forma, fuerza)| (*otra, *forma * ajuste, *fuerza));
             let (quietas, destellando): (Vec<_>, Vec<_>) =
                 de_esta_pieza.partition(|(_, _, fuerza)| *fuerza <= 0.0);
             escena.agregar_varios_resaltados(

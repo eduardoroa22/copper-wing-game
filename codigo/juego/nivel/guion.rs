@@ -1,4 +1,5 @@
 use super::guion_de_la_incursion::{CAMARA, DIENTE_TRABADO, FUGA, INCURSION, SUCCION};
+use super::guion_de_los_ataques::{CONTACTO_A_LAS_SEIS, EMPACADORA, TOLVA, TOLVA_DERRIBADA};
 use crate::juego::gestos::Gesto;
 use crate::juego::gestos::GestoDeBrujula::{self, Azul, Roja, Verde};
 use crate::juego::gestos::GestoDeRo::{self, Alerta, Decidida, Sonrisa};
@@ -130,7 +131,7 @@ pub const AYUDA_PARA_REPETIR: &str = "ENTER: VOLVER A VOLAR";
 pub const COBRE_DERRIBADA: &str = "COBRE DERRIBADA";
 
 pub fn todas_las_frases() -> impl Iterator<Item = &'static Frase> {
-    let bloques: [&'static [Frase]; 13] = [
+    let bloques: [&'static [Frase]; 17] = [
         &TUTORIAL,
         &ENJAMBRE,
         &CULTIVOS,
@@ -144,6 +145,10 @@ pub fn todas_las_frases() -> impl Iterator<Item = &'static Frase> {
         &FUGA,
         &DIENTE_TRABADO,
         &FINAL,
+        &CONTACTO_A_LAS_SEIS,
+        &TOLVA,
+        &EMPACADORA,
+        &TOLVA_DERRIBADA,
     ];
     bloques.into_iter().flatten()
 }
@@ -152,10 +157,17 @@ pub fn todas_las_frases() -> impl Iterator<Item = &'static Frase> {
 mod pruebas {
     use super::{COSECHADORA, CULTIVOS, FINAL, FUMIGADORES, Frase, SILOS, TRILLADOR, TUTORIAL};
     use crate::juego::nivel::guion_de_la_incursion::{CAMARA, FUGA, INCURSION, SUCCION};
+    use crate::juego::nivel::guion_de_los_ataques::{
+        CONTACTO_A_LAS_SEIS, EMPACADORA, TOLVA, TOLVA_DERRIBADA,
+    };
     use crate::juego::transmisiones::Hablante;
 
-    fn bloques() -> [&'static [Frase]; 11] {
+    fn bloques() -> [&'static [Frase]; 15] {
         [
+            &CONTACTO_A_LAS_SEIS,
+            &TOLVA,
+            &EMPACADORA,
+            &TOLVA_DERRIBADA,
             &TUTORIAL,
             &CULTIVOS,
             &FUMIGADORES,

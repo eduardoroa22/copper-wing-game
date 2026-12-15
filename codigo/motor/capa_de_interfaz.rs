@@ -29,6 +29,7 @@ struct DatosDeInterfaz {
     secuestro: [f32; 4],
     incursion: [f32; 4],
     radio: [f32; 4],
+    retaguardia: [f32; 4],
 }
 
 pub struct CapaDeInterfaz {
@@ -79,6 +80,11 @@ fn datos_de(interfaz: &Interfaz, aspecto: f32, camara: &Camara) -> DatosDeInterf
             interfaz.tiempo_de_efectos,
             0.0,
         ],
+        retaguardia: if interfaz.oculta_indicadores {
+            [0.0; 4]
+        } else {
+            [interfaz.retaguardia, interfaz.lado_de_retaguardia, 0.0, 0.0]
+        },
         ..DatosDeInterfaz::zeroed()
     };
     let datos = match &interfaz.mira {

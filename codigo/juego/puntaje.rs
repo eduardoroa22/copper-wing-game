@@ -12,6 +12,11 @@ const PUNTOS_POR_LA_COSECHADORA: u32 = 5000;
 const PUNTOS_POR_ROCE_HEROICO: u32 = 50;
 const PUNTOS_POR_ENGRANAJE_ATASCADO: u32 = 300;
 const PUNTOS_POR_REGULADOR_ROTO: u32 = 500;
+const PUNTOS_POR_DESGRANADORA: u32 = 200;
+const PUNTOS_POR_EMPACADORA: u32 = 400;
+const PUNTOS_POR_ESCOTILLA: u32 = 250;
+const PUNTOS_POR_TOLVA: u32 = 1000;
+const PUNTOS_POR_PACA: u32 = 25;
 
 #[derive(Default)]
 pub struct Puntaje {
@@ -56,6 +61,11 @@ fn puntos_de(suceso: &Suceso) -> u32 {
         Suceso::RoceHeroico => PUNTOS_POR_ROCE_HEROICO,
         Suceso::EngranajeAtascado => PUNTOS_POR_ENGRANAJE_ATASCADO,
         Suceso::ReguladorRoto => PUNTOS_POR_REGULADOR_ROTO,
+        Suceso::DesgranadoraDerribada => PUNTOS_POR_DESGRANADORA,
+        Suceso::EmpacadoraDerribada => PUNTOS_POR_EMPACADORA,
+        Suceso::EscotillaRota => PUNTOS_POR_ESCOTILLA,
+        Suceso::TolvaDerribada => PUNTOS_POR_ESCOTILLA + PUNTOS_POR_TOLVA,
+        Suceso::PacaDeshecha => PUNTOS_POR_PACA,
         _ => 0,
     }
 }

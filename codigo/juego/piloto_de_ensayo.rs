@@ -136,6 +136,11 @@ impl Piloto {
                 empuje += huida(yo, segador.truncate(), 4.5) * 3.0;
             }
         }
+        for (centro, radio) in simulacion.amenazas.peligros() {
+            if centro.z > vista && centro.z < 4.0 {
+                empuje += huida(yo, centro.truncate(), radio + 3.5) * 3.0;
+            }
+        }
         let desvio = Vec2::new(self.azar.entre(-1.5, 1.5), self.azar.entre(-1.5, 1.5));
         let vista_interior = self.vista_del_interior();
         let seguro = simulacion
@@ -171,12 +176,16 @@ impl Piloto {
         let fumigadores = amenazas
             .fumigadores()
             .filter(|fumigador| fumigador.z > -200.0 && fumigador.z < -40.0);
+        let flota = amenazas
+            .blancos_de_la_flota()
+            .filter(|blanco| blanco.z > -220.0 && blanco.z < -30.0);
         debiles
             .chain(interiores)
             .chain(jefes)
             .chain(premios)
             .chain(segadores)
             .chain(fumigadores)
+            .chain(flota)
             .next()
             .map_or(Vec2::ZERO, Vec3::truncate)
     }

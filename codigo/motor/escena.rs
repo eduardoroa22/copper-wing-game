@@ -55,6 +55,8 @@ pub struct Interfaz {
     pub bruma: f32,
     pub flanco: f32,
     pub altura_del_flanco: f32,
+    pub retaguardia: f32,
+    pub lado_de_retaguardia: f32,
     pub secuestro: Option<Secuestro>,
     pub lineas_de_velocidad: f32,
     pub calor_ambiental: f32,

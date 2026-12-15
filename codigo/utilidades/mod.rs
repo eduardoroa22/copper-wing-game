@@ -3,6 +3,7 @@ mod geometria;
 mod imagen;
 mod matematica;
 mod onda;
+mod pasada;
 mod resultado;
 
 pub use azar::Azar;
@@ -13,4 +14,5 @@ pub use onda::{
     FRECUENCIA_DE_MUESTREO, barrido, estallido, fragor, mezclar, rafaga, retrasar,
     reverberar_metalico, ronroneo, zumbido,
 };
+pub use pasada::{Pasada, pasada};
 pub use resultado::Resultado;

@@ -17,6 +17,7 @@ struct Interfaz {
     secuestro: vec4<f32>,
     incursion: vec4<f32>,
     radio: vec4<f32>,
+    retaguardia: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> interfaz: Interfaz;

@@ -1,0 +1,27 @@
+use super::Nivel;
+use super::guion::Frase;
+use super::guion_de_los_ataques::{CONTACTO_A_LAS_SEIS, EMPACADORA, TOLVA, TOLVA_DERRIBADA};
+use crate::juego::sucesos::Suceso;
+
+fn bloque_para(suceso: Suceso) -> Option<&'static [Frase]> {
+    match suceso {
+        Suceso::AtaqueDesdeAtras => Some(&CONTACTO_A_LAS_SEIS),
+        Suceso::TolvaLlega => Some(&TOLVA),
+        Suceso::EmpacadoraLlega => Some(&EMPACADORA),
+        Suceso::TolvaDerribada => Some(&TOLVA_DERRIBADA),
+        _ => None,
+    }
+}
+
+impl Nivel {
+    pub(super) fn avisar_la_primera_vez(&mut self, suceso: Suceso) {
+        let Some(bloque) = bloque_para(suceso) else {
+            return;
+        };
+        if self.avisados.contains(&suceso) {
+            return;
+        }
+        self.avisados.push(suceso);
+        self.intercalar(bloque);
+    }
+}

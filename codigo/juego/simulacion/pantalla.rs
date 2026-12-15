@@ -9,16 +9,22 @@ const INTENSIDAD_APAGADA: f32 = 0.3;
 const ALTURA_DEL_OJO: f32 = 2.0;
 const ALEJAMIENTO_DEL_OJO: f32 = 9.0;
 const ALTURA_MAXIMA_DEL_FLANCO: f32 = 0.8;
+const ANCHO_DE_LA_RETAGUARDIA: f32 = 30.0;
 
 impl Simulacion {
     pub fn anotar_efectos_en(&self, interfaz: &mut Interfaz) {
         interfaz.bruma = self.efectos.bruma();
         self.anotar_la_incursion_en(interfaz);
+        let encendido = (self.persecucion.tiempo() * RITMO_DEL_PARPADEO).fract() < PARTE_ENCENDIDA;
+        let intensidad = if encendido { 1.0 } else { INTENSIDAD_APAGADA };
+        if let Some(lugar) = self.amenazas.aviso_trasero() {
+            let relativa = (lugar.x - self.persecucion.centro().x) / ANCHO_DE_LA_RETAGUARDIA;
+            interfaz.retaguardia = intensidad;
+            interfaz.lado_de_retaguardia = relativa.clamp(-1.0, 1.0);
+        }
         let Some((sentido, altura)) = self.amenazas.aviso_de_fumigador() else {
             return;
         };
-        let encendido = (self.persecucion.tiempo() * RITMO_DEL_PARPADEO).fract() < PARTE_ENCENDIDA;
-        let intensidad = if encendido { 1.0 } else { INTENSIDAD_APAGADA };
         interfaz.flanco = -sentido * intensidad;
         let camara = self.camara();
         let profundidad = ALEJAMIENTO_DEL_OJO - PROFUNDIDAD_DEL_FUMIGADOR;

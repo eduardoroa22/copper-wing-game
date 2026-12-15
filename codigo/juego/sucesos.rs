@@ -40,4 +40,13 @@ pub enum Suceso {
     ReguladorRoto,
     ChatarraAvisa,
     SalidaAlCielo,
+    AtaqueDesdeAtras,
+    TolvaLlega,
+    EmpacadoraLlega,
+    DesgranadoraDerribada,
+    EmpacadoraDerribada,
+    EscotillaRota,
+    TolvaDerribada,
+    TolvaEstrellada,
+    PacaDeshecha,
 }

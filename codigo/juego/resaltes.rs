@@ -54,8 +54,12 @@ pub fn resalte_de_cobre(marca_del_golpe: f32) -> Resalte {
 
 pub fn resalte_de_pieza(pieza: Pieza) -> Resalte {
     match pieza {
-        Pieza::Espantapajaros | Pieza::Fumigador => RESALTE_ENEMIGO,
-        Pieza::TerrazaFlotante => RESALTE_DEL_CAMPO,
+        Pieza::Espantapajaros
+        | Pieza::Fumigador
+        | Pieza::Desgranadora
+        | Pieza::Empacadora
+        | Pieza::Tolva => RESALTE_ENEMIGO,
+        Pieza::TerrazaFlotante | Pieza::Paca => RESALTE_DEL_CAMPO,
     }
 }
 

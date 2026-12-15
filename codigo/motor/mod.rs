@@ -59,6 +59,7 @@ pub use juego::{Estado, Juego};
 pub use modelo::DatosModelo;
 pub use moldeador::{Moldeador, Tinte};
 pub use pintor::Almacen;
+pub use recursos::ruta_de_modelo;
 pub use resalte::Resalte;
 pub use resplandor::Resplandor;
 pub use superposiciones::{Mira, Secuestro};

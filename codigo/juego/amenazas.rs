@@ -1,19 +1,21 @@
-use glam::{Mat4, Vec2, Vec3};
+mod consultas;
+mod numeros;
+
+use glam::{Vec2, Vec3};
 
 use super::cosechadora::{Cosechadora, Etapa};
 use super::cultivos::{Cultivos, Siembra};
 use super::enjambre::{Acoso, Enjambre};
+use super::flota::{Flota, Maniobras};
 use super::fumigadores::Fumigadores;
-use super::piezas::Piezas;
 use super::sucesos::Suceso;
 use super::trampa::atrapa;
 use super::trillador::Trillador;
-use crate::motor::Resplandor;
+
+pub use numeros::Numero;
 
 const VIDA_DEL_TRILLADOR: u32 = 95;
-const GROSOR_DE_LA_SENIAL: f32 = 0.5;
-const TAMANIO_DE_LA_SENIAL: f32 = 0.55;
-const GIRO_DE_LA_SENIAL: f32 = 2.5;
+const SEGADORES_POR_SUELTA: usize = 3;
 
 pub struct Baja {
     pub lugar: Vec3,
@@ -29,6 +31,7 @@ pub struct Blanco {
 
 pub struct Amenazas {
     enjambre: Enjambre,
+    flota: Flota,
     jefe: Option<Trillador>,
     cosechadora: Cosechadora,
     cultivos: Cultivos,
@@ -36,12 +39,14 @@ pub struct Amenazas {
     hay_siembra: bool,
     hay_fumigadores: bool,
     avance: f32,
+    armadas: bool,
 }
 
 impl Amenazas {
     pub fn nuevas() -> Self {
         Self {
             enjambre: Enjambre::nuevo(),
+            flota: Flota::nueva(),
             jefe: None,
             cosechadora: Cosechadora::nueva(),
             cultivos: Cultivos::nuevos(),
@@ -49,6 +54,7 @@ impl Amenazas {
             hay_siembra: false,
             hay_fumigadores: false,
             avance: 0.0,
+            armadas: true,
         }
     }
 
@@ -79,15 +85,12 @@ impl Amenazas {
     pub fn tragar_a_cobre(&mut self) {
         self.enjambre = Enjambre::nuevo();
         self.fumigadores = Fumigadores::nuevos();
+        self.flota.vaciar();
         self.cosechadora.tragar();
     }
 
     pub fn retirar_la_cosechadora(&mut self) {
         self.cosechadora.retirarse();
-    }
-
-    pub fn etapa_de_la_cosechadora(&self) -> Etapa {
-        self.cosechadora.etapa()
     }
 
     pub fn actualizar(&mut self, delta: f32, mut acoso: Acoso, sucesos: &mut Vec<Suceso>) {
@@ -113,6 +116,21 @@ impl Amenazas {
             trampa,
             sucesos,
         );
+        self.armadas = !acoso.hay_tregua;
+        let mut sueltas = Vec::new();
+        self.flota.actualizar(Maniobras {
+            delta,
+            avance: acoso.velocidad_de_avance,
+            objetivo,
+            disparos: &mut *acoso.disparos,
+            trampa,
+            sueltas: &mut sueltas,
+            sucesos,
+        });
+        for suelta in sueltas {
+            self.enjambre
+                .soltar(suelta, objetivo, SEGADORES_POR_SUELTA, self.armadas);
+        }
         acoso.hay_tregua =
             acoso.hay_tregua || self.jefe.is_some() || self.cosechadora_pide_tregua();
         self.enjambre.actualizar(delta, acoso);
@@ -148,14 +166,15 @@ impl Amenazas {
                 suceso,
             });
         }
-        self.cultivos
+        self.flota
             .recibir_disparo(punto, radio)
+            .or_else(|| self.cultivos.recibir_disparo(punto, radio))
             .or_else(|| self.fumigadores.recibir_disparo(punto, radio))
             .or_else(|| self.cosechadora.recibir_disparo(punto, radio))
     }
 
     pub fn embestir(&mut self, lugar: Vec3, radio: f32) -> Option<Vec3> {
-        if let Some(segador) = self.enjambre.derribar_en(lugar, radio) {
+        if let Some(segador) = self.enjambre.embestir(lugar, radio) {
             return Some(segador);
         }
         let jefe = self
@@ -163,115 +182,9 @@ impl Amenazas {
             .as_ref()
             .filter(|jefe| jefe.toca(lugar, radio))
             .map(Trillador::posicion);
-        jefe.or_else(|| self.cultivos.choca_con(lugar, radio))
+        jefe.or_else(|| self.flota.embestir(lugar, radio))
+            .or_else(|| self.cultivos.choca_con(lugar, radio))
             .or_else(|| self.fumigadores.choca_con(lugar, radio))
-    }
-
-    pub fn humo(&self) -> impl Iterator<Item = Resplandor> + '_ {
-        self.fumigadores.humo()
-    }
-
-    pub fn piezas(&self) -> Piezas {
-        let mut piezas = Piezas::new();
-        self.cultivos.agregar_piezas(&mut piezas);
-        self.fumigadores.agregar_piezas(&mut piezas);
-        piezas
-    }
-
-    pub fn balizas(&self) -> impl Iterator<Item = Resplandor> + '_ {
-        self.cultivos.balizas().chain(self.fumigadores.balizas())
-    }
-
-    pub fn resplandores_de_la_cosechadora(&self, centro_de_camara: Vec2) -> Vec<Resplandor> {
-        self.cosechadora.resplandores(centro_de_camara)
-    }
-
-    pub fn blancos(&self) -> Vec<Blanco> {
-        let avance = self.avance;
-        let quieto = Vec3::ZERO;
-        let jefe = self.jefe.iter().map(|jefe| Blanco {
-            centro: jefe.posicion(),
-            velocidad: quieto,
-            radio: jefe.radio(),
-        });
-        let debiles = self
-            .cosechadora
-            .puntos_debiles()
-            .into_iter()
-            .map(|debil| Blanco {
-                centro: debil.lugar,
-                velocidad: quieto,
-                radio: debil.radio,
-            });
-        self.enjambre
-            .blancos(avance)
-            .chain(jefe)
-            .chain(self.cultivos.blancos(avance))
-            .chain(self.fumigadores.blancos())
-            .chain(debiles)
-            .collect()
-    }
-
-    #[cfg(test)]
-    pub fn fumigadores(&self) -> impl Iterator<Item = Vec3> + '_ {
-        self.fumigadores.posiciones()
-    }
-
-    #[cfg(test)]
-    pub fn trillador(&self) -> Option<Vec3> {
-        self.jefe.as_ref().map(Trillador::posicion)
-    }
-
-    #[cfg(test)]
-    pub fn espantapajaros(&self) -> impl Iterator<Item = Vec3> + '_ {
-        self.cultivos.cabezas()
-    }
-
-    pub fn vida_del_jefe(&self) -> f32 {
-        self.jefe
-            .as_ref()
-            .map_or(self.cosechadora.vida_restante(), Trillador::vida_restante)
-    }
-
-    pub fn aviso_de_fumigador(&self) -> Option<(f32, f32)> {
-        self.fumigadores.aviso()
-    }
-
-    pub fn destello_del_jefe(&self) -> f32 {
-        self.jefe.as_ref().map_or(0.0, Trillador::destello)
-    }
-
-    pub fn hay_trillador(&self) -> bool {
-        self.jefe.is_some()
-    }
-
-    pub fn segadores(&self) -> impl Iterator<Item = Mat4> + '_ {
-        self.enjambre.transformaciones()
-    }
-
-    pub fn jefes(&self) -> impl Iterator<Item = Mat4> + '_ {
-        self.jefe.iter().map(Trillador::transformacion)
-    }
-
-    pub fn cosechadora(&self, centro_de_camara: Vec2) -> Mat4 {
-        self.cosechadora.transformacion(centro_de_camara)
-    }
-
-    pub fn lejania_de_la_cosechadora(&self) -> f32 {
-        self.cosechadora.lejania()
-    }
-
-    pub fn seniales_de_puntos_debiles(&self) -> impl Iterator<Item = Mat4> {
-        let giro = self.cosechadora.tiempo_en_etapa() * GIRO_DE_LA_SENIAL;
-        self.cosechadora
-            .puntos_debiles()
-            .into_iter()
-            .map(move |debil| {
-                let lado = debil.radio * TAMANIO_DE_LA_SENIAL * (1.0 + 0.15 * (giro * 2.0).sin());
-                Mat4::from_translation(debil.lugar + Vec3::Z * 2.0)
-                    * Mat4::from_rotation_z(giro)
-                    * Mat4::from_scale(Vec3::new(lado, lado, GROSOR_DE_LA_SENIAL))
-            })
     }
 
     fn cosechadora_pide_tregua(&self) -> bool {

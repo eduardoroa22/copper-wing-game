@@ -36,6 +36,11 @@ struct Resumen {
     golpes_en_la_incursion: f32,
     roces_heroicos: f32,
     engranajes_atascados: f32,
+    desgranadoras: f32,
+    empacadoras: f32,
+    escotillas: f32,
+    tolvas: f32,
+    pacas: f32,
 }
 
 fn contar(sucesos: &[Suceso], buscado: Suceso) -> f32 {
@@ -78,6 +83,7 @@ fn jugar_una_partida(destreza: Destreza, semilla: u32, resumen: &mut Resumen) {
         resumen.espantapajaros += contar(&sucesos, Suceso::EspantapajarosDerribado);
         resumen.fumigadores += contar(&sucesos, Suceso::FumigadorDerribado)
             + contar(&sucesos, Suceso::FumigadorDerribadoATiempo);
+        anotar_la_flota(&sucesos, resumen);
         if sucesos.contains(&Suceso::JefeAparece) && llegada_del_trillador.is_none() {
             llegada_del_trillador = Some(tiempo);
             resumen.vieron_al_trillador += 1.0;
@@ -124,6 +130,14 @@ fn anotar_la_incursion(sucesos: &[Suceso], dentro: &mut bool, resumen: &mut Resu
     }
 }
 
+fn anotar_la_flota(sucesos: &[Suceso], resumen: &mut Resumen) {
+    resumen.desgranadoras += contar(sucesos, Suceso::DesgranadoraDerribada);
+    resumen.empacadoras += contar(sucesos, Suceso::EmpacadoraDerribada);
+    resumen.escotillas += contar(sucesos, Suceso::EscotillaRota);
+    resumen.tolvas += contar(sucesos, Suceso::TolvaDerribada);
+    resumen.pacas += contar(sucesos, Suceso::PacaDeshecha);
+}
+
 fn resumen_abierto(llegada: Option<f32>) -> bool {
     llegada.is_some_and(|momento| !momento.is_nan())
 }
@@ -160,6 +174,14 @@ fn informar(destreza: Destreza, resumen: &Resumen) {
         "  derribados por partida: espantapajaros {:.1} | fumigadores {:.1}",
         promedio(resumen.espantapajaros, partidas),
         promedio(resumen.fumigadores, partidas),
+    );
+    println!(
+        "  flota por partida: desgranadoras {:.1} | empacadoras {:.1} | escotillas {:.1} | tolvas {:.1} | pacas {:.1}",
+        promedio(resumen.desgranadoras, partidas),
+        promedio(resumen.empacadoras, partidas),
+        promedio(resumen.escotillas, partidas),
+        promedio(resumen.tolvas, partidas),
+        promedio(resumen.pacas, partidas),
     );
     println!(
         "  trillador: lo ven {:.0} % | lo derriban {:.0} % | tardan {:.0} s",
