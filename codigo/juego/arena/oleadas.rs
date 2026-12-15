@@ -21,6 +21,8 @@ pub enum Turno {
     Oleada(usize),
     Jefe,
     Despejado,
+    Asedio,
+    Sitiada,
 }
 
 impl Arena {
@@ -54,7 +56,7 @@ impl Arena {
                 self.pasar_a(Fase::Alineacion);
                 sucesos.push(Suceso::ArenaDespejada);
             }
-            Turno::Despejado => {}
+            Turno::Despejado | Turno::Asedio | Turno::Sitiada => {}
         }
     }
 

@@ -48,9 +48,7 @@ fn componer_el_conducto(simulacion: &Simulacion, modelos: &Modelos, escena: &mut
 
 fn componer_la_succion(simulacion: &Simulacion, modelos: &Modelos, escena: &mut Escena) {
     let incursion = &simulacion.incursion;
-    let forma = simulacion
-        .amenazas
-        .cosechadora(simulacion.persecucion.centro());
+    let forma = simulacion.forma_de_la_cosechadora();
     let tamanio = forma.x_axis.truncate().length();
     let avance = incursion.avance_de_la_succion();
     let boca = Resplandor::redondo(

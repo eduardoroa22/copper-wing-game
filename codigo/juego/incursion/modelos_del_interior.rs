@@ -66,6 +66,7 @@ pub enum Parte {
     Baliza,
     Marco,
     Soporte,
+    Semilla,
 }
 
 pub trait Lienzo {
@@ -102,6 +103,7 @@ impl LienzoDeEscena<'_> {
             Parte::Baliza => self.modelos.luz_de_emergencia,
             Parte::Marco => self.modelos.acero_del_conducto,
             Parte::Soporte => self.modelos.costilla_del_conducto,
+            Parte::Semilla => self.modelos.semilla_dorada,
         }
     }
 }

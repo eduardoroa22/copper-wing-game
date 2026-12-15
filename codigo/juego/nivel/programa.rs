@@ -84,11 +84,6 @@ pub const SILOS: [(f32, Numero); 4] = [
     (58.0, junto_a_la_pared(Lado::Izquierda)),
 ];
 
-pub const COSECHADORA: [(f32, Numero); 2] = [
-    (3.0, Numero::Tolva { sueltas: 0 }),
-    (11.0, Numero::Tolva { sueltas: 0 }),
-];
-
 #[derive(Default)]
 pub struct Programa {
     numeros: Vec<(f32, Numero)>,
@@ -108,8 +103,7 @@ impl Programa {
                 .map(|(momento, numero)| (momento - adelanto, *numero))
                 .collect(),
             Sector::Silos => SILOS.to_vec(),
-            Sector::Cosechadora => COSECHADORA.to_vec(),
-            Sector::Arena | Sector::Incursion | Sector::Final => Vec::new(),
+            Sector::Arena | Sector::Cosechadora | Sector::Incursion | Sector::Final => Vec::new(),
         };
         Self {
             numeros,

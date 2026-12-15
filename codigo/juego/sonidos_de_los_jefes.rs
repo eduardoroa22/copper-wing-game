@@ -2,14 +2,17 @@ use super::sucesos::Suceso;
 use crate::motor::{Altavoz, IdSonido};
 use crate::utilidades::{Azar, barrido, estallido, mezclar, zumbido};
 
-pub struct SonidosDelTrillador {
+pub struct SonidosDeLosJefes {
     acelera: IdSonido,
     prepara: IdSonido,
     puas: IdSonido,
     vapor: IdSonido,
+    ojo: IdSonido,
+    tambor: IdSonido,
+    freno: IdSonido,
 }
 
-pub fn ondas_del_trillador(azar: &mut Azar) -> [Vec<f32>; 4] {
+pub fn ondas_de_los_jefes(azar: &mut Azar) -> [Vec<f32>; 7] {
     [
         mezclar(
             &zumbido(60.0, 380.0, 1.2, 0.16, 22.0),
@@ -27,17 +30,32 @@ pub fn ondas_del_trillador(azar: &mut Azar) -> [Vec<f32>; 4] {
             &estallido(2.2, 0.75, 0.3, azar),
             &barrido(380.0, 60.0, 1.6, 0.26),
         ),
+        mezclar(
+            &barrido(520.0, 1480.0, 1.1, 0.12),
+            &zumbido(260.0, 740.0, 1.1, 0.12, 18.0),
+        ),
+        mezclar(
+            &zumbido(48.0, 130.0, 1.8, 0.22, 11.0),
+            &estallido(1.2, 0.2, 0.2, azar),
+        ),
+        mezclar(
+            &barrido(300.0, 45.0, 1.1, 0.26),
+            &estallido(0.6, 0.5, 0.16, azar),
+        ),
     ]
 }
 
-impl SonidosDelTrillador {
+impl SonidosDeLosJefes {
     pub fn crear(altavoz: &mut Altavoz, azar: &mut Azar) -> Self {
-        let [acelera, prepara, puas, vapor] = ondas_del_trillador(azar);
+        let [acelera, prepara, puas, vapor, ojo, tambor, freno] = ondas_de_los_jefes(azar);
         Self {
             acelera: altavoz.registrar(&acelera),
             prepara: altavoz.registrar(&prepara),
             puas: altavoz.registrar(&puas),
             vapor: altavoz.registrar(&vapor),
+            ojo: altavoz.registrar(&ojo),
+            tambor: altavoz.registrar(&tambor),
+            freno: altavoz.registrar(&freno),
         }
     }
 
@@ -47,6 +65,9 @@ impl SonidosDelTrillador {
             Suceso::JefePreparaPuas => Some(self.prepara),
             Suceso::JefeLanzaPuas => Some(self.puas),
             Suceso::JefeSobrecalentado => Some(self.vapor),
+            Suceso::OjoApunta => Some(self.ojo),
+            Suceso::TamborAlDescubierto => Some(self.tambor),
+            Suceso::TamborFrenado => Some(self.freno),
             _ => None,
         }
     }
@@ -54,12 +75,12 @@ impl SonidosDelTrillador {
 
 #[cfg(test)]
 mod pruebas {
-    use super::ondas_del_trillador;
+    use super::ondas_de_los_jefes;
     use crate::utilidades::Azar;
 
     #[test]
-    fn los_sonidos_del_trillador_suenan_sin_saturar() {
-        for (indice, onda) in ondas_del_trillador(&mut Azar::nuevo(7)).iter().enumerate() {
+    fn los_sonidos_de_los_jefes_suenan_sin_saturar() {
+        for (indice, onda) in ondas_de_los_jefes(&mut Azar::nuevo(7)).iter().enumerate() {
             let pico = onda
                 .iter()
                 .fold(0.0f32, |pico, valor| pico.max(valor.abs()));

@@ -34,6 +34,7 @@ pub struct Modelos {
     pub brujula: IdModelo,
     pub silo: IdModelo,
     pub cosechadora: IdModelo,
+    pub tambor: IdModelo,
     pub segador: IdModelo,
     pub trillador: ModelosDelTrillador,
     pub bidon: IdModelo,
@@ -63,6 +64,7 @@ impl Modelos {
             brujula: almacen.cargar_modelo("brujula.glb")?,
             silo: almacen.cargar_modelo("silo_flotante.glb")?,
             cosechadora: almacen.cargar_modelo("cosechadora.glb")?,
+            tambor: almacen.cargar_modelo("cosechadora_tambor.glb")?,
             segador: almacen.cargar_modelo("segador.glb")?,
             trillador: ModelosDelTrillador {
                 cuerpo: almacen.cargar_modelo("trillador.glb")?,

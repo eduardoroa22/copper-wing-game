@@ -3,6 +3,7 @@ mod guion;
 mod guion_de_la_arena;
 mod guion_de_la_incursion;
 mod guion_de_los_ataques;
+mod guion_del_asedio;
 mod guion_del_trillador;
 mod programa;
 #[cfg(test)]
@@ -40,7 +41,6 @@ const ARENA_CON_TUTORIAL: f32 = 95.0;
 const ARENA_SIN_TUTORIAL: f32 = 60.0;
 const ESPERA_TRAS_LA_ARENA: f32 = 5.0;
 const DURACION_DE_LOS_SILOS: f32 = 75.0;
-const LLEGADA_DE_LA_COSECHADORA: f32 = 6.0;
 const VELOCIDAD_EN_LOS_SILOS: f32 = 1.2;
 const CAMBIO_DE_VELOCIDAD: f32 = 3.0;
 pub const MOMENTO_DE_LOS_ROTULOS: f32 = 16.0;
@@ -71,7 +71,6 @@ pub struct Nivel {
     frases: Vec<(f32, &'static Frase)>,
     dichas: usize,
     vuelta_al_riel: Option<f32>,
-    cosechadora_convocada: bool,
     programa: Programa,
     avisados: Vec<Suceso>,
 }
@@ -97,7 +96,6 @@ impl Nivel {
             frases: Vec::new(),
             dichas: 0,
             vuelta_al_riel: None,
-            cosechadora_convocada: false,
             programa: Programa::default(),
             avisados: Vec::new(),
         }
@@ -123,12 +121,6 @@ impl Nivel {
             Sector::Silos if self.tiempo >= DURACION_DE_LOS_SILOS => {
                 self.entrar(Sector::Cosechadora);
             }
-            Sector::Cosechadora
-                if !self.cosechadora_convocada && self.tiempo >= LLEGADA_DE_LA_COSECHADORA =>
-            {
-                self.cosechadora_convocada = true;
-                mando.amenazas.convocar_cosechadora(mando.sucesos);
-            }
             _ => {}
         }
     }
@@ -142,7 +134,9 @@ impl Nivel {
                 Suceso::CompuertaDeFuga => self.interrumpir_con(&FUGA),
                 Suceso::EngranajeAtascado => self.intercalar(&DIENTE_TRABADO),
                 Suceso::CosechadoraVencida => self.entrar(Sector::Final),
-                Suceso::ArenaAbierta => self.interrumpir_con(&RUMBO_LIBRE),
+                Suceso::ArenaAbierta if self.sector == Sector::Arena => {
+                    self.interrumpir_con(&RUMBO_LIBRE);
+                }
                 Suceso::ArenaDespejada => self.interrumpir_con(&CAMPO_DESPEJADO),
                 Suceso::ArenaCerrada => self.vuelta_al_riel = Some(ESPERA_TRAS_LA_ARENA),
                 Suceso::JefeAparece => self.interrumpir_con(&TRILLADOR),
@@ -156,8 +150,8 @@ impl Nivel {
             Sector::Campos => {
                 self.tiempo >= self.segun_tutorial(OLEADAS_CON_TUTORIAL, OLEADAS_SIN_TUTORIAL)
             }
-            Sector::Silos | Sector::Cosechadora => true,
-            Sector::Arena | Sector::Incursion | Sector::Final => false,
+            Sector::Silos => true,
+            Sector::Arena | Sector::Cosechadora | Sector::Incursion | Sector::Final => false,
         }
     }
 

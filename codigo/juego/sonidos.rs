@@ -1,7 +1,7 @@
 use super::incursion::SonidosDelInterior;
 use super::sonidos_de_la_arena::SonidosDeLaArena;
 use super::sonidos_de_la_carga::SonidosDeLaCarga;
-use super::sonidos_del_trillador::SonidosDelTrillador;
+use super::sonidos_de_los_jefes::SonidosDeLosJefes;
 use super::sucesos::Suceso;
 use crate::motor::{Altavoz, IdBucle, IdSonido};
 use crate::utilidades::{Azar, Pasada, barrido, estallido, mezclar, pasada, ronroneo, zumbido};
@@ -60,7 +60,7 @@ pub struct Sonidos {
     interior: SonidosDelInterior,
     carga: SonidosDeLaCarga,
     arena: SonidosDeLaArena,
-    trillador: SonidosDelTrillador,
+    jefes: SonidosDeLosJefes,
     dentro: bool,
 }
 
@@ -170,7 +170,7 @@ impl Sonidos {
             interior,
             carga: SonidosDeLaCarga::crear(altavoz, &mut azar),
             arena: SonidosDeLaArena::crear(altavoz, &mut azar),
-            trillador: SonidosDelTrillador::crear(altavoz, &mut azar),
+            jefes: SonidosDeLosJefes::crear(altavoz, &mut azar),
             dentro: false,
         }
     }
@@ -263,7 +263,7 @@ impl Sonidos {
                     .carga
                     .de(suceso)
                     .or_else(|| self.arena.de(suceso))
-                    .or_else(|| self.trillador.de(suceso));
+                    .or_else(|| self.jefes.de(suceso));
             }
         };
         Some(sonido)

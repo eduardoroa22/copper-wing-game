@@ -36,7 +36,7 @@ impl Presa<'_> {
 
     pub fn tirar_desde(&mut self, origen: Vec3, rapidez: f32) {
         let hacia = self.encuentro_desde(origen, rapidez) - origen;
-        self.lanzar(origen, hacia, rapidez);
+        self.tirar_hacia(origen, hacia, rapidez);
     }
 
     pub fn tirar_en_abanico(&mut self, origen: Vec3, cuantos: usize, abertura: f32, rapidez: f32) {
@@ -44,11 +44,11 @@ impl Presa<'_> {
         for indice in 0..cuantos {
             let parte = indice as f32 / (cuantos.max(2) - 1) as f32 - 0.5;
             let giro = Quat::from_rotation_y(parte * abertura);
-            self.lanzar(origen, giro * hacia, rapidez);
+            self.tirar_hacia(origen, giro * hacia, rapidez);
         }
     }
 
-    fn lanzar(&mut self, origen: Vec3, hacia: Vec3, rapidez: f32) {
+    pub fn tirar_hacia(&mut self, origen: Vec3, hacia: Vec3, rapidez: f32) {
         let velocidad = hacia.normalize_or(Vec3::Z) * rapidez;
         self.disparos.lanzar(
             self.marco.a_la_nave(origen),

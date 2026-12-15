@@ -1,4 +1,4 @@
-use glam::Vec2;
+use glam::{Mat4, Vec2};
 
 use super::Simulacion;
 use crate::juego::arena::{Arena, InicioDeArena, Orden, PasoDeArena};
@@ -15,12 +15,15 @@ const ANCHO_DEL_AVISO: f32 = 60.0;
 
 impl Simulacion {
     pub fn desde_la_arena(inicio: InicioDeArena) -> Self {
-        let mut simulacion = Self::empezar(Nivel::desde(Sector::Arena));
-        simulacion.arena = Some(match inicio {
-            InicioDeArena::Riel => Arena::desde_el_riel(),
-            InicioDeArena::Trillador => Arena::ante_el_trillador(),
-            InicioDeArena::Salida => Arena::ya_despejada(),
-        });
+        let (sector, arena) = match inicio {
+            InicioDeArena::Riel => (Sector::Arena, Arena::desde_el_riel()),
+            InicioDeArena::Trillador => (Sector::Arena, Arena::ante_el_trillador()),
+            InicioDeArena::Salida => (Sector::Arena, Arena::ya_despejada()),
+            InicioDeArena::Nodriza => (Sector::Cosechadora, Arena::ante_la_nodriza()),
+            InicioDeArena::Tambor => (Sector::Cosechadora, Arena::ante_el_tambor()),
+        };
+        let mut simulacion = Self::empezar(Nivel::desde(sector));
+        simulacion.entrar_en(arena);
         simulacion
     }
 
@@ -41,11 +44,33 @@ impl Simulacion {
             self.entrar_en(Arena::desde_el_riel());
             self.tiros_enemigos.vaciar();
         }
+        if sector == Sector::Cosechadora {
+            self.preparar_el_asedio();
+            self.tiros_enemigos.vaciar();
+        }
     }
 
     pub(super) fn entrar_en(&mut self, mut arena: Arena) {
         arena.ajustar_densidad(self.presupuesto.densidad_de_particulas);
         self.arena = Some(arena);
+    }
+
+    pub(super) fn preparar_el_asedio(&mut self) {
+        self.entrar_en(Arena::ante_la_nodriza());
+        self.amenazas.esconder_la_cosechadora();
+    }
+
+    pub fn hay_asedio(&self) -> bool {
+        self.arena.as_ref().is_some_and(Arena::hay_asedio)
+    }
+
+    pub fn forma_de_la_cosechadora(&self) -> Mat4 {
+        let en_la_arena = self
+            .arena
+            .as_ref()
+            .and_then(Arena::formas_de_la_nodriza)
+            .map(|formas| formas.casco);
+        en_la_arena.unwrap_or_else(|| self.amenazas.cosechadora(self.persecucion.centro()))
     }
 
     pub(super) fn preparar_la_arena(&mut self) {

@@ -22,9 +22,8 @@ impl Simulacion {
         let mut simulacion = match acto {
             ActoInterior::Inactivo | ActoInterior::Succion => {
                 let mut simulacion = Self::empezar(Nivel::desde(Sector::Cosechadora));
-                simulacion.amenazas.abrir_la_boca();
-                simulacion.sucesos.push(Suceso::BocaAbierta);
-                simulacion.cerrar_sucesos();
+                simulacion.entrar_en(Arena::con_la_boca_abierta());
+                simulacion.avanzar(&Entrada::default(), CUADRO_DE_DEPURACION);
                 simulacion
             }
             _ => {
@@ -55,11 +54,13 @@ impl Simulacion {
     }
 
     pub fn vida_del_jefe(&self) -> f32 {
-        let en_la_arena = self.arena.as_ref().map_or(0.0, Arena::vida_del_jefe);
-        self.amenazas
-            .vida_del_jefe()
-            .max(self.incursion.vida_de_reguladores())
-            .max(en_la_arena)
+        let arena = self.arena.as_ref();
+        let del_trillador = arena.map_or(0.0, Arena::vida_del_jefe);
+        let de_la_nodriza = arena.map_or(0.0, Arena::vida_de_la_nodriza);
+        self.incursion
+            .vida_de_reguladores()
+            .max(del_trillador)
+            .max(de_la_nodriza)
     }
 
     pub fn hay_trillador(&self) -> bool {
@@ -148,6 +149,8 @@ impl Simulacion {
     }
 
     fn entrar_al_interior(&mut self) {
+        self.arena = None;
+        self.nave.inclinar(0.0);
         self.tunel.abrir();
         self.amenazas.tragar_a_cobre();
         self.silos.vaciar();

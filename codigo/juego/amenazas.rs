@@ -3,7 +3,7 @@ mod numeros;
 
 use glam::Vec3;
 
-use super::cosechadora::{Cosechadora, Etapa};
+use super::cosechadora::Cosechadora;
 use super::cultivos::{Cultivos, Siembra};
 use super::enjambre::{Acoso, Enjambre};
 use super::flota::{Flota, Maniobras};
@@ -65,16 +65,8 @@ impl Amenazas {
         self.flota.vaciar();
     }
 
-    pub fn convocar_cosechadora(&mut self, sucesos: &mut Vec<Suceso>) {
-        if self.cosechadora.etapa() == Etapa::Lejana {
-            self.cosechadora.convocar(0);
-            sucesos.push(Suceso::CosechadoraLlega);
-        }
-    }
-
-    pub fn abrir_la_boca(&mut self) {
-        self.cosechadora.convocar(0);
-        self.cosechadora.abrir_la_boca();
+    pub fn esconder_la_cosechadora(&mut self) {
+        self.cosechadora.asediar();
     }
 
     pub fn tragar_a_cobre(&mut self) {
@@ -88,12 +80,11 @@ impl Amenazas {
         self.cosechadora.retirarse();
     }
 
-    pub fn actualizar(&mut self, delta: f32, mut acoso: Acoso, sucesos: &mut Vec<Suceso>) {
+    pub fn actualizar(&mut self, delta: f32, acoso: Acoso, sucesos: &mut Vec<Suceso>) {
         let objetivo = acoso.objetivo;
         let trampa = acoso.trampa;
         self.avance = acoso.velocidad_de_avance;
-        self.cosechadora
-            .actualizar(delta, objetivo, &mut *acoso.disparos);
+        self.cosechadora.actualizar(delta);
         let siembra = Siembra {
             velocidad_de_avance: acoso.velocidad_de_avance,
             hay_siembra: self.hay_siembra,
@@ -125,7 +116,6 @@ impl Amenazas {
             self.enjambre
                 .soltar(suelta, objetivo, SEGADORES_POR_SUELTA, self.armadas);
         }
-        acoso.hay_tregua = acoso.hay_tregua || self.cosechadora_pide_tregua();
         self.enjambre.actualizar(delta, acoso);
     }
 
@@ -140,7 +130,6 @@ impl Amenazas {
             .recibir_disparo(punto, radio)
             .or_else(|| self.cultivos.recibir_disparo(punto, radio))
             .or_else(|| self.fumigadores.recibir_disparo(punto, radio))
-            .or_else(|| self.cosechadora.recibir_disparo(punto, radio))
     }
 
     pub fn embestir(&mut self, lugar: Vec3, radio: f32) -> Option<Vec3> {
@@ -151,12 +140,5 @@ impl Amenazas {
             .embestir(lugar, radio)
             .or_else(|| self.cultivos.choca_con(lugar, radio))
             .or_else(|| self.fumigadores.choca_con(lugar, radio))
-    }
-
-    fn cosechadora_pide_tregua(&self) -> bool {
-        !matches!(
-            self.cosechadora.etapa(),
-            Etapa::Lejana | Etapa::Compuertas | Etapa::Interior
-        )
     }
 }

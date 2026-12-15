@@ -5,8 +5,8 @@ use crate::juego::arena::pilotaje::RADIO_DEL_CERCO;
 use crate::juego::arena::presa::Presa;
 use crate::juego::sucesos::Suceso;
 
-pub const VIDA: u32 = 340;
-const TOPE_POR_APERTURA: u32 = 160;
+pub const VIDA: u32 = 300;
+const TOPE_POR_APERTURA: u32 = 140;
 const DANIO_AL_NUCLEO: u32 = 20;
 const DANIO_A_LA_ESPALDA: u32 = 4;
 const DANIO_AL_BLINDAJE: u32 = 1;

@@ -17,6 +17,7 @@ pub fn temblor_de(suceso: Suceso) -> Option<f32> {
             Some(0.90)
         }
         Suceso::JefeEmbiste => Some(0.2),
+        Suceso::TamborAlDescubierto => Some(0.4),
         Suceso::JefeSobrecalentado => Some(0.3),
         Suceso::Derrape => Some(0.08),
         Suceso::Sacacorchos => Some(0.16),

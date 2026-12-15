@@ -65,6 +65,11 @@ impl Terreno {
         Self { islas, silos }
     }
 
+    pub fn despejar(&mut self, estorba: impl Fn(Vec3) -> bool) {
+        self.islas.retain(|isla| !estorba(isla.suelo));
+        self.silos.retain(|silo| !estorba(silo.posicion));
+    }
+
     pub fn actualizar(&mut self, delta: f32) {
         for silo in &mut self.silos {
             silo.avanzar(0.0, delta);

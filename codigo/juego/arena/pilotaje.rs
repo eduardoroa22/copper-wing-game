@@ -57,6 +57,9 @@ pub struct Pilotaje {
     vuelta: Option<VueltaEnU>,
     cerco: f32,
     sentido_del_cerco: f32,
+    centro: Vec3,
+    radio: f32,
+    muro: fn(Vec3) -> Vec3,
 }
 
 impl Pilotaje {
@@ -74,7 +77,27 @@ impl Pilotaje {
             vuelta: None,
             cerco: 0.0,
             sentido_del_cerco: 1.0,
+            centro: Vec3::ZERO,
+            radio: RADIO_DEL_CERCO,
+            muro: |lugar| lugar,
         }
+    }
+
+    pub fn levantar_muro(&mut self, muro: fn(Vec3) -> Vec3) {
+        self.muro = muro;
+    }
+
+    pub fn acotar(&mut self, centro: Vec3, radio: f32) {
+        self.centro = centro;
+        self.radio = radio;
+    }
+
+    pub fn radio_del_cerco(&self) -> f32 {
+        self.radio
+    }
+
+    pub fn centro_del_cerco(&self) -> Vec3 {
+        self.centro
     }
 
     pub fn gobernar(&mut self, gobierno: Gobierno) {
@@ -108,6 +131,7 @@ impl Pilotaje {
         self.marco.lugar += self.marco.rumbo() * orden.velocidad * delta
             + self.marco.giro() * recentrado.extend(0.0);
         self.nivelar_la_altura(delta);
+        self.marco.lugar = (self.muro)(self.marco.lugar);
         self.medir_el_movimiento(paso, self.marco.cabeceo - cabeceo_previo, delta);
         self.marco.traslado_desde(&antes, recentrado)
     }
@@ -118,7 +142,7 @@ impl Pilotaje {
             let sentido = if sentido.abs() > 0.1 {
                 sentido
             } else {
-                -self.error_hacia(-self.marco.lugar)
+                -self.error_hacia(self.centro - self.marco.lugar)
             };
             self.vuelta = Some(VueltaEnU::hacia(sentido));
         }
@@ -208,14 +232,18 @@ impl Pilotaje {
         if self.vuelta.is_some() {
             return 0.0;
         }
-        let distancia = self.marco.lugar.with_y(0.0).length();
-        let lejania = avance_entre(distancia, INICIO_DEL_VIRAJE, RADIO_DEL_CERCO);
-        let error = self.error_hacia(-self.marco.lugar).abs();
+        let distancia = (self.marco.lugar - self.centro).with_y(0.0).length();
+        let lejania = avance_entre(
+            distancia,
+            self.radio * INICIO_DEL_VIRAJE / RADIO_DEL_CERCO,
+            self.radio,
+        );
+        let error = self.error_hacia(self.centro - self.marco.lugar).abs();
         lejania * avance_entre(error, PI * 0.2, PI * 0.45)
     }
 
     fn giro_hacia_el_centro(&mut self) -> f32 {
-        let error = self.error_hacia(-self.marco.lugar);
+        let error = self.error_hacia(self.centro - self.marco.lugar);
         if self.cerco <= 0.0 {
             self.sentido_del_cerco = if error < 0.0 { -1.0 } else { 1.0 };
         }

@@ -83,7 +83,7 @@ impl Efectos {
             | Suceso::EscotillaRota => (40, 28.0, 8.0),
             Suceso::PacaDeshecha => (14, 14.0, 4.0),
             Suceso::TolvaDerribada => (140, 45.0, 20.0),
-            Suceso::PuntoDebilRoto | Suceso::BocaAbierta => (140, 45.0, 20.0),
+            Suceso::PuntoDebilRoto | Suceso::TamborAlDescubierto => (140, 45.0, 20.0),
             Suceso::JefeDerribado => (220, 45.0, 24.0),
             Suceso::CosechadoraVencida => (300, 65.0, 45.0),
             Suceso::SalidaAlCielo => (180, 70.0, 60.0),
