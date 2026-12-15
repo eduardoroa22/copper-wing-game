@@ -18,5 +18,5 @@ fn vertice(@builtin(vertex_index) indice: u32) -> SalidaVertice {
 
 @fragment
 fn fragmento(entrada: SalidaVertice) -> @location(0) vec4<f32> {
-    return textureSample(imagen, muestreador, entrada.coordenada);
+    return vec4<f32>(textureSample(imagen, muestreador, entrada.coordenada).rgb, 1.0);
 }

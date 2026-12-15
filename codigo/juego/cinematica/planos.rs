@@ -7,12 +7,13 @@ use super::actuacion_de_ro::actuacion_de_ro;
 use super::brujula::{forma_de_brujula, ojo_de_brujula};
 use super::camaras::camara_en;
 use super::despegue::poner_despegue;
+use super::farol::luz_del_farol;
 use super::guion::{
     INICIO_DE_LA_LLEGADA, INICIO_DE_LA_SOMBRA, INICIO_DEL_AVISO, SALIDA_DEL_ENJAMBRE,
 };
+use super::polvo_dorado::polvo_dorado;
 use super::puestos::{TAMANIO_DE_COBRE, forma_de_ro, giro_de_cobre, lugar_de_cobre};
 use super::sombras::sombras_de_contacto;
-use super::taller::Taller;
 use crate::juego::escenario::forma_de_la_terraza;
 use crate::motor::{Escena, Resalte, Resplandor};
 use crate::utilidades::{Azar, avance_entre};
@@ -49,7 +50,7 @@ pub fn componer_plano(escena: &mut Escena, reparto: &Reparto, tiempo: f32) {
     escena.agregar_resplandores(sombras_de_contacto(tiempo).into_iter());
     poner_decorado(escena, reparto);
     reparto.taller.poner(escena, &reparto.modelos, tiempo);
-    escena.agregar_resplandor(Taller::luz_del_farol(parpadeo_del_farol(tiempo)));
+    escena.agregar_resplandor(luz_del_farol(parpadeo_del_farol(tiempo)));
     escena.agregar(
         reparto.modelos.nave,
         Mat4::from_translation(lugar_de_cobre(tiempo))
@@ -65,6 +66,7 @@ pub fn componer_plano(escena: &mut Escena, reparto: &Reparto, tiempo: f32) {
         poner_invasion(escena, reparto, tiempo);
     }
     poner_despegue(escena, tiempo);
+    escena.agregar_resplandores(polvo_dorado(tiempo).into_iter());
     escena.camara = camara;
 }
 

@@ -7,10 +7,16 @@ use super::campo_de_silos::CampoDeSilos;
 use super::cosechadora::Cosechadora;
 use super::modelos::Modelos;
 use super::propulsor::{Empuje, Tobera, componer_tobera, muestras_para};
-use crate::motor::{Camara, Entrada, Escena, Interfaz, Panel, Presupuesto, Resalte, Tecla, Texto};
+use crate::motor::{
+    Camara, Entrada, Escena, Ilustracion, Interfaz, Panel, Presupuesto, Resalte, Tecla, Texto,
+};
 
 const VELOCIDAD_DEL_FONDO: f32 = 22.0;
 const TAMANIO_DE_COBRE: f32 = 2.8;
+const PUESTO_DE_COBRE: Vec3 = Vec3::new(-4.3, -0.7, 0.0);
+const GIRO_DE_COBRE: f32 = PI * 0.86;
+const VAIVEN_DE_LA_CAMARA: f32 = 0.9;
+const APARTE_DE_LA_COSECHADORA: Vec3 = Vec3::new(70.0, -22.0, 0.0);
 const EMPUJE_EN_EL_TITULO: f32 = 0.5;
 const VELOCIDAD_DE_LA_CORRIENTE: f32 = 9.0;
 const COLOR_DEL_TITULO: [f32; 4] = [0.95, 0.6, 0.3, 1.0];
@@ -24,6 +30,8 @@ const TECLAS_ARRIBA: [Tecla; 2] = [Tecla::KeyW, Tecla::ArrowUp];
 const TECLAS_ABAJO: [Tecla; 2] = [Tecla::KeyS, Tecla::ArrowDown];
 const TECLAS_PARA_ACEPTAR: [Tecla; 2] = [Tecla::Enter, Tecla::Space];
 const COLOR_ELEGIDO: [f32; 3] = [1.0, 0.82, 0.3];
+const ALTURA_DEL_LOGO: f32 = 0.63;
+const ANCHO_DEL_LOGO: f32 = 2.1;
 const ALTURA_DEL_MENU: f32 = -0.42;
 const SEPARACION_DEL_MENU: f32 = 0.11;
 const ALTO_DEL_MENU: f32 = 0.055;
@@ -107,16 +115,17 @@ impl Portada {
             ..Interfaz::default()
         };
         escena.camara = Camara {
-            posicion: Vec3::new(4.5 * balanceo, 1.2 + 0.4 * balanceo, 8.5),
+            posicion: Vec3::new(VAIVEN_DE_LA_CAMARA * balanceo, 1.2 + 0.2 * balanceo, 8.5),
             objetivo: Vec3::new(0.0, 1.5, -25.0),
             campo_visual: 55f32.to_radians(),
             plano_cercano: 0.2,
             plano_lejano: 1200.0,
             alabeo: 0.0,
         };
-        let cobre = Mat4::from_translation(Vec3::new(0.0, -0.8 + (tiempo * 1.2).sin() * 0.25, 0.0))
+        let flotacion = Vec3::Y * (tiempo * 1.2).sin() * 0.2;
+        let cobre = Mat4::from_translation(PUESTO_DE_COBRE + flotacion)
             * Mat4::from_rotation_z((tiempo * 0.7).sin() * 0.18)
-            * Mat4::from_rotation_y(PI)
+            * Mat4::from_rotation_y(GIRO_DE_COBRE)
             * Mat4::from_scale(Vec3::splat(TAMANIO_DE_COBRE));
         modelos.laminas.poner_gigante_gaseoso(escena, Vec2::ZERO);
         escena.agregar(modelos.nave, cobre);
@@ -130,16 +139,18 @@ impl Portada {
         componer_tobera(escena, &Tobera::de_la_nave(cobre), &empuje);
         modelos.poner_la_cosechadora(
             escena,
-            self.cosechadora.transformacion(Vec2::ZERO),
+            Mat4::from_translation(APARTE_DE_LA_COSECHADORA)
+                * self.cosechadora.transformacion(Vec2::ZERO),
             Resalte::NEUTRO,
         );
         escena.agregar_varios(modelos.silo, self.silos.transformaciones());
         if con_menu {
-            self.escribir(escena, mejor_puntaje);
+            let logo = modelos.laminas.logo(ALTURA_DEL_LOGO, ANCHO_DEL_LOGO);
+            self.escribir(escena, mejor_puntaje, logo);
         }
     }
 
-    fn escribir(&self, escena: &mut Escena, mejor_puntaje: u32) {
+    fn escribir(&self, escena: &mut Escena, mejor_puntaje: u32, logo: Option<Ilustracion>) {
         let pulso = 0.8 + 0.2 * (self.tiempo * 3.0).sin();
         let [rojo, verde, azul] = COLOR_DE_LAS_OPCIONES;
         let panel = if mejor_puntaje > 0 {
@@ -148,12 +159,15 @@ impl Portada {
             PANEL_DEL_MENU
         };
         escena.interfaz.panel = Some(panel);
-        escena.escribir(Texto::centrado(
-            TITULO,
-            Vec2::new(0.0, 0.62),
-            0.24,
-            COLOR_DEL_TITULO,
-        ));
+        match logo {
+            Some(logo) => escena.mostrar(logo),
+            None => escena.escribir(Texto::centrado(
+                TITULO,
+                Vec2::new(0.0, 0.62),
+                0.24,
+                COLOR_DEL_TITULO,
+            )),
+        }
         escena.escribir(Texto::centrado(
             SUBTITULO,
             Vec2::new(0.0, 0.33),

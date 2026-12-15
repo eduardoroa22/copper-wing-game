@@ -4,6 +4,7 @@ use wgpu::util::{BufferInitDescriptor, DeviceExt};
 use super::altavoz::Altavoz;
 use super::capa_de_ilustraciones::Lote;
 use super::capa_de_retrato::{CapaDeRetrato, Pincel};
+use super::carga_de_ilustraciones::cargar_imagen;
 use super::datos_de_camara::DatosDeCamara;
 use super::escena::{Escena, IdModelo};
 use super::formas;
@@ -12,12 +13,14 @@ use super::ilustracion::IdIlustracion;
 use super::lienzo::{Cuadro, Lienzo};
 use super::modelo::DatosModelo;
 use super::modelo_gpu::{MaterialCompartido, ModeloGpu};
-use super::recursos::ruta_de_modelo;
+use super::recursos::{ruta_de_modelo, ruta_de_textura};
 use super::texto::situar_en_pantalla;
 use super::textura::crear_muestreador;
 use super::trazos::Trazos;
 use super::tuberias;
 use crate::utilidades::{ImagenColor, Resultado};
+
+const COLOR_DE_RESPALDO: [u8; 4] = [176, 104, 62, 255];
 
 pub struct Pintor {
     trazos: Trazos,
@@ -27,6 +30,7 @@ pub struct Pintor {
     disposicion_de_textura: wgpu::BindGroupLayout,
     muestreador: wgpu::Sampler,
     modelos: Vec<ModeloGpu>,
+    revestimientos: Vec<(&'static str, wgpu::BindGroup)>,
     galeria: Galeria,
     capa_de_retrato: CapaDeRetrato,
 }
@@ -65,12 +69,34 @@ impl Almacen<'_> {
         self.registrar(datos)
     }
 
+    pub fn crear_malla_revestida(&mut self, datos: &DatosModelo, lamina: &'static str) -> IdModelo {
+        let grupo = self.revestimiento(lamina);
+        let modelo = ModeloGpu::vestido(self.lienzo, datos, |_| grupo.clone());
+        self.pintor.modelos.push(modelo);
+        IdModelo(self.pintor.modelos.len() - 1)
+    }
+
+    fn revestimiento(&mut self, lamina: &'static str) -> wgpu::BindGroup {
+        let conocido = self
+            .pintor
+            .revestimientos
+            .iter()
+            .find(|(nombre, _)| *nombre == lamina);
+        if let Some((_, grupo)) = conocido {
+            return grupo.clone();
+        }
+        let lado_maximo = self.lienzo.calidad().lado_maximo_de_ilustracion();
+        let imagen = cargar_imagen(&ruta_de_textura(lamina), lado_maximo).map_or_else(
+            || ImagenColor::lisa(COLOR_DE_RESPALDO),
+            |leida| leida.imagen,
+        );
+        let grupo = self.pintor.material().vestir(self.lienzo, &imagen);
+        self.pintor.revestimientos.push((lamina, grupo.clone()));
+        grupo
+    }
+
     fn registrar(&mut self, datos: &DatosModelo) -> IdModelo {
-        let material = MaterialCompartido {
-            disposicion: &self.pintor.disposicion_de_textura,
-            muestreador: &self.pintor.muestreador,
-        };
-        let modelo = ModeloGpu::crear(self.lienzo, &material, datos);
+        let modelo = ModeloGpu::crear(self.lienzo, &self.pintor.material(), datos);
         self.pintor.modelos.push(modelo);
         IdModelo(self.pintor.modelos.len() - 1)
     }
@@ -110,6 +136,14 @@ impl Pintor {
             disposicion_de_textura,
             muestreador: crear_muestreador(dispositivo),
             modelos: Vec::new(),
+            revestimientos: Vec::new(),
+        }
+    }
+
+    fn material(&self) -> MaterialCompartido<'_> {
+        MaterialCompartido {
+            disposicion: &self.disposicion_de_textura,
+            muestreador: &self.muestreador,
         }
     }
 
@@ -174,12 +208,19 @@ impl Pintor {
         self.pintar_mundo(&mut pase, lienzo, escena, &lote);
         if let Some(grupo) = lienzo.grupo_intermedio() {
             drop(pase);
+            let brillo = lienzo.laminas_de_brillo();
+            if let Some(laminas) = brillo {
+                self.trazos.brillo.preparar(codificador, grupo, laminas);
+            }
             pase = lienzo.abrir_pase_final(
                 codificador,
                 cuadro,
                 wgpu::LoadOp::Clear(wgpu::Color::BLACK),
             );
             self.trazos.reescalado.dibujar(&mut pase, grupo);
+            if let Some(laminas) = brillo {
+                self.trazos.brillo.sumar(&mut pase, laminas);
+            }
         }
         self.trazos
             .ilustraciones

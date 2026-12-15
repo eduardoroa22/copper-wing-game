@@ -58,6 +58,9 @@ pub fn componer_el_rescate(rescate: &Rescate, modelos: &Modelos, escena: &mut Es
     if let Some(forma) = rescate.nave() {
         escena.agregar_resaltado(modelos.garza, forma, RESALTE_ALIADO);
     }
+    if let Some((forma, actuacion)) = rescate.piloto() {
+        escena.agregar_animado(modelos.mateo, forma, actuacion);
+    }
     escena.agregar_varios_resaltados(modelos.segador, rescate.segadores(), RESALTE_ENEMIGO);
     escena.agregar_resplandores(rescate.brillos().into_iter());
 }

@@ -94,7 +94,7 @@ fn fragmento(entrada: SalidaVertice) -> @location(0) vec4<f32> {
     let distancia = distance(entrada.mundo, camara.posicion.xyz);
     let cielo = color_del_cielo(pantalla_de(entrada.recorte.xy));
     let con_niebla = mix(iluminado, cielo, mezcla_de_niebla(distancia));
-    return vec4<f32>(mix(color * BRILLO_LUMINOSO, con_niebla, muestra.a), 1.0);
+    return vec4<f32>(mix(color * BRILLO_LUMINOSO, con_niebla, muestra.a), 1.0 - muestra.a);
 }
 
 fn pantalla_de(pixel: vec2<f32>) -> vec2<f32> {

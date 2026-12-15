@@ -68,6 +68,10 @@ impl Calidad {
         }
     }
 
+    pub fn tiene_brillo(self) -> bool {
+        self != Calidad::Bajo
+    }
+
     pub fn lado_maximo_de_ilustracion(self) -> u32 {
         match self {
             Calidad::Bajo => 1024,
@@ -162,6 +166,12 @@ mod pruebas {
                 pareja[0].lado_maximo_de_ilustracion() <= pareja[1].lado_maximo_de_ilustracion()
             );
         }
+    }
+
+    #[test]
+    fn el_brillo_empieza_en_calidad_media() {
+        let con_brillo = Calidad::TODAS.map(Calidad::tiene_brillo);
+        assert_eq!(con_brillo, [false, true, true, true]);
     }
 
     #[test]

@@ -1,4 +1,7 @@
 use super::incursion::SonidosDelInterior;
+use super::sonidos_de_impacto::{
+    onda_de_la_explosion, onda_del_impacto_en_enemigo, onda_del_impacto_en_jefe,
+};
 use super::sonidos_de_la_arena::SonidosDeLaArena;
 use super::sonidos_de_la_carga::SonidosDeLaCarga;
 use super::sonidos_de_los_encuentros::SonidosDeLosEncuentros;
@@ -75,14 +78,8 @@ impl Sonidos {
             &estallido(0.35, 0.1, 0.5, &mut azar),
             &barrido(180.0, 50.0, 0.4, 0.45),
         );
-        let explosion = mezclar(
-            &estallido(0.45, 0.15, 0.32, &mut azar),
-            &barrido(300.0, 70.0, 0.35, 0.25),
-        );
-        let impacto_en_jefe = mezclar(
-            &barrido(950.0, 600.0, 0.07, 0.14),
-            &estallido(0.08, 0.5, 0.1, &mut azar),
-        );
+        let explosion = onda_de_la_explosion(&mut azar);
+        let impacto_en_jefe = onda_del_impacto_en_jefe(&mut azar);
         let derrape = mezclar(
             &estallido(0.28, 0.7, 0.16, &mut azar),
             &barrido(420.0, 980.0, 0.22, 0.12),
@@ -92,10 +89,7 @@ impl Sonidos {
             &barrido(140.0, 560.0, 0.7, 0.28),
         );
         let teletipo = super::cinematica::sonido_del_teletipo();
-        let impacto_en_enemigo = mezclar(
-            &barrido(1300.0, 1100.0, 0.03, 0.12),
-            &estallido(0.03, 0.6, 0.08, &mut azar),
-        );
+        let impacto_en_enemigo = onda_del_impacto_en_enemigo(&mut azar);
         let interior = SonidosDelInterior::crear(
             altavoz,
             &[

@@ -26,5 +26,5 @@ fn vertice(@builtin(vertex_index) indice: u32) -> SalidaVertice {
 
 @fragment
 fn fragmento(entrada: SalidaVertice) -> @location(0) vec4<f32> {
-    return vec4<f32>(color_del_cielo(entrada.pantalla), 1.0);
+    return vec4<f32>(color_del_cielo(entrada.pantalla), 0.0);
 }

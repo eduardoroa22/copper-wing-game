@@ -191,7 +191,7 @@ fn instancias(simulacion: &Simulacion) -> usize {
     let recolectables = &simulacion.recolectables;
     1 + tunel.paneles(true).count()
         + tunel.paneles(false).count()
-        + tunel.luces().count()
+        + tunel.focos().count()
         + fuga.torrente.transformaciones(true).count()
         + fuga.torrente.transformaciones(false).count()
         + fuga.vigas.len() * 3
@@ -203,9 +203,9 @@ fn instancias(simulacion: &Simulacion) -> usize {
 fn resplandores(simulacion: &Simulacion) -> usize {
     let brillos_del_tunel = simulacion
         .tunel
-        .luces()
+        .focos()
         .step_by(2)
-        .filter(|luz| (-120.0..6.0).contains(&luz.w_axis.z))
+        .filter(|luz| (-120.0..6.0).contains(&luz.lugar.z))
         .count();
     1 + brillos_del_tunel
         + resplandores_de_la_fuga(simulacion).count()

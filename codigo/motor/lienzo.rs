@@ -5,6 +5,7 @@ use winit::window::Window;
 use super::adaptador::{Eleccion, elegir, pedir_adaptador, pedir_dispositivo};
 use super::calidad::Calidad;
 use super::lamina::{Intermedia, Lamina, Medidas, Muestreo};
+use super::laminas_de_brillo::LaminasDeBrillo;
 use super::textura::crear_muestreador_de_reescalado;
 use super::tuberias::crear_disposicion_de_textura;
 use crate::utilidades::Resultado;
@@ -17,6 +18,7 @@ pub struct Lienzo {
     muestreo: Muestreo,
     lamina: Lamina,
     intermedia: Option<Intermedia>,
+    brillo: Option<LaminasDeBrillo>,
     pub dispositivo: wgpu::Device,
     pub cola: wgpu::Queue,
 }
@@ -59,6 +61,7 @@ impl Lienzo {
             calidad,
             muestreo,
             intermedia: None,
+            brillo: None,
             dispositivo,
             cola,
         };
@@ -101,7 +104,8 @@ impl Lienzo {
         };
         self.lamina = Lamina::crear(&self.dispositivo, medidas);
         let (ancho, alto) = self.tamanio_interno();
-        let reescala = (ancho, alto) != (medidas.ancho, medidas.alto);
+        let con_brillo = self.calidad.tiene_brillo();
+        let reescala = con_brillo || (ancho, alto) != (medidas.ancho, medidas.alto);
         self.intermedia = reescala.then(|| {
             let interna = Medidas {
                 ancho,
@@ -109,6 +113,10 @@ impl Lienzo {
                 ..medidas
             };
             Intermedia::crear(&self.dispositivo, &self.muestreo, interna)
+        });
+        self.brillo = con_brillo.then(|| {
+            let ventana = (medidas.ancho, medidas.alto);
+            LaminasDeBrillo::crear(&self.dispositivo, &self.muestreo, medidas.formato, ventana)
         });
     }
 
@@ -196,6 +204,10 @@ impl Lienzo {
                 self.abrir_pase_final(codificador, cuadro, wgpu::LoadOp::Clear(wgpu::Color::BLACK))
             }
         }
+    }
+
+    pub fn laminas_de_brillo(&self) -> Option<&LaminasDeBrillo> {
+        self.brillo.as_ref()
     }
 
     pub fn grupo_intermedio(&self) -> Option<&wgpu::BindGroup> {

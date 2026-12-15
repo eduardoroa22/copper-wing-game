@@ -52,6 +52,7 @@ const GOLPE_DEL_ARRANQUE: f32 = 0.6;
 const MOMENTO_DEL_GOLPE: f32 = 71.6;
 const DURACION_DEL_GOLPE: f32 = 0.35;
 const ESCALA_DEL_TEMBLOR: f32 = 0.7;
+const ESCALA_DEL_TEMBLOR_ANTE_LA_TOBERA: f32 = 0.1;
 const PUESTO_DEL_ARRANQUE: Vec3 = Vec3::new(7.5, 1.4, -7.0);
 const ADELANTO_DEL_ARRANQUE: Vec3 = Vec3::new(0.0, 0.4, -1.5);
 
@@ -80,8 +81,9 @@ pub fn camara_en(tiempo: f32) -> Camara {
     let (plano, dentro) = plano_en(tiempo);
     let base = encuadrar(plano, tiempo, dentro);
     let fuerza = fuerza_del_temblor(tiempo);
-    let temblor =
-        Vec3::new((tiempo * 61.0).sin(), (tiempo * 47.0).cos(), 0.0) * fuerza * ESCALA_DEL_TEMBLOR;
+    let temblor = Vec3::new((tiempo * 61.0).sin(), (tiempo * 47.0).cos(), 0.0)
+        * fuerza
+        * escala_del_temblor(plano);
     Camara {
         posicion: base.posicion + temblor,
         objetivo: base.objetivo + temblor,
@@ -143,7 +145,7 @@ fn encuadrar(plano: Plano, tiempo: f32, dentro: f32) -> Camara {
         }
         Plano::Titulo => camara(
             Vec3::new(2.0, -0.6, 9.0),
-            Vec3::new(0.0, 14.0, -100.0),
+            Vec3::new(0.0, 36.0, -100.0),
             50.0,
         ),
     }
@@ -164,6 +166,13 @@ fn sombra(tiempo: f32) -> Camara {
     let posicion = Vec3::new(2.6 - 0.06 * propio, -0.8, 6.5 + 0.04 * propio);
     let objetivo = Vec3::new(-0.5, 2.0 + 3.0 * inclinacion, -8.0);
     camara(posicion, objetivo, 45.0)
+}
+
+fn escala_del_temblor(plano: Plano) -> f32 {
+    match plano {
+        Plano::Tobera => ESCALA_DEL_TEMBLOR_ANTE_LA_TOBERA,
+        _ => ESCALA_DEL_TEMBLOR,
+    }
 }
 
 fn fuerza_del_temblor(tiempo: f32) -> f32 {

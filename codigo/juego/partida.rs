@@ -20,6 +20,7 @@ use super::tablero::escribir_nombre_del_jefe;
 use super::vista_de_la_arena::{componer_la_arena, horizonte_de};
 use super::vista_de_la_carga::componer_la_carga;
 use super::vista_de_las_amenazas::{componer_el_rescate, componer_la_cosechadora, componer_piezas};
+use super::vista_de_los_silos::componer_los_silos;
 use crate::motor::{
     Almacen, Altavoz, Entrada, Escena, Interfaz, Presupuesto, guardar_numero, leer_numero,
 };
@@ -197,11 +198,7 @@ impl Partida {
         );
         componer_piezas(&amenazas.piezas(), modelos, escena);
         componer_la_arena(simulacion, modelos, escena);
-        if !simulacion.incursion.en_interior() {
-            escena.agregar_varios(modelos.panel_claro, simulacion.tunel.paneles(true));
-            escena.agregar_varios(modelos.panel_oscuro, simulacion.tunel.paneles(false));
-            escena.agregar_varios(modelos.luz_de_riego, simulacion.tunel.luces());
-        }
+        componer_los_silos(simulacion, modelos, escena);
         componer_incursion(simulacion, modelos, escena);
         escena.agregar_varios_resaltados(
             modelos.escenario.anillo_de_riego,

@@ -13,9 +13,8 @@ use crate::utilidades::Resultado;
 const COLOR_DE_CHISPA: [u8; 3] = [255, 175, 60];
 const COLOR_DE_SEMILLA: [u8; 3] = [255, 215, 70];
 const COLOR_DE_PUNTO_DEBIL: [u8; 3] = [255, 240, 120];
-const COLOR_DE_PANEL_CLARO: [u8; 3] = [176, 104, 62];
-const COLOR_DE_PANEL_OSCURO: [u8; 3] = [70, 78, 74];
 const COLOR_DE_LUZ_DE_RIEGO: [u8; 3] = [60, 230, 210];
+const COLOR_DE_LUZ_APAGADA: [u8; 3] = [24, 78, 74];
 const COLOR_DEL_ACERO_DEL_CONDUCTO: [u8; 3] = [30, 32, 38];
 const COLOR_DE_LA_COSTILLA_DEL_CONDUCTO: [u8; 3] = [70, 44, 36];
 const COLOR_DE_LA_LUZ_DE_EMERGENCIA: [u8; 3] = [120, 20, 14];
@@ -46,9 +45,8 @@ pub struct Modelos {
     pub semilla: IdModelo,
     pub punto_debil: IdModelo,
     pub enredaderas: ModelosDeEnredadera,
-    pub panel_claro: IdModelo,
-    pub panel_oscuro: IdModelo,
     pub luz_de_riego: IdModelo,
+    pub luz_apagada: IdModelo,
     pub acero_del_conducto: IdModelo,
     pub costilla_del_conducto: IdModelo,
     pub luz_de_emergencia: IdModelo,
@@ -82,9 +80,8 @@ impl Modelos {
             semilla: almacen.crear_caja_luminosa(COLOR_DE_SEMILLA),
             punto_debil: almacen.crear_caja_luminosa(COLOR_DE_PUNTO_DEBIL),
             enredaderas: ModelosDeEnredadera::cargar(almacen),
-            panel_claro: almacen.crear_caja(COLOR_DE_PANEL_CLARO),
-            panel_oscuro: almacen.crear_caja(COLOR_DE_PANEL_OSCURO),
             luz_de_riego: almacen.crear_caja_luminosa(COLOR_DE_LUZ_DE_RIEGO),
+            luz_apagada: almacen.crear_caja(COLOR_DE_LUZ_APAGADA),
             acero_del_conducto: almacen.crear_caja(COLOR_DEL_ACERO_DEL_CONDUCTO),
             costilla_del_conducto: almacen.crear_caja(COLOR_DE_LA_COSTILLA_DEL_CONDUCTO),
             luz_de_emergencia: almacen.crear_caja(COLOR_DE_LA_LUZ_DE_EMERGENCIA),

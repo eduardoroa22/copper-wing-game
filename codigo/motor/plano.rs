@@ -15,6 +15,25 @@ pub struct Plano<'a> {
 
 impl Plano<'_> {
     pub fn construir(&self, dispositivo: &wgpu::Device) -> wgpu::RenderPipeline {
+        let profundidad = wgpu::DepthStencilState {
+            format: FORMATO_DE_PROFUNDIDAD,
+            depth_write_enabled: Some(self.escribe_profundidad),
+            depth_compare: Some(self.comparacion),
+            stencil: Default::default(),
+            bias: Default::default(),
+        };
+        self.armar(dispositivo, Some(profundidad))
+    }
+
+    pub fn construir_sin_profundidad(&self, dispositivo: &wgpu::Device) -> wgpu::RenderPipeline {
+        self.armar(dispositivo, None)
+    }
+
+    fn armar(
+        &self,
+        dispositivo: &wgpu::Device,
+        profundidad: Option<wgpu::DepthStencilState>,
+    ) -> wgpu::RenderPipeline {
         let modulo = dispositivo.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: None,
             source: wgpu::ShaderSource::Wgsl(self.codigo.into()),
@@ -37,13 +56,7 @@ impl Plano<'_> {
                 cull_mode: self.caras_ocultas,
                 ..Default::default()
             },
-            depth_stencil: Some(wgpu::DepthStencilState {
-                format: FORMATO_DE_PROFUNDIDAD,
-                depth_write_enabled: Some(self.escribe_profundidad),
-                depth_compare: Some(self.comparacion),
-                stencil: Default::default(),
-                bias: Default::default(),
-            }),
+            depth_stencil: profundidad,
             multisample: wgpu::MultisampleState {
                 count: self.muestras,
                 ..Default::default()
