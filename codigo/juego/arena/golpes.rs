@@ -31,7 +31,8 @@ impl Arena {
                     lugar: impacto.lugar,
                     suceso,
                 })
-            })?;
+            })
+            .or_else(|| self.detener_en_la_tierra(en_el_mundo))?;
         Some(Baja {
             lugar: marco.a_la_nave(baja.lugar),
             suceso: baja.suceso,

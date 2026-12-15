@@ -15,6 +15,7 @@ const AVANCE_EN_LIBERTAD: f32 = 0.7;
 const GIRO_POR_SEGUNDO: f32 = 78.0 * PI / 180.0;
 const GIRO_DEL_CERCO: f32 = 100.0 * PI / 180.0;
 const GIRO_AL_ALINEARSE: f32 = 85.0 * PI / 180.0;
+const GIRO_AL_ROZAR: f32 = 150.0 * PI / 180.0;
 const CABECEO_MAXIMO: f32 = 36.0 * PI / 180.0;
 const CABECEO_AL_ALINEARSE: f32 = 18.0 * PI / 180.0;
 const RAPIDEZ_DEL_GIRO: f32 = 5.0;
@@ -59,7 +60,6 @@ pub struct Pilotaje {
     sentido_del_cerco: f32,
     centro: Vec3,
     radio: f32,
-    muro: fn(Vec3) -> Vec3,
 }
 
 impl Pilotaje {
@@ -79,12 +79,7 @@ impl Pilotaje {
             sentido_del_cerco: 1.0,
             centro: Vec3::ZERO,
             radio: RADIO_DEL_CERCO,
-            muro: |lugar| lugar,
         }
-    }
-
-    pub fn levantar_muro(&mut self, muro: fn(Vec3) -> Vec3) {
-        self.muro = muro;
     }
 
     pub fn acotar(&mut self, centro: Vec3, radio: f32) {
@@ -131,9 +126,26 @@ impl Pilotaje {
         self.marco.lugar += self.marco.rumbo() * orden.velocidad * delta
             + self.marco.giro() * recentrado.extend(0.0);
         self.nivelar_la_altura(delta);
-        self.marco.lugar = (self.muro)(self.marco.lugar);
         self.medir_el_movimiento(paso, self.marco.cabeceo - cabeceo_previo, delta);
         self.marco.traslado_desde(&antes, recentrado)
+    }
+
+    pub fn apartar(&mut self, empuje: Vec3, delta: f32) {
+        self.marco.lugar += empuje;
+        let normal = empuje.normalize_or(Vec3::Y);
+        if normal.y > 0.5 {
+            self.marco.cabeceo = self.marco.cabeceo.max(0.0);
+            return;
+        }
+        let rumbo = self.marco.rumbo().with_y(0.0).normalize_or(Vec3::NEG_Z);
+        let contra = -rumbo.dot(normal);
+        if contra <= 0.0 {
+            return;
+        }
+        let a_lo_largo = (rumbo + normal * contra).normalize_or(normal.cross(Vec3::Y));
+        let paso = GIRO_AL_ROZAR * delta;
+        let error = self.error_hacia(a_lo_largo).clamp(-paso, paso);
+        self.marco.guiniada = envolver(self.marco.guiniada + error);
     }
 
     pub fn dar_la_vuelta(&mut self, sentido: f32) -> bool {

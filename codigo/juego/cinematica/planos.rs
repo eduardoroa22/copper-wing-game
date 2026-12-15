@@ -99,8 +99,8 @@ fn lugar_de_la_cosechadora(tiempo: f32) -> Vec3 {
 
 fn poner_invasion(escena: &mut Escena, reparto: &Reparto, tiempo: f32) {
     let lugar = lugar_de_la_cosechadora(tiempo);
-    escena.agregar_resaltado(
-        reparto.modelos.cosechadora,
+    reparto.modelos.poner_la_cosechadora(
+        escena,
         Mat4::from_translation(lugar) * Mat4::from_scale(Vec3::splat(TAMANIO_DE_LA_COSECHADORA)),
         ACERO_DE_LA_COSECHADORA,
     );

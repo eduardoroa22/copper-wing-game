@@ -17,8 +17,8 @@ pub fn componer_la_cosechadora(
         return;
     }
     let centro = simulacion.persecucion.centro();
-    escena.agregar_resaltado(
-        modelos.cosechadora,
+    modelos.poner_la_cosechadora(
+        escena,
         horizonte * amenazas.cosechadora(centro),
         resalte_de_la_cosechadora(amenazas.lejania_de_la_cosechadora()),
     );

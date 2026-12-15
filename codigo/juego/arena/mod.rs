@@ -12,6 +12,7 @@ mod presa;
 mod prioridad;
 #[cfg(test)]
 mod pruebas;
+mod solidos;
 mod terreno;
 mod trillador;
 mod vigias;

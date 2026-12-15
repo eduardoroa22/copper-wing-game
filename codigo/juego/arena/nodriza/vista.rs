@@ -1,11 +1,9 @@
 use glam::{Mat4, Vec3};
 
-use super::casco::{
-    COMPUERTAS, EJE_DEL_TAMBOR, EJES, ENCAJE_DEL_TAMBOR, OJOS, TAMANIO, forma_para_la_nave,
-};
+use super::casco::{COMPUERTAS, EJES, OJOS, TAMANIO, forma_para_la_nave};
 use super::conducta::{AVISO_DEL_HAZ, Fase, Nodriza};
 use crate::juego::arena::marco::Marco;
-use crate::juego::cosechadora::BOCA_DEL_MODELO;
+use crate::juego::cosechadora::{BOCA_DEL_MODELO, forma_del_tambor};
 use crate::motor::Resplandor;
 
 const ROJO: [f32; 4] = [1.6, 0.1, 0.05, 0.75];
@@ -33,10 +31,7 @@ impl Nodriza {
         let casco = forma_para_la_nave(marco, self.trago.as_ref());
         FormasDeLaNodriza {
             casco,
-            tambor: casco
-                * Mat4::from_translation(EJE_DEL_TAMBOR)
-                * Mat4::from_rotation_x(self.giro_del_tambor)
-                * Mat4::from_scale(Vec3::splat(ENCAJE_DEL_TAMBOR)),
+            tambor: forma_del_tambor(casco, self.giro_del_tambor),
         }
     }
 

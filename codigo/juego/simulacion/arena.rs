@@ -138,6 +138,8 @@ impl Simulacion {
             hay_tregua: self.nave.esta_derribada(),
             sucesos: &mut self.sucesos,
         });
+        self.tiros_enemigos
+            .retirar_si(|punto| arena.es_tierra(punto));
         let volvio = arena.volvio_al_riel();
         if arena.viene_por_el_riel() {
             self.silos.dejar_pasar(velocidad, delta);

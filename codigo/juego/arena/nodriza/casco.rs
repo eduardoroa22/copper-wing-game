@@ -14,9 +14,7 @@ pub const EJES: [Vec3; 2] = [
     Vec3::new(-0.125, -0.0335, 0.5),
     Vec3::new(0.125, -0.0335, 0.5),
 ];
-pub const EJE_DEL_TAMBOR: Vec3 = Vec3::new(0.0, -0.0335, 0.405);
 pub const FRENTE_DEL_TAMBOR: Vec3 = Vec3::new(0.0, -0.0335, 0.5);
-pub const ENCAJE_DEL_TAMBOR: f32 = 0.2359;
 pub const RADIO_DEL_OJO: f32 = 13.0;
 pub const RADIO_DE_LA_COMPUERTA: f32 = 15.0;
 pub const RADIO_DEL_EJE: f32 = 14.0;

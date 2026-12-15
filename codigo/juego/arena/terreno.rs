@@ -3,7 +3,7 @@ use std::f32::consts::TAU;
 use glam::{Mat4, Vec2, Vec3};
 
 use super::pilotaje::RADIO_DEL_CERCO;
-use crate::juego::escenario::forma_de_la_terraza;
+use crate::juego::escenario::{forma_de_la_terraza, salida_de_la_terraza};
 use crate::juego::piezas::{Pieza, Piezas};
 use crate::juego::proyectiles::Impacto;
 use crate::juego::silo::{Papel, Silo};
@@ -21,8 +21,8 @@ const ALTURA_DE_LOS_SILOS: (f32, f32) = (-4.0, 34.0);
 const TAMANIO_DE_LOS_SILOS: (f32, f32) = (15.0, 22.0);
 const PASILLO_DE_ENTRADA: f32 = 34.0;
 const MARGEN_DEL_PASO: f32 = 45.0;
-const ALTURA_DEL_PASO: f32 = -32.0;
-const RAPIDEZ_DE_DESCENSO: f32 = 16.0;
+const ALTURA_DEL_PASO: f32 = -50.0;
+const RAPIDEZ_DE_DESCENSO: f32 = 34.0;
 const GIRO_AUREO: f32 = 2.399_963;
 
 struct Isla {
@@ -30,6 +30,12 @@ struct Isla {
     ancho: f32,
     estiramiento: f32,
     giro: f32,
+}
+
+impl Isla {
+    fn forma(&self) -> Mat4 {
+        forma_de_la_terraza(self.suelo, self.ancho, self.estiramiento, self.giro)
+    }
 }
 
 pub struct Terreno {
@@ -94,6 +100,23 @@ impl Terreno {
             .fold(f32::MIN, f32::max)
     }
 
+    pub fn salida_de_la_tierra(&self, punto: Vec3, radio: f32) -> Option<Vec3> {
+        self.islas
+            .iter()
+            .filter(|isla| (isla.suelo - punto).with_y(0.0).length() < isla.ancho + radio)
+            .find_map(|isla| salida_de_la_terraza(isla.forma(), punto, radio))
+    }
+
+    #[cfg(test)]
+    pub fn poner_una_isla(&mut self, suelo: Vec3, ancho: f32) {
+        self.islas.push(Isla {
+            suelo,
+            ancho,
+            estiramiento: 1.0,
+            giro: 0.4,
+        });
+    }
+
     pub fn suelos_bajos(&self) -> impl Iterator<Item = Vec3> + '_ {
         self.islas.iter().take(ISLAS).map(|isla| isla.suelo)
     }
@@ -125,10 +148,11 @@ impl Terreno {
     }
 
     pub fn agregar_piezas(&self, piezas: &mut Piezas) {
-        piezas.extend(self.islas.iter().map(|isla| {
-            let forma = forma_de_la_terraza(isla.suelo, isla.ancho, isla.estiramiento, isla.giro);
-            (Pieza::TerrazaFlotante, forma, 0.0)
-        }));
+        piezas.extend(
+            self.islas
+                .iter()
+                .map(|isla| (Pieza::TerrazaFlotante, isla.forma(), 0.0)),
+        );
     }
 
     pub fn silos(&self) -> impl Iterator<Item = Mat4> + '_ {

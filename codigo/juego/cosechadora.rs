@@ -10,7 +10,16 @@ const TAMANIO_DE_CERCA: f32 = 150.0;
 const LUGAR_DE_CERCA: Vec3 = Vec3::new(0.0, 8.0, -165.0);
 const DURACION_DE_RETIRADA: f32 = 8.0;
 const INCLINACION_AL_RETIRARSE: f32 = 0.22;
+const EJE_DEL_TAMBOR: Vec3 = Vec3::new(0.0, -0.0335, 0.405);
+const ENCAJE_DEL_TAMBOR: f32 = 0.2359;
 pub const BOCA_DEL_MODELO: Vec3 = Vec3::new(0.0, -25.0 / TAMANIO_DE_CERCA, 0.5);
+
+pub fn forma_del_tambor(casco: Mat4, giro: f32) -> Mat4 {
+    casco
+        * Mat4::from_translation(EJE_DEL_TAMBOR)
+        * Mat4::from_rotation_x(giro)
+        * Mat4::from_scale(Vec3::splat(ENCAJE_DEL_TAMBOR))
+}
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Etapa {

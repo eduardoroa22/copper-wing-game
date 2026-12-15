@@ -1,15 +1,14 @@
 use glam::{Vec2, Vec3};
 
 use super::cazadores::Cazadores;
-use super::marco::{Marco, Traslado};
-use super::nodriza::{
-    CENTRO_DEL_CERCO, Nodriza, RADIO_DEL_ASEDIO, esta_dentro_del_casco, resbalar_por_el_casco,
-};
+use super::marco::Marco;
+use super::nodriza::{CENTRO_DEL_CERCO, Nodriza, RADIO_DEL_ASEDIO, esta_dentro_del_casco};
 use super::oleadas::Turno;
-use super::pilotaje::{Gobierno, Orden, Pilotaje};
+use super::pilotaje::{Gobierno, Pilotaje};
 use super::polen::Polen;
 use super::presa::Presa;
 use super::prioridad::Prioridad;
+use super::solidos::Contacto;
 use super::terreno::Terreno;
 use super::trillador::Trillador;
 use super::vigias::Vigias;
@@ -67,6 +66,7 @@ pub struct Arena {
     tiempo_en_fase: f32,
     cerca_del_cerco: bool,
     pub(super) densidad: f32,
+    pub(super) contacto: Contacto,
 }
 
 impl Arena {
@@ -106,7 +106,6 @@ impl Arena {
             .terreno
             .despejar(|lugar| esta_dentro_del_casco(lugar, MARGEN_DE_LA_NODRIZA));
         arena.pilotaje.acotar(CENTRO_DEL_CERCO, RADIO_DEL_ASEDIO);
-        arena.pilotaje.levantar_muro(resbalar_por_el_casco);
         if abierta {
             arena.pasar_a(Fase::Combate);
         }
@@ -140,19 +139,13 @@ impl Arena {
             espera: ESPERA_INICIAL,
             cerca_del_cerco: false,
             densidad: 1.0,
+            contacto: Contacto::default(),
         }
     }
 
     pub fn ajustar_densidad(&mut self, densidad: f32) {
         self.polen.ajustar_densidad(densidad);
         self.densidad = densidad;
-    }
-
-    pub fn pilotar(&mut self, orden: &Orden) -> Traslado {
-        let traslado = self.pilotaje.avanzar(orden);
-        self.velocidad = orden.velocidad;
-        self.polen.trasladar(&traslado);
-        traslado
     }
 
     pub fn dar_la_vuelta(&mut self, sentido: f32) -> bool {
@@ -182,6 +175,7 @@ impl Arena {
             hay_tregua: hay_tregua || self.fase != Fase::Combate,
         };
         self.cazadores.actualizar(&mut presa, &mut self.azar, delta);
+        self.apartar_a_los_cazadores();
         self.vigias.actualizar(&mut presa, &mut self.azar, delta);
         if let Some(jefe) = &mut self.jefe {
             jefe.actualizar(&mut presa, delta, sucesos);

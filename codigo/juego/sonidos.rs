@@ -233,7 +233,7 @@ impl Sonidos {
             Suceso::JefeEmbiste => self.embestida,
             Suceso::ImpactoEnJefe => self.impacto_en_jefe,
             Suceso::JefeDerribado | Suceso::PuntoDebilRoto => self.jefe_derribado,
-            Suceso::CascoBlindado => self.impacto,
+            Suceso::CascoBlindado | Suceso::TiroEnTierra => self.impacto,
             Suceso::CosechadoraLlega => self.bocina,
             Suceso::CosechadoraVencida => self.victoria,
             Suceso::Derrape => self.derrape,

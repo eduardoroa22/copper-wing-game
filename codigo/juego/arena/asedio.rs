@@ -47,7 +47,6 @@ impl Arena {
             if !sucesos.contains(&Suceso::BocaAbierta) {
                 sucesos.push(Suceso::BocaAbierta);
             }
-            self.pilotaje.levantar_muro(|lugar| lugar);
             self.pasar_a(Fase::Alineacion);
         }
     }

@@ -67,6 +67,7 @@ pub enum Suceso {
     JefeLanzaPuas,
     JefeSobrecalentado,
     OjoApunta,
+    TiroEnTierra,
     TamborAlDescubierto,
     TamborFrenado,
 }

@@ -38,6 +38,9 @@ impl Simulacion {
             let Some(baja) = baja else {
                 break;
             };
+            if baja.suceso == Suceso::TiroEnTierra {
+                break;
+            }
             acierta = true;
             self.anotar_la_baja(baja.suceso, baja.lugar);
             if baja.suceso.es_derribo() {
