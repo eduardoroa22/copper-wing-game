@@ -71,7 +71,6 @@ pub fn elegir_blanco(simulacion: &Simulacion) -> Objetivo {
         .blancos()
         .map(|blanco| blanco.centro)
         .filter(|centro| centro.z < -30.0);
-    let jefes = amenazas.jefes().map(lugar).filter(|jefe| jefe.z < -40.0);
     let segador_cercano = amenazas
         .segadores()
         .map(lugar)
@@ -88,7 +87,7 @@ pub fn elegir_blanco(simulacion: &Simulacion) -> Objetivo {
     let flota = amenazas
         .blancos_de_la_flota()
         .filter(|blanco| blanco.z > -220.0 && blanco.z < -30.0);
-    if let Some(enemigo) = debiles.chain(interiores).chain(jefes).next() {
+    if let Some(enemigo) = debiles.chain(interiores).next() {
         return Objetivo::Enemigo(enemigo);
     }
     if let Some(premio) = premios.next() {

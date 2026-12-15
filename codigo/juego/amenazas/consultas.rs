@@ -3,7 +3,6 @@ use glam::{Mat4, Vec2, Vec3};
 use super::{Amenazas, Blanco};
 use crate::juego::cosechadora::Etapa;
 use crate::juego::piezas::Piezas;
-use crate::juego::trillador::Trillador;
 use crate::motor::Resplandor;
 
 const GROSOR_DE_LA_SENIAL: f32 = 0.5;
@@ -40,11 +39,6 @@ impl Amenazas {
 
     pub fn blancos(&self) -> Vec<Blanco> {
         let quieto = Vec3::ZERO;
-        let jefe = self.jefe.iter().map(|jefe| Blanco {
-            centro: jefe.posicion(),
-            velocidad: quieto,
-            radio: jefe.radio(),
-        });
         let debiles = self
             .cosechadora
             .puntos_debiles()
@@ -56,7 +50,6 @@ impl Amenazas {
             });
         self.enjambre
             .blancos()
-            .chain(jefe)
             .chain(self.cultivos.blancos(self.avance))
             .chain(self.fumigadores.blancos())
             .chain(self.flota.blancos())
@@ -81,11 +74,6 @@ impl Amenazas {
     }
 
     #[cfg(test)]
-    pub fn trillador(&self) -> Option<Vec3> {
-        self.jefe.as_ref().map(Trillador::posicion)
-    }
-
-    #[cfg(test)]
     pub fn espantapajaros(&self) -> impl Iterator<Item = Vec3> + '_ {
         self.cultivos.cabezas()
     }
@@ -96,29 +84,15 @@ impl Amenazas {
     }
 
     pub fn vida_del_jefe(&self) -> f32 {
-        self.jefe
-            .as_ref()
-            .map_or(self.cosechadora.vida_restante(), Trillador::vida_restante)
+        self.cosechadora.vida_restante()
     }
 
     pub fn aviso_de_fumigador(&self) -> Option<(f32, f32)> {
         self.fumigadores.aviso()
     }
 
-    pub fn destello_del_jefe(&self) -> f32 {
-        self.jefe.as_ref().map_or(0.0, Trillador::destello)
-    }
-
-    pub fn hay_trillador(&self) -> bool {
-        self.jefe.is_some()
-    }
-
     pub fn segadores(&self) -> impl Iterator<Item = Mat4> + '_ {
         self.enjambre.transformaciones()
-    }
-
-    pub fn jefes(&self) -> impl Iterator<Item = Mat4> + '_ {
-        self.jefe.iter().map(Trillador::transformacion)
     }
 
     pub fn cosechadora(&self, centro_de_camara: Vec2) -> Mat4 {

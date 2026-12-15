@@ -3,6 +3,7 @@ mod guion;
 mod guion_de_la_arena;
 mod guion_de_la_incursion;
 mod guion_de_los_ataques;
+mod guion_del_trillador;
 mod programa;
 #[cfg(test)]
 mod pruebas;
@@ -14,11 +15,10 @@ use glam::Vec2;
 
 pub use self::guion::todas_las_frases;
 
-use self::guion::{
-    COSECHADORA, CULTIVOS, ENJAMBRE, FINAL, FUMIGADORES, Frase, SILOS, TRILLADOR, TUTORIAL,
-};
+use self::guion::{COSECHADORA, CULTIVOS, ENJAMBRE, FINAL, FUMIGADORES, Frase, SILOS, TUTORIAL};
 use self::guion_de_la_arena::{CAMPO_DESPEJADO, LLEGADA, RUMBO_LIBRE};
 use self::guion_de_la_incursion::{CAMARA, DIENTE_TRABADO, FUGA, INCURSION, SUCCION};
+use self::guion_del_trillador::TRILLADOR;
 use self::programa::Programa;
 use super::amenazas::Amenazas;
 use super::sucesos::Suceso;
@@ -36,9 +36,9 @@ const CULTIVOS_SIN_TUTORIAL: f32 = 12.0;
 const FUMIGADORES_CON_TUTORIAL: f32 = 60.0;
 const FUMIGADORES_SIN_TUTORIAL: f32 = 25.0;
 const FUMIGADORES_EN_LOS_SILOS: f32 = 10.0;
-const TRILLADOR_CON_TUTORIAL: f32 = 95.0;
-const TRILLADOR_SIN_TUTORIAL: f32 = 60.0;
-const ESPERA_TRAS_EL_TRILLADOR: f32 = 5.0;
+const ARENA_CON_TUTORIAL: f32 = 95.0;
+const ARENA_SIN_TUTORIAL: f32 = 60.0;
+const ESPERA_TRAS_LA_ARENA: f32 = 5.0;
 const DURACION_DE_LOS_SILOS: f32 = 75.0;
 const LLEGADA_DE_LA_COSECHADORA: f32 = 6.0;
 const VELOCIDAD_EN_LOS_SILOS: f32 = 1.2;
@@ -70,8 +70,7 @@ pub struct Nivel {
     con_tutorial: bool,
     frases: Vec<(f32, &'static Frase)>,
     dichas: usize,
-    trillador_convocado: bool,
-    espera_tras_el_trillador: Option<f32>,
+    vuelta_al_riel: Option<f32>,
     cosechadora_convocada: bool,
     programa: Programa,
     avisados: Vec<Suceso>,
@@ -97,8 +96,7 @@ impl Nivel {
             con_tutorial,
             frases: Vec::new(),
             dichas: 0,
-            trillador_convocado: false,
-            espera_tras_el_trillador: None,
+            vuelta_al_riel: None,
             cosechadora_convocada: false,
             programa: Programa::default(),
             avisados: Vec::new(),
@@ -116,7 +114,12 @@ impl Nivel {
             _ => mando.tunel.cerrar(),
         }
         match self.sector {
-            Sector::Campos => self.dirigir_los_campos(delta, mando),
+            Sector::Campos
+                if self.tiempo >= self.segun_tutorial(ARENA_CON_TUTORIAL, ARENA_SIN_TUTORIAL) =>
+            {
+                self.entrar(Sector::Arena);
+            }
+            Sector::Arena => self.volver_al_riel(delta),
             Sector::Silos if self.tiempo >= DURACION_DE_LOS_SILOS => {
                 self.entrar(Sector::Cosechadora);
             }
@@ -131,10 +134,6 @@ impl Nivel {
     }
 
     pub fn anotar(&mut self, sucesos: &[Suceso]) {
-        let vencio_al_trillador = sucesos.contains(&Suceso::JefeDerribado);
-        if self.sector == Sector::Campos && vencio_al_trillador {
-            self.espera_tras_el_trillador = Some(ESPERA_TRAS_EL_TRILLADOR);
-        }
         for suceso in sucesos {
             match suceso {
                 Suceso::BocaAbierta => self.interrumpir_con(&SUCCION),
@@ -145,7 +144,8 @@ impl Nivel {
                 Suceso::CosechadoraVencida => self.entrar(Sector::Final),
                 Suceso::ArenaAbierta => self.interrumpir_con(&RUMBO_LIBRE),
                 Suceso::ArenaDespejada => self.interrumpir_con(&CAMPO_DESPEJADO),
-                Suceso::ArenaCerrada => self.entrar(Sector::Campos),
+                Suceso::ArenaCerrada => self.vuelta_al_riel = Some(ESPERA_TRAS_LA_ARENA),
+                Suceso::JefeAparece => self.interrumpir_con(&TRILLADOR),
                 _ => self.avisar_la_primera_vez(*suceso),
             }
         }
@@ -200,19 +200,13 @@ impl Nivel {
         self.sector
     }
 
-    fn dirigir_los_campos(&mut self, delta: f32, mando: Mando) {
-        let momento = self.segun_tutorial(TRILLADOR_CON_TUTORIAL, TRILLADOR_SIN_TUTORIAL);
-        if !self.trillador_convocado && self.tiempo >= momento {
-            self.trillador_convocado = true;
-            mando
-                .amenazas
-                .convocar_trillador(mando.objetivo, mando.sucesos);
-        }
-        if let Some(espera) = &mut self.espera_tras_el_trillador {
-            *espera -= delta;
-            if *espera <= 0.0 {
-                self.entrar(Sector::Silos);
-            }
+    fn volver_al_riel(&mut self, delta: f32) {
+        let Some(espera) = &mut self.vuelta_al_riel else {
+            return;
+        };
+        *espera -= delta;
+        if *espera <= 0.0 {
+            self.entrar(Sector::Silos);
         }
     }
 
@@ -228,14 +222,12 @@ impl Nivel {
                     self.programar(0.0, &TUTORIAL);
                 }
                 let enjambre = self.segun_tutorial(ENJAMBRE_CON_TUTORIAL, ENJAMBRE_SIN_TUTORIAL);
-                let trillador = self.segun_tutorial(TRILLADOR_CON_TUTORIAL, TRILLADOR_SIN_TUTORIAL);
                 let cultivos = self.segun_tutorial(CULTIVOS_CON_TUTORIAL, CULTIVOS_SIN_TUTORIAL);
                 let fumigadores =
                     self.segun_tutorial(FUMIGADORES_CON_TUTORIAL, FUMIGADORES_SIN_TUTORIAL);
                 self.programar(enjambre, &ENJAMBRE);
                 self.programar(cultivos, &CULTIVOS);
                 self.programar(fumigadores, &FUMIGADORES);
-                self.programar(trillador, &TRILLADOR);
             }
             Sector::Arena => self.programar(0.0, &LLEGADA),
             Sector::Silos => self.programar(0.0, &SILOS),

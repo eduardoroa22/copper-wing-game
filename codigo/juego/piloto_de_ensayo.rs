@@ -3,6 +3,7 @@ mod gatillo_de_ensayo;
 
 use glam::{Mat4, Vec2};
 
+use super::piloto_de_la_arena::PilotoDeLaArena;
 use super::punteria_de_ensayo::{Objetivo, Punteria, elegir_blanco, esta_casi_recto, lugar};
 use super::simulacion::Simulacion;
 use crate::motor::{Entrada, Tecla};
@@ -17,8 +18,6 @@ const VUELO_DE_LA_BOMBA: f32 = 64.0;
 const MORRO_RECTO_PARA_LA_BOMBA: f32 = 0.35;
 const EMPUJE_PARA_ESQUIVAR: f32 = 0.2;
 const VISTA_DE_TIROS: f32 = -60.0;
-const AVISO_DE_EMBESTIDA: f32 = 2.0;
-const ACECHO_DEL_JEFE: (f32, f32) = (-86.0, -74.0);
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Destreza {
@@ -32,7 +31,7 @@ pub struct Piloto {
     azar: Azar,
     rumbo: Vec2,
     punteria: Punteria,
-    acecho_del_jefe: f32,
+    en_la_arena: PilotoDeLaArena,
     espera_de_reaccion: f32,
     espera_de_bomba: f32,
     espera_de_derrape: f32,
@@ -61,7 +60,10 @@ impl Piloto {
             azar: Azar::nuevo(semilla),
             rumbo: Vec2::ZERO,
             punteria: Punteria::default(),
-            acecho_del_jefe: 0.0,
+            en_la_arena: match destreza {
+                Destreza::Habil => PilotoDeLaArena::habil(semilla),
+                _ => PilotoDeLaArena::novato(semilla),
+            },
             espera_de_reaccion: 0.0,
             espera_de_bomba: 0.0,
             espera_de_derrape: 0.0,
@@ -76,10 +78,16 @@ impl Piloto {
         if self.destreza == Destreza::Quieto {
             return entrada;
         }
+        if simulacion
+            .arena
+            .as_ref()
+            .is_some_and(|arena| arena.libertad() > 0.0)
+        {
+            return self.en_la_arena.pilotar(simulacion);
+        }
         self.espera_de_reaccion -= delta;
         self.espera_de_bomba -= delta;
         self.espera_de_derrape -= delta;
-        self.vigilar_al_jefe(simulacion, delta);
         if self.espera_de_reaccion <= 0.0 {
             self.espera_de_reaccion = self.tiempo_de_reaccion();
             self.rumbo = self.elegir_rumbo(simulacion);
@@ -101,20 +109,6 @@ impl Piloto {
             Destreza::Novato => self.azar.entre(0.25, 0.45),
             _ => self.azar.entre(0.03, 0.08),
         }
-    }
-
-    fn vigilar_al_jefe(&mut self, simulacion: &Simulacion, delta: f32) {
-        let (desde, hasta) = ACECHO_DEL_JEFE;
-        let acecha = simulacion
-            .amenazas
-            .jefes()
-            .map(lugar)
-            .any(|jefe| jefe.z > desde && jefe.z < hasta);
-        self.acecho_del_jefe = if acecha {
-            self.acecho_del_jefe + delta
-        } else {
-            0.0
-        };
     }
 
     fn alcance_de_vista(&self) -> f32 {
@@ -144,12 +138,6 @@ impl Piloto {
         for tiro in simulacion.tiros_enemigos.transformaciones().map(lugar) {
             if tiro.z > VISTA_DE_TIROS && tiro.z < 2.0 {
                 empuje += huida(yo, tiro.truncate(), 4.5) * 3.0;
-            }
-        }
-        for jefe in simulacion.amenazas.jefes().map(lugar) {
-            let va_a_embestir = self.acecho_del_jefe > AVISO_DE_EMBESTIDA;
-            if jefe.z > ACECHO_DEL_JEFE.1 || (jefe.z > -100.0 && va_a_embestir) {
-                empuje += huida(yo, jefe.truncate(), 13.0) * 4.0;
             }
         }
         for fumigador in simulacion.amenazas.fumigadores() {
@@ -219,12 +207,7 @@ impl Piloto {
             .transformaciones()
             .map(lugar)
             .find(|tiro| tiro.z > -16.0 && tiro.z < 0.0 && tiro.truncate().distance(yo) < 2.4);
-        let embestida = simulacion
-            .amenazas
-            .jefes()
-            .map(lugar)
-            .find(|jefe| jefe.z > -45.0 && jefe.z < 0.0 && jefe.truncate().distance(yo) < 10.0);
-        if let Some(peligro) = tiro_encima.or(embestida) {
+        if let Some(peligro) = tiro_encima {
             let hacia_la_derecha = yo.x >= peligro.x;
             entrada.pulsar(if hacia_la_derecha {
                 Tecla::KeyE
@@ -250,13 +233,9 @@ impl Piloto {
             .map(lugar)
             .filter(|segador| segador.distance(centro) < 22.0)
             .count();
-        let jefe_a_tiro = amenazas
-            .jefes()
-            .map(lugar)
-            .any(|jefe| jefe.distance(centro) < 22.0);
         let (desde, hasta) = BOMBA_AL_ENGRANAJE;
         let engranaje_a_tiro = simulacion.incursion.engranaje_a_tiro_de_bomba(desde, hasta);
-        if segadores_a_tiro >= 3 || jefe_a_tiro || engranaje_a_tiro {
+        if segadores_a_tiro >= 3 || engranaje_a_tiro {
             entrada.pulsar(Tecla::KeyF);
             self.espera_de_bomba = DESCANSO_DE_LA_BOMBA;
         }

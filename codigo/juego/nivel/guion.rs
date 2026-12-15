@@ -1,6 +1,7 @@
 use super::guion_de_la_arena::{CAMPO_DESPEJADO, LLEGADA, PERIMETRO, RUMBO_LIBRE};
 use super::guion_de_la_incursion::{CAMARA, DIENTE_TRABADO, FUGA, INCURSION, SUCCION};
 use super::guion_de_los_ataques::{CONTACTO_A_LAS_SEIS, EMPACADORA, TOLVA, TOLVA_DERRIBADA};
+use super::guion_del_trillador::{NUCLEO_ABIERTO, PUAS, TRILLADOR};
 use crate::juego::gestos::Gesto;
 use crate::juego::gestos::GestoDeBrujula::{self, Azul, Roja, Verde};
 use crate::juego::gestos::GestoDeRo::{self, Alerta, Decidida, Sonrisa};
@@ -96,16 +97,6 @@ pub const FUMIGADORES: [Frase; 2] = [
     ro_con(6.0, Decidida, "Por encima, entonces."),
 ];
 
-pub const TRILLADOR: [Frase; 3] = [
-    brujula_con(
-        0.0,
-        Roja,
-        "Contacto pesado al frente: un Trillador. 38 toneladas de rodillo con púas.",
-    ),
-    brujula_con(14.0, Roja, "¡Gira a la izquierda!"),
-    brujula_con(16.5, Azul, "…Eso quise decir."),
-];
-
 pub const SILOS: [Frase; 2] = [
     brujula(
         1.0,
@@ -147,7 +138,7 @@ pub const AVISO_FINAL: &str = "AVISO 7-C · CORPORACIÓN LA COSECHADORA\n\nVERDE
 pub const COBRE_DERRIBADA: &str = "COBRE DERRIBADA";
 
 pub fn todas_las_frases() -> impl Iterator<Item = &'static Frase> {
-    let bloques: [&'static [Frase]; 22] = [
+    let bloques: [&'static [Frase]; 24] = [
         &LLEGADA,
         &RUMBO_LIBRE,
         &PERIMETRO,
@@ -158,6 +149,8 @@ pub fn todas_las_frases() -> impl Iterator<Item = &'static Frase> {
         &CULTIVOS,
         &FUMIGADORES,
         &TRILLADOR,
+        &PUAS,
+        &NUCLEO_ABIERTO,
         &SILOS,
         &COSECHADORA,
         &SUCCION,
@@ -176,17 +169,16 @@ pub fn todas_las_frases() -> impl Iterator<Item = &'static Frase> {
 
 #[cfg(test)]
 mod pruebas {
-    use super::{
-        COSECHADORA, CULTIVOS, FINAL, FUMIGADORES, Frase, GRAN_COSECHA, SILOS, TRILLADOR, TUTORIAL,
-    };
+    use super::{COSECHADORA, CULTIVOS, FINAL, FUMIGADORES, Frase, GRAN_COSECHA, SILOS, TUTORIAL};
     use crate::juego::nivel::guion_de_la_arena::{CAMPO_DESPEJADO, LLEGADA, RUMBO_LIBRE};
     use crate::juego::nivel::guion_de_la_incursion::{CAMARA, FUGA, INCURSION, SUCCION};
     use crate::juego::nivel::guion_de_los_ataques::{
         CONTACTO_A_LAS_SEIS, EMPACADORA, TOLVA, TOLVA_DERRIBADA,
     };
+    use crate::juego::nivel::guion_del_trillador::{NUCLEO_ABIERTO, PUAS, TRILLADOR};
     use crate::juego::transmisiones::Hablante;
 
-    fn bloques() -> [&'static [Frase]; 19] {
+    fn bloques() -> [&'static [Frase]; 21] {
         [
             &LLEGADA,
             &RUMBO_LIBRE,
@@ -200,6 +192,8 @@ mod pruebas {
             &CULTIVOS,
             &FUMIGADORES,
             &TRILLADOR,
+            &PUAS,
+            &NUCLEO_ABIERTO,
             &SILOS,
             &COSECHADORA,
             &SUCCION,

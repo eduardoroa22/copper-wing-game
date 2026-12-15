@@ -1,7 +1,7 @@
 mod consultas;
 mod numeros;
 
-use glam::{Vec2, Vec3};
+use glam::Vec3;
 
 use super::cosechadora::{Cosechadora, Etapa};
 use super::cultivos::{Cultivos, Siembra};
@@ -9,12 +9,9 @@ use super::enjambre::{Acoso, Enjambre};
 use super::flota::{Flota, Maniobras};
 use super::fumigadores::Fumigadores;
 use super::sucesos::Suceso;
-use super::trampa::atrapa;
-use super::trillador::Trillador;
 
 pub use numeros::Numero;
 
-const VIDA_DEL_TRILLADOR: u32 = 95;
 const SEGADORES_POR_SUELTA: usize = 3;
 
 pub struct Baja {
@@ -32,7 +29,6 @@ pub struct Blanco {
 pub struct Amenazas {
     enjambre: Enjambre,
     flota: Flota,
-    jefe: Option<Trillador>,
     cosechadora: Cosechadora,
     cultivos: Cultivos,
     fumigadores: Fumigadores,
@@ -47,7 +43,6 @@ impl Amenazas {
         Self {
             enjambre: Enjambre::nuevo(),
             flota: Flota::nueva(),
-            jefe: None,
             cosechadora: Cosechadora::nueva(),
             cultivos: Cultivos::nuevos(),
             fumigadores: Fumigadores::nuevos(),
@@ -63,11 +58,11 @@ impl Amenazas {
         self.hay_fumigadores = hay_fumigadores;
     }
 
-    pub fn convocar_trillador(&mut self, objetivo: Vec2, sucesos: &mut Vec<Suceso>) {
-        if self.jefe.is_none() {
-            self.jefe = Some(Trillador::nuevo(VIDA_DEL_TRILLADOR, objetivo));
-            sucesos.push(Suceso::JefeAparece);
-        }
+    pub fn despejar(&mut self) {
+        self.enjambre = Enjambre::nuevo();
+        self.fumigadores = Fumigadores::nuevos();
+        self.cultivos = Cultivos::nuevos();
+        self.flota.vaciar();
     }
 
     pub fn convocar_cosechadora(&mut self, sucesos: &mut Vec<Suceso>) {
@@ -108,11 +103,10 @@ impl Amenazas {
             trampa,
         };
         self.cultivos.actualizar(delta, siembra);
-        let llegan_fumigadores = self.hay_fumigadores && self.jefe.is_none();
         self.fumigadores.actualizar(
             delta,
             acoso.velocidad_de_avance,
-            llegan_fumigadores,
+            self.hay_fumigadores,
             trampa,
             sucesos,
         );
@@ -131,16 +125,8 @@ impl Amenazas {
             self.enjambre
                 .soltar(suelta, objetivo, SEGADORES_POR_SUELTA, self.armadas);
         }
-        acoso.hay_tregua =
-            acoso.hay_tregua || self.jefe.is_some() || self.cosechadora_pide_tregua();
+        acoso.hay_tregua = acoso.hay_tregua || self.cosechadora_pide_tregua();
         self.enjambre.actualizar(delta, acoso);
-        if let Some(jefe) = &mut self.jefe {
-            jefe.apagar_destello(delta);
-            let esta_atrapado = atrapa(trampa, jefe.posicion());
-            if !esta_atrapado && jefe.actualizar(delta, objetivo) {
-                sucesos.push(Suceso::JefeEmbiste);
-            }
-        }
     }
 
     pub fn recibir_disparo(&mut self, punto: Vec3, radio: f32) -> Option<Baja> {
@@ -148,22 +134,6 @@ impl Amenazas {
             return Some(Baja {
                 lugar,
                 suceso: Suceso::SegadorDerribado,
-            });
-        }
-        let impacto_en_el_jefe = self
-            .jefe
-            .as_mut()
-            .and_then(|jefe| jefe.recibir_disparo(punto, radio));
-        if let Some(impacto) = impacto_en_el_jefe {
-            let suceso = if impacto.fue_destruido {
-                self.jefe = None;
-                Suceso::JefeDerribado
-            } else {
-                Suceso::ImpactoEnJefe
-            };
-            return Some(Baja {
-                lugar: impacto.lugar,
-                suceso,
             });
         }
         self.flota
@@ -177,12 +147,8 @@ impl Amenazas {
         if let Some(segador) = self.enjambre.embestir(lugar, radio) {
             return Some(segador);
         }
-        let jefe = self
-            .jefe
-            .as_ref()
-            .filter(|jefe| jefe.toca(lugar, radio))
-            .map(Trillador::posicion);
-        jefe.or_else(|| self.flota.embestir(lugar, radio))
+        self.flota
+            .embestir(lugar, radio)
             .or_else(|| self.cultivos.choca_con(lugar, radio))
             .or_else(|| self.fumigadores.choca_con(lugar, radio))
     }

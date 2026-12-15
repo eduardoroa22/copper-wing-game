@@ -96,10 +96,6 @@ impl Vigias {
             .map(|indice| self.lista[indice].cabeza)
     }
 
-    pub fn cuantos(&self) -> usize {
-        self.lista.len()
-    }
-
     pub fn cabezas(&self) -> impl Iterator<Item = Vec3> + '_ {
         self.lista.iter().map(|vigia| vigia.cabeza)
     }

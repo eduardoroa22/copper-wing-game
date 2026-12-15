@@ -1,14 +1,14 @@
-use std::f32::consts::PI;
-
-use glam::{Quat, Vec2, Vec3};
+use glam::{Vec2, Vec3};
 
 use super::cazadores::Cazadores;
 use super::marco::{Marco, Traslado};
+use super::oleadas::Turno;
 use super::pilotaje::{Gobierno, Orden, Pilotaje};
 use super::polen::Polen;
 use super::presa::Presa;
 use super::prioridad::Prioridad;
 use super::terreno::Terreno;
+use super::trillador::Trillador;
 use super::vigias::Vigias;
 use crate::juego::proyectiles::Proyectiles;
 use crate::juego::sucesos::Suceso;
@@ -16,25 +16,15 @@ use crate::juego::trampa::Trampa;
 use crate::utilidades::Azar;
 
 const DISTANCIA_DE_ENTRADA: f32 = 250.0;
-const TRAMO_SOBRE_EL_RIEL: f32 = 420.0;
+const TRAMO_SOBRE_EL_RIEL: f32 = 620.0;
 const TRAMO_DEL_PUNTO_DE_CONTROL: f32 = 60.0;
-const DISTANCIA_DE_LAS_OLEADAS: f32 = 390.0;
-const ALTURA_DE_LAS_OLEADAS: f32 = 14.0;
 const ESPERA_INICIAL: f32 = 1.0;
-const ESPERA_ENTRE_OLEADAS: f32 = 3.0;
-const REZAGADOS_ADMITIDOS: usize = 1;
 const ISLAS_CON_VIGIA: [usize; 4] = [4, 7, 9, 12];
-const DESCANSO_AL_DESPEJAR: f32 = 2.4;
 const ALINEACION_MAXIMA: f32 = 10.0;
 const ESPERA_PARA_PROBAR_LA_SALIDA: f32 = 4.0;
 const DISTANCIA_DE_DESPEDIDA: f32 = 520.0;
 const UMBRAL_DEL_CERCO: f32 = 0.2;
 const SEMILLA: u32 = 7171;
-const OLEADAS: [&[(usize, f32)]; 3] = [
-    &[(5, 0.0)],
-    &[(4, 0.4 * PI), (4, -0.4 * PI)],
-    &[(4, PI), (5, 0.15 * PI)],
-];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Fase {
@@ -64,12 +54,14 @@ pub struct Arena {
     pub(super) prioridad: Prioridad,
     pub(super) velocidad: f32,
     pub(super) tiempo: f32,
-    azar: Azar,
+    pub(super) jefe: Option<Trillador>,
+    pub(super) azar: Azar,
+    pub(super) turno: Turno,
+    pub(super) espera: f32,
     fase: Fase,
     tiempo_en_fase: f32,
-    oleada: usize,
-    espera: f32,
     cerca_del_cerco: bool,
+    pub(super) densidad: f32,
 }
 
 impl Arena {
@@ -84,8 +76,15 @@ impl Arena {
     pub fn ya_despejada() -> Self {
         Self {
             vigias: Vigias::default(),
-            oleada: OLEADAS.len(),
+            turno: Turno::Despejado,
             espera: ESPERA_PARA_PROBAR_LA_SALIDA,
+            ..Self::en_la_entrada()
+        }
+    }
+
+    pub fn ante_el_trillador() -> Self {
+        Self {
+            turno: Turno::Oleada(usize::MAX),
             ..Self::en_la_entrada()
         }
     }
@@ -108,17 +107,20 @@ impl Arena {
             prioridad: Prioridad::default(),
             velocidad: 0.0,
             tiempo: 0.0,
+            jefe: None,
             azar,
+            turno: Turno::Oleada(0),
             fase: Fase::Aproximacion,
             tiempo_en_fase: 0.0,
-            oleada: 0,
             espera: ESPERA_INICIAL,
             cerca_del_cerco: false,
+            densidad: 1.0,
         }
     }
 
     pub fn ajustar_densidad(&mut self, densidad: f32) {
         self.polen.ajustar_densidad(densidad);
+        self.densidad = densidad;
     }
 
     pub fn pilotar(&mut self, orden: &Orden) -> Traslado {
@@ -156,14 +158,28 @@ impl Arena {
         };
         self.cazadores.actualizar(&mut presa, &mut self.azar, delta);
         self.vigias.actualizar(&mut presa, &mut self.azar, delta);
+        if let Some(jefe) = &mut self.jefe {
+            jefe.actualizar(&mut presa, delta, sucesos);
+        }
         let nave = presa.lugar;
-        let candidatos: Vec<Vec3> = self.enemigos().collect();
+        let candidatos: Vec<Vec3> = match &self.jefe {
+            Some(jefe) => vec![jefe.blanco().0],
+            None => self.enemigos().collect(),
+        };
         self.prioridad.actualizar(&candidatos, nave);
         self.vigilar_el_cerco(sucesos);
         if !matches!(self.fase, Fase::Aproximacion | Fase::Combate) {
             self.terreno.abrir_paso(nave, delta);
         }
         self.dirigir(delta, &marco, sucesos)
+    }
+
+    pub fn llego_el_jefe(&self) -> bool {
+        matches!(self.turno, Turno::Jefe | Turno::Despejado)
+    }
+
+    pub fn viene_por_el_riel(&self) -> bool {
+        self.fase == Fase::Aproximacion
     }
 
     pub fn volvio_al_riel(&self) -> bool {
@@ -191,7 +207,7 @@ impl Arena {
         self.cazadores.lugares().chain(self.vigias.cabezas())
     }
 
-    fn pasar_a(&mut self, fase: Fase) {
+    pub(super) fn pasar_a(&mut self, fase: Fase) {
         self.fase = fase;
         self.tiempo_en_fase = 0.0;
         self.pilotaje.gobernar(match fase {
@@ -221,36 +237,6 @@ impl Arena {
             _ => {}
         }
         false
-    }
-
-    fn combatir(&mut self, delta: f32, marco: &Marco, sucesos: &mut Vec<Suceso>) {
-        self.espera -= delta;
-        let quedan_oleadas = self.oleada < OLEADAS.len();
-        if quedan_oleadas {
-            if self.espera <= 0.0 && self.cazadores.cuantos() <= REZAGADOS_ADMITIDOS {
-                self.lanzar_la_oleada(marco);
-            }
-            return;
-        }
-        if self.cazadores.cuantos() + self.vigias.cuantos() > 0 {
-            self.espera = DESCANSO_AL_DESPEJAR;
-        } else if self.espera <= 0.0 {
-            self.pasar_a(Fase::Alineacion);
-            sucesos.push(Suceso::ArenaDespejada);
-        }
-    }
-
-    fn lanzar_la_oleada(&mut self, marco: &Marco) {
-        for (cantidad, angulo) in OLEADAS[self.oleada] {
-            let hacia = Quat::from_rotation_y(marco.guiniada + angulo) * Vec3::NEG_Z;
-            let centro = marco.lugar
-                + hacia * DISTANCIA_DE_LAS_OLEADAS
-                + Vec3::Y * self.azar.entre(0.0, ALTURA_DE_LAS_OLEADAS);
-            self.cazadores
-                .soltar_escuadra(centro, marco.lugar, *cantidad, &mut self.azar);
-        }
-        self.oleada += 1;
-        self.espera = ESPERA_ENTRE_OLEADAS;
     }
 
     fn vigilar_el_cerco(&mut self, sucesos: &mut Vec<Suceso>) {

@@ -62,6 +62,10 @@ pub enum Suceso {
     PerimetroAvisa,
     ArenaDespejada,
     ArenaCerrada,
+    JefeAcelera,
+    JefePreparaPuas,
+    JefeLanzaPuas,
+    JefeSobrecalentado,
 }
 
 impl Suceso {

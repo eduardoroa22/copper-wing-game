@@ -1,9 +1,11 @@
 const VARIABLE_DE_INICIO: &str = "COPPER_WING_ARENA";
 const VALOR_DE_LA_SALIDA: &str = "salida";
+const VALOR_DEL_TRILLADOR: &str = "trillador";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum InicioDeArena {
     Riel,
+    Trillador,
     Salida,
 }
 
@@ -21,9 +23,9 @@ pub fn inicio_en_la_arena() -> Option<InicioDeArena> {
 }
 
 fn inicio_desde(valor: &str) -> InicioDeArena {
-    if valor == VALOR_DE_LA_SALIDA {
-        InicioDeArena::Salida
-    } else {
-        InicioDeArena::Riel
+    match valor {
+        VALOR_DE_LA_SALIDA => InicioDeArena::Salida,
+        VALOR_DEL_TRILLADOR => InicioDeArena::Trillador,
+        _ => InicioDeArena::Riel,
     }
 }

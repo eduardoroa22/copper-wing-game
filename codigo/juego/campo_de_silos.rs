@@ -62,12 +62,16 @@ impl CampoDeSilos {
     }
 
     pub fn actualizar(&mut self, velocidad_de_avance: f32, delta: f32) {
+        self.dejar_pasar(velocidad_de_avance, delta);
+        self.frente += velocidad_de_avance * delta;
+        self.llenar_hasta_la_entrada();
+    }
+
+    pub fn dejar_pasar(&mut self, velocidad_de_avance: f32, delta: f32) {
         for silo in &mut self.silos {
             silo.avanzar(velocidad_de_avance, delta);
         }
         self.silos.retain(|silo| silo.posicion.z <= LIMITE_TRASERO);
-        self.frente += velocidad_de_avance * delta;
-        self.llenar_hasta_la_entrada();
     }
 
     pub fn vaciar(&mut self) {

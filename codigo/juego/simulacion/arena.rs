@@ -18,6 +18,7 @@ impl Simulacion {
         let mut simulacion = Self::empezar(Nivel::desde(Sector::Arena));
         simulacion.arena = Some(match inicio {
             InicioDeArena::Riel => Arena::desde_el_riel(),
+            InicioDeArena::Trillador => Arena::ante_el_trillador(),
             InicioDeArena::Salida => Arena::ya_despejada(),
         });
         simulacion
@@ -27,6 +28,24 @@ impl Simulacion {
         self.arena
             .as_ref()
             .is_some_and(|arena| !arena.volvio_al_riel())
+    }
+
+    pub(super) fn seguir_al_nivel(&mut self) {
+        let sector = self.nivel.sector();
+        if sector == self.sector_conocido {
+            return;
+        }
+        self.sector_conocido = sector;
+        self.puntos_del_sector = self.puntaje.actual();
+        if sector == Sector::Arena {
+            self.entrar_en(Arena::desde_el_riel());
+            self.tiros_enemigos.vaciar();
+        }
+    }
+
+    pub(super) fn entrar_en(&mut self, mut arena: Arena) {
+        arena.ajustar_densidad(self.presupuesto.densidad_de_particulas);
+        self.arena = Some(arena);
     }
 
     pub(super) fn preparar_la_arena(&mut self) {
@@ -95,6 +114,16 @@ impl Simulacion {
             sucesos: &mut self.sucesos,
         });
         let volvio = arena.volvio_al_riel();
+        if arena.viene_por_el_riel() {
+            self.silos.dejar_pasar(velocidad, delta);
+        }
+        if self.sucesos.contains(&Suceso::JefeAparece) {
+            self.puntos_del_sector = self.puntaje.actual();
+        }
+        if self.sucesos.contains(&Suceso::ArenaAbierta) {
+            self.silos.vaciar();
+            self.amenazas.despejar();
+        }
         self.recolectables.abrir_el_campo(!volvio);
         if termino {
             self.arena = None;
