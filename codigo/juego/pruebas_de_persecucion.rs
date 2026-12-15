@@ -94,3 +94,24 @@ fn al_girar_fuerte_la_camara_se_alabea_poco() {
     asentar(&mut persecucion, Vec2::ZERO, Morro::default());
     assert!(persecucion.camara(0.0).alabeo.abs() < 1e-3);
 }
+
+#[test]
+fn la_nave_nunca_baja_hasta_el_panel_de_radio() {
+    let mut peor = f32::MAX;
+    for x in [-1.0, 0.0, 1.0] {
+        for mando in [
+            Vec2::new(0.0, 1.0),
+            Vec2::new(1.0, 1.0),
+            Vec2::new(-1.0, 1.0),
+            Vec2::ZERO,
+            Vec2::new(0.0, -1.0),
+        ] {
+            let mut persecucion = Persecucion::default();
+            let lugar = Vec2::new(x, -1.0) * LIMITE_DEL_CAMPO;
+            let morro = morro_girado(mando);
+            asentar(&mut persecucion, lugar, morro);
+            peor = peor.min(en_pantalla(&persecucion, lugar.extend(0.0)).y);
+        }
+    }
+    assert!(peor > -0.42, "{peor}");
+}

@@ -28,7 +28,7 @@ const fn junto_a_la_pared(lado: Lado) -> Numero {
             junto_a_la_pared: true,
         },
         formacion: EN_FILA,
-        armada: true,
+        armada: false,
     })
 }
 
@@ -85,8 +85,8 @@ pub const SILOS: [(f32, Numero); 4] = [
 ];
 
 pub const COSECHADORA: [(f32, Numero); 2] = [
-    (3.0, Numero::Tolva { sueltas: 1 }),
-    (11.0, Numero::Tolva { sueltas: 1 }),
+    (3.0, Numero::Tolva { sueltas: 0 }),
+    (11.0, Numero::Tolva { sueltas: 0 }),
 ];
 
 #[derive(Default)]

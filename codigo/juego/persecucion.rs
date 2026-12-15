@@ -19,6 +19,7 @@ const DISTANCIA: f32 = 9.0;
 const ALTURA: f32 = 2.0;
 const DISTANCIA_DE_MIRA: f32 = 30.0;
 const CAMPO_VISUAL_EN_GRADOS: f32 = 60.0;
+const MARGEN_INFERIOR_EN_GRADOS: f32 = 10.5;
 const CAMPO_VISUAL_EXTRA_DEL_TURBO: f32 = 16.0;
 const FUERZA_DE_SACUDIDA: f32 = 0.7;
 const RAPIDEZ_DE_CALMA: f32 = 3.5;
@@ -53,7 +54,10 @@ impl Persecucion {
         let centro_deseado = lugar_de_la_nave - retraso_de_la_camara(lugar_de_la_nave) + adelanto;
         self.centro = self.centro.lerp(centro_deseado, avance);
         let marco = lugar_de_la_nave + morro.desvio_por_metro() * DISTANCIA_DE_MIRA;
-        let mirada_deseada = (marco - self.centro) * MEZCLA_DE_LA_MIRA;
+        let mut mirada_deseada = (marco - self.centro) * MEZCLA_DE_LA_MIRA;
+        mirada_deseada.y = mirada_deseada.y.min(altura_maxima_de_la_mirada(
+            lugar_de_la_nave.y - self.centro.y,
+        ));
         self.mirada = self.mirada.lerp(mirada_deseada, avance);
         let alabeo_deseado = -morro.giro_relativo().x * ALABEO_MAXIMO;
         self.alabeo += (alabeo_deseado - self.alabeo) * avance;
@@ -98,6 +102,12 @@ impl Persecucion {
             alabeo: self.alabeo,
         }
     }
+}
+
+fn altura_maxima_de_la_mirada(altura_de_la_nave: f32) -> f32 {
+    let angulo_de_la_nave = ((altura_de_la_nave - ALTURA) / DISTANCIA).atan();
+    let angulo_permitido = angulo_de_la_nave + MARGEN_INFERIOR_EN_GRADOS.to_radians();
+    ALTURA + (DISTANCIA + DISTANCIA_DE_MIRA) * angulo_permitido.tan()
 }
 
 fn retraso_de_la_camara(lugar_de_la_nave: Vec2) -> Vec2 {
