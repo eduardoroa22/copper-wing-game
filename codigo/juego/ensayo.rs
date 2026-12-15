@@ -41,6 +41,10 @@ struct Resumen {
     escotillas: f32,
     tolvas: f32,
     pacas: f32,
+    cargados: f32,
+    cosechas: f32,
+    combo: f32,
+    precision: f32,
 }
 
 fn contar(sucesos: &[Suceso], buscado: Suceso) -> f32 {
@@ -80,6 +84,11 @@ fn jugar_una_partida(destreza: Destreza, semilla: u32, resumen: &mut Resumen) {
         resumen.silos_rotos += contar(&sucesos, Suceso::SiloRoto);
         resumen.semillas += contar(&sucesos, Suceso::SemillaRecogida);
         resumen.bidones += contar(&sucesos, Suceso::BidonRecogido);
+        resumen.cargados += contar(&sucesos, Suceso::TiroCargado);
+        resumen.cosechas += sucesos
+            .iter()
+            .filter(|suceso| matches!(suceso, Suceso::Cosecha(_)))
+            .count() as f32;
         resumen.espantapajaros += contar(&sucesos, Suceso::EspantapajarosDerribado);
         resumen.fumigadores += contar(&sucesos, Suceso::FumigadorDerribado)
             + contar(&sucesos, Suceso::FumigadorDerribadoATiempo);
@@ -107,6 +116,9 @@ fn jugar_una_partida(destreza: Destreza, semilla: u32, resumen: &mut Resumen) {
             llegada_de_la_cosechadora = Some(f32::NAN);
         }
     }
+    let estadisticas = simulacion.estadisticas;
+    resumen.combo += estadisticas.combo_maximo as f32;
+    resumen.precision += estadisticas.precision();
     resumen.partidas += 1.0;
     resumen.segundos += tiempo;
     if completo {
@@ -200,6 +212,13 @@ fn informar(destreza: Destreza, resumen: &Resumen) {
             resumen.segundos_contra_la_cosechadora,
             resumen.vencieron_a_la_cosechadora
         ),
+    );
+    println!(
+        "  carga por partida: tiros {:.1} | cosechas {:.1} | mejor combo {:.1} | precision {:.0} %",
+        promedio(resumen.cargados, partidas),
+        promedio(resumen.cosechas, partidas),
+        promedio(resumen.combo, partidas),
+        100.0 * promedio(resumen.precision, partidas),
     );
     let por_ciento = |valor: f32| 100.0 * promedio(valor, partidas);
     println!(

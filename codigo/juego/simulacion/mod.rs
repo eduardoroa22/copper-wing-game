@@ -1,4 +1,5 @@
 mod combate;
+mod estallido;
 mod interior;
 mod pantalla;
 #[cfg(test)]
@@ -13,8 +14,10 @@ use super::arsenal::Arsenal;
 use super::banco_de_niebla::BancoDeNiebla;
 use super::bitacora::Bitacora;
 use super::campo_de_silos::CampoDeSilos;
+use super::carga::ModoDeDisparo;
 use super::efectos::Efectos;
 use super::enjambre::Acoso;
+use super::estadisticas::Estadisticas;
 use super::incursion::Incursion;
 use super::nave::Nave;
 use super::nivel::{Mando, Nivel, Sector};
@@ -51,6 +54,7 @@ pub struct Simulacion {
     pub(super) persecucion: Persecucion,
     pub(super) puntaje: Puntaje,
     pub(super) bitacora: Bitacora,
+    pub(super) estadisticas: Estadisticas,
     semillas_recogidas: u32,
     sector_conocido: Sector,
     puntos_del_sector: u32,
@@ -58,6 +62,7 @@ pub struct Simulacion {
     presupuesto: Presupuesto,
     pub(super) efectos_de_velocidad: bool,
     pub(super) sensibilidad: f32,
+    pub(super) modo_de_disparo: ModoDeDisparo,
 }
 
 impl Simulacion {
@@ -86,11 +91,13 @@ impl Simulacion {
             persecucion: Persecucion::default(),
             puntaje: Puntaje::default(),
             bitacora: Bitacora::default(),
+            estadisticas: Estadisticas::default(),
             semillas_recogidas: 0,
             sucesos: Vec::new(),
             presupuesto: Presupuesto::default(),
             efectos_de_velocidad: true,
             sensibilidad: 1.0,
+            modo_de_disparo: ModoDeDisparo::default(),
         };
         if simulacion.nivel.sector() == Sector::Incursion {
             simulacion.preparar_la_boca();
@@ -117,6 +124,7 @@ impl Simulacion {
             .actualizar(entrada, &mut self.nave, &blancos, delta, &mut self.sucesos);
         self.mover_el_mundo(delta);
         self.resolver_laseres();
+        self.resolver_tiros_cargados();
         self.resolver_golpes_a_la_nave();
         let mut sucesos = self.cerrar_sucesos();
         self.reaccionar(&mut sucesos);
@@ -138,6 +146,7 @@ impl Simulacion {
 
     pub fn volver_a_empezar(&mut self) {
         self.reiniciar_en(Sector::Campos, 0);
+        self.estadisticas = Estadisticas::default();
     }
 
     fn reiniciar(&mut self) {
@@ -151,17 +160,21 @@ impl Simulacion {
     fn reiniciar_en(&mut self, sector: Sector, puntos: u32) {
         let mut puntaje = std::mem::take(&mut self.puntaje);
         puntaje.volver_a(puntos);
+        let estadisticas = self.estadisticas;
+        let modo_de_disparo = self.modo_de_disparo;
         let presupuesto = self.presupuesto;
         let efectos_de_velocidad = self.efectos_de_velocidad;
         let sensibilidad = self.sensibilidad;
         *self = Self {
             puntaje,
+            estadisticas,
             puntos_del_sector: puntos,
             efectos_de_velocidad,
             ..Self::empezar(Nivel::desde(sector))
         };
         self.aplicar_presupuesto(presupuesto);
         self.fijar_sensibilidad(sensibilidad);
+        self.fijar_modo_de_disparo(modo_de_disparo);
     }
 
     fn regular_turbo(&mut self, entrada: &Entrada, delta: f32) {
@@ -253,6 +266,7 @@ impl Simulacion {
         self.transmisiones.reaccionar(&sucesos);
         self.arsenal.reabastecer_por(&sucesos);
         self.puntaje.anotar(&sucesos);
+        self.estadisticas.anotar(&sucesos);
         sucesos
     }
 }

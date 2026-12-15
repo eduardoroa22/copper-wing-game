@@ -1,4 +1,5 @@
 use super::incursion::SonidosDelInterior;
+use super::sonidos_de_la_carga::SonidosDeLaCarga;
 use super::sucesos::Suceso;
 use crate::motor::{Altavoz, IdBucle, IdSonido};
 use crate::utilidades::{Azar, Pasada, barrido, estallido, mezclar, pasada, ronroneo, zumbido};
@@ -55,6 +56,7 @@ pub struct Sonidos {
     pasada: IdSonido,
     pasada_de_la_tolva: IdSonido,
     interior: SonidosDelInterior,
+    carga: SonidosDeLaCarga,
     dentro: bool,
 }
 
@@ -162,6 +164,7 @@ impl Sonidos {
             pasada: altavoz.registrar(&pasada(&PASADA_DE_SEGADORES, &mut azar)),
             pasada_de_la_tolva: altavoz.registrar(&pasada(&PASADA_DE_LA_TOLVA, &mut azar)),
             interior,
+            carga: SonidosDeLaCarga::crear(altavoz, &mut azar),
             dentro: false,
         }
     }
@@ -249,7 +252,7 @@ impl Sonidos {
             Suceso::EmpacadoraDerribada | Suceso::EscotillaRota => self.silo_roto,
             Suceso::TolvaDerribada => self.jefe_derribado,
             Suceso::PacaDeshecha => self.impacto,
-            _ => return None,
+            _ => return self.carga.de(suceso),
         };
         Some(sonido)
     }

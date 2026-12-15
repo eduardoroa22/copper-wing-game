@@ -41,7 +41,7 @@ const DURACION_DE_LOS_SILOS: f32 = 75.0;
 const LLEGADA_DE_LA_COSECHADORA: f32 = 6.0;
 const VELOCIDAD_EN_LOS_SILOS: f32 = 1.2;
 const CAMBIO_DE_VELOCIDAD: f32 = 3.0;
-pub const MOMENTO_DE_LOS_ROTULOS: f32 = 13.0;
+pub const MOMENTO_DE_LOS_ROTULOS: f32 = 16.0;
 const TECLA_PARA_REPETIR: Tecla = Tecla::Enter;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

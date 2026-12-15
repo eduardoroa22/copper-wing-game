@@ -60,6 +60,12 @@ fn el_menu_cambia_volumenes_sin_salirse_y_alterna_la_pantalla() {
     assert_eq!(pulsar(&mut opciones, Tecla::KeyA), Cambio::Sensibilidad);
     assert_eq!(opciones.sensibilidad, 90);
     pulsar(&mut opciones, Tecla::ArrowDown);
+    assert_eq!(
+        pulsar(&mut opciones, Tecla::Enter),
+        Cambio::DisparoContinuo(true)
+    );
+    assert!(Opciones::desde_texto(&opciones.a_texto()).disparo_continuo);
+    pulsar(&mut opciones, Tecla::ArrowDown);
     assert_eq!(pulsar(&mut opciones, Tecla::Enter), Cambio::Volver);
     assert_eq!(pulsar(&mut opciones, Tecla::Escape), Cambio::Volver);
 }

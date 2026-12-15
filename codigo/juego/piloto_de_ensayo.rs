@@ -1,13 +1,14 @@
+#[path = "gatillo_de_ensayo.rs"]
+mod gatillo_de_ensayo;
+
 use glam::{Mat4, Vec2};
 
 use super::punteria_de_ensayo::{Objetivo, Punteria, elegir_blanco, esta_casi_recto, lugar};
 use super::simulacion::Simulacion;
-use crate::motor::{Entrada, Interfaz, Tecla};
+use crate::motor::{Entrada, Tecla};
 use crate::utilidades::Azar;
 
 const UMBRAL_DE_TECLA: f32 = 0.25;
-const CALOR_PARA_SOLTAR: f32 = 0.82;
-const CALOR_PARA_VOLVER: f32 = 0.4;
 const DESCANSO_DE_LA_BOMBA: f32 = 6.0;
 const DESCANSO_DEL_DERRAPE: f32 = 0.6;
 const AVANCE_SUPUESTO: f32 = 70.0;
@@ -36,6 +37,8 @@ pub struct Piloto {
     espera_de_bomba: f32,
     espera_de_derrape: f32,
     deja_enfriar: bool,
+    cargando: bool,
+    toca: bool,
 }
 
 fn tamanio(transformacion: Mat4) -> f32 {
@@ -63,6 +66,8 @@ impl Piloto {
             espera_de_bomba: 0.0,
             espera_de_derrape: 0.0,
             deja_enfriar: false,
+            cargando: false,
+            toca: false,
         }
     }
 
@@ -201,20 +206,6 @@ impl Piloto {
         ];
         for (_, tecla) in teclas.iter().filter(|(hace_falta, _)| *hace_falta) {
             entrada.pulsar(*tecla);
-        }
-    }
-
-    fn disparar(&mut self, simulacion: &Simulacion, entrada: &mut Entrada) {
-        let mut interfaz = Interfaz::default();
-        simulacion.arsenal.anotar_en(&mut interfaz);
-        let calor = interfaz.barra_secundaria;
-        if calor >= CALOR_PARA_SOLTAR {
-            self.deja_enfriar = true;
-        } else if calor <= CALOR_PARA_VOLVER {
-            self.deja_enfriar = false;
-        }
-        if !self.deja_enfriar {
-            entrada.pulsar(Tecla::Space);
         }
     }
 

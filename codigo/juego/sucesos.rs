@@ -49,4 +49,27 @@ pub enum Suceso {
     TolvaDerribada,
     TolvaEstrellada,
     PacaDeshecha,
+    CargaIniciada,
+    BlancoFijado,
+    TiroCargado,
+    EstallidoCargado,
+    Cosecha(u32),
+    GranCosecha,
+}
+
+impl Suceso {
+    pub fn es_derribo(&self) -> bool {
+        matches!(
+            self,
+            Suceso::SegadorDerribado
+                | Suceso::EspantapajarosDerribado
+                | Suceso::FumigadorDerribado
+                | Suceso::FumigadorDerribadoATiempo
+                | Suceso::DesgranadoraDerribada
+                | Suceso::EmpacadoraDerribada
+                | Suceso::TolvaDerribada
+                | Suceso::JefeDerribado
+                | Suceso::ReguladorRoto
+        )
+    }
 }

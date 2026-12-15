@@ -4,7 +4,9 @@ use super::Simulacion;
 use crate::juego::amenazas::Blanco;
 use crate::juego::arsenal::RADIO_DEL_LASER;
 use crate::juego::bitacora::Origen;
+use crate::juego::efectos::Efectos;
 use crate::juego::nave::RADIO_DE_CHOQUE;
+use crate::juego::recolectables::Recolectables;
 use crate::juego::sucesos::Suceso;
 
 const SEMILLAS_POR_FUMIGADOR: usize = 2;
@@ -28,6 +30,7 @@ impl Simulacion {
             efectos,
             recolectables,
             sucesos,
+            estadisticas,
             ..
         } = self;
         arsenal.laseres().retirar_si(|punto| {
@@ -47,19 +50,8 @@ impl Simulacion {
             let Some((suceso, lugar)) = impacto else {
                 return false;
             };
-            match suceso {
-                Suceso::SiloRoto => recolectables.soltar_semillas(lugar),
-                Suceso::FumigadorDerribadoATiempo => {
-                    recolectables.soltar(lugar, SEMILLAS_POR_FUMIGADOR)
-                }
-                Suceso::EmpacadoraDerribada => recolectables.soltar(lugar, SEMILLAS_POR_EMPACADORA),
-                Suceso::TolvaDerribada => {
-                    let lugar = lugar.with_y(lugar.y.min(ALTURA_DE_LAS_SEMILLAS));
-                    recolectables.soltar(lugar, SEMILLAS_POR_TOLVA)
-                }
-                _ => {}
-            }
-            efectos.estallar_por(suceso, lugar);
+            repartir_la_baja(suceso, lugar, recolectables, efectos);
+            estadisticas.acertar();
             sucesos.push(suceso);
             true
         });
@@ -106,4 +98,23 @@ impl Simulacion {
             }
         }
     }
+}
+
+pub(super) fn repartir_la_baja(
+    suceso: Suceso,
+    lugar: Vec3,
+    recolectables: &mut Recolectables,
+    efectos: &mut Efectos,
+) {
+    match suceso {
+        Suceso::SiloRoto => recolectables.soltar_semillas(lugar),
+        Suceso::FumigadorDerribadoATiempo => recolectables.soltar(lugar, SEMILLAS_POR_FUMIGADOR),
+        Suceso::EmpacadoraDerribada => recolectables.soltar(lugar, SEMILLAS_POR_EMPACADORA),
+        Suceso::TolvaDerribada => {
+            let lugar = lugar.with_y(lugar.y.min(ALTURA_DE_LAS_SEMILLAS));
+            recolectables.soltar(lugar, SEMILLAS_POR_TOLVA)
+        }
+        _ => {}
+    }
+    efectos.estallar_por(suceso, lugar);
 }

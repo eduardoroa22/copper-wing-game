@@ -66,3 +66,29 @@ fn dos_toques_de_flecha_arriba_hacen_un_looping_y_la_sensibilidad_sobrevive_al_r
         nave.morro()
     });
 }
+
+#[test]
+fn mantener_el_disparo_carga_y_al_soltar_sale_un_tiro_que_estalla() {
+    let mut simulacion = Simulacion::empezar(Nivel::desde(Sector::Silos));
+    let mut espacio = Entrada::default();
+    espacio.pulsar(Tecla::Space);
+    let mut sucesos = Vec::new();
+    for _ in 0..50 {
+        sucesos.extend(simulacion.avanzar(&espacio, 1.0 / 60.0));
+    }
+    assert!(sucesos.contains(&Suceso::CargaIniciada));
+    assert_eq!(
+        sucesos
+            .iter()
+            .filter(|suceso| **suceso == Suceso::Disparo)
+            .count(),
+        3
+    );
+    assert_eq!(simulacion.arsenal.carga().progreso(), Some(1.0));
+    for _ in 0..180 {
+        sucesos.extend(simulacion.avanzar(&Entrada::default(), 1.0 / 60.0));
+    }
+    assert!(sucesos.contains(&Suceso::TiroCargado));
+    assert!(sucesos.contains(&Suceso::EstallidoCargado));
+    assert_eq!(simulacion.estadisticas.disparos, 4);
+}

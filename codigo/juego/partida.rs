@@ -1,12 +1,15 @@
 use glam::Vec2;
 
 use super::brillos;
+use super::carga::ModoDeDisparo;
 use super::cosechadora::Etapa;
 use super::depuracion_de_retratos::{forzar_gesto, gesto_de_depuracion};
 use super::incursion::{componer_incursion, inicio_de_depuracion};
+use super::medallas::{Medalla, Palmares};
 use super::mira::EstadoDeLaMira;
 use super::modelos::Modelos;
 use super::nave::CASCO_COMPLETO;
+use super::pantalla_de_resultados::{Balance, componer_resultados};
 use super::piezas::TODAS_LAS_PIEZAS;
 use super::puntaje::Puntaje;
 use super::resaltes::{
@@ -18,6 +21,7 @@ use super::simulacion::Simulacion;
 use super::sonidos::Sonidos;
 use super::sucesos::Suceso;
 use super::tablero::escribir_nombre_del_jefe;
+use super::vista_de_la_carga::componer_la_carga;
 use crate::motor::{
     Almacen, Altavoz, Entrada, Escena, Interfaz, Presupuesto, guardar_numero, leer_numero,
 };
@@ -32,6 +36,7 @@ pub struct Partida {
     modelos: Modelos,
     mejor_guardado: u32,
     mira: EstadoDeLaMira,
+    palmares: Palmares,
     quieta: bool,
 }
 
@@ -73,6 +78,15 @@ impl Partida {
 
     pub fn fijar_sensibilidad(&mut self, sensibilidad: f32) {
         self.simulacion.fijar_sensibilidad(sensibilidad);
+    }
+
+    pub fn fijar_disparo_continuo(&mut self, activo: bool) {
+        let modo = if activo {
+            ModoDeDisparo::Continuo
+        } else {
+            ModoDeDisparo::Rafaga
+        };
+        self.simulacion.fijar_modo_de_disparo(modo);
     }
 
     pub fn volver_a_empezar(&mut self) {
@@ -124,6 +138,7 @@ impl Partida {
             sonidos: Sonidos::crear(almacen.altavoz),
             modelos: Modelos::cargar(almacen)?,
             mira: EstadoDeLaMira::default(),
+            palmares: Palmares::cargar(),
             quieta: inicio.is_some_and(|inicio| inicio.quieta),
         })
     }
@@ -143,6 +158,16 @@ impl Partida {
         if termino_un_intento {
             self.guardar_el_record();
         }
+        let lograda = self.medalla_lograda();
+        self.palmares.anotar(lograda);
+    }
+
+    fn medalla_lograda(&self) -> Option<Medalla> {
+        let simulacion = &self.simulacion;
+        simulacion
+            .nivel
+            .muestra_los_resultados()
+            .then(|| Medalla::para(simulacion.puntaje.actual(), &simulacion.estadisticas))
     }
 
     pub fn componer(&self, escena: &mut Escena) {
@@ -233,6 +258,7 @@ impl Partida {
             simulacion.tiros_enemigos.trazos(),
         ));
         escena.agregar_resplandores(simulacion.efectos.brillos());
+        componer_la_carga(simulacion, escena);
         simulacion.transmisiones.escribir(escena);
         if let Some(semblante) = simulacion.transmisiones.semblante() {
             poner_retrato(escena, &semblante, modelos);
@@ -240,8 +266,16 @@ impl Partida {
         if simulacion.vida_del_jefe() > 0.0 {
             escribir_nombre_del_jefe(escena, simulacion.amenazas.hay_trillador());
         }
-        let puntos = simulacion.puntaje.actual();
         let esta_derribada = simulacion.nave.esta_derribada();
-        simulacion.nivel.escribir(escena, puntos, esta_derribada);
+        simulacion.nivel.escribir(escena, esta_derribada);
+        if let Some(medalla) = self.medalla_lograda() {
+            let balance = Balance {
+                puntos: simulacion.puntaje.actual(),
+                estadisticas: &simulacion.estadisticas,
+                medalla,
+                palmares: &self.palmares,
+            };
+            componer_resultados(escena, &balance);
+        }
     }
 }

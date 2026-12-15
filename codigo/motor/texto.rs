@@ -1,5 +1,5 @@
 use bytemuck::{Pod, Zeroable};
-use glam::Vec2;
+use glam::{Mat4, Vec2, Vec3};
 
 use super::fuente::{COLUMNAS, FILAS_DE_ACENTO, FILAS_DE_LETRA, trazado_de};
 use super::tablero::{escala_del_tablero, punto_del_tablero};
@@ -18,6 +18,7 @@ pub enum Alineacion {
     Centro,
 }
 
+#[derive(Clone)]
 pub struct Texto {
     pub contenido: String,
     pub posicion: Vec2,
@@ -26,6 +27,7 @@ pub struct Texto {
     pub color: [f32; 4],
     pub alineacion: Alineacion,
     pub ancla: Option<Vec2>,
+    pub en_el_mundo: Option<Vec3>,
 }
 
 struct Medidas {
@@ -44,12 +46,20 @@ impl Texto {
             color,
             alineacion: Alineacion::Centro,
             ancla: None,
+            en_el_mundo: None,
         }
     }
 
     pub fn anclado(self, ancla: Vec2) -> Self {
         Self {
             ancla: Some(ancla),
+            ..self
+        }
+    }
+
+    pub fn sobre(self, lugar: Vec3) -> Self {
+        Self {
+            en_el_mundo: Some(lugar),
             ..self
         }
     }
@@ -104,6 +114,23 @@ pub fn partir_en_lineas(contenido: &str, letras_por_linea: usize) -> Vec<String>
         lineas.push(linea);
     }
     lineas
+}
+
+pub fn situar_en_pantalla(textos: &[Texto], vista_proyeccion: Mat4) -> Vec<Texto> {
+    textos
+        .iter()
+        .filter_map(|texto| {
+            let Some(lugar) = texto.en_el_mundo else {
+                return Some(texto.clone());
+            };
+            let recorte = vista_proyeccion * lugar.extend(1.0);
+            (recorte.w > 0.01).then(|| Texto {
+                posicion: Vec2::new(recorte.x, recorte.y) / recorte.w + texto.posicion,
+                en_el_mundo: None,
+                ..texto.clone()
+            })
+        })
+        .collect()
 }
 
 pub fn trazar_textos(textos: &[Texto], aspecto: f32) -> Vec<VerticeDeTexto> {
@@ -200,8 +227,20 @@ fn agregar_cuadro(vertices: &mut Vec<VerticeDeTexto>, esquina: Vec2, pixel: Vec2
 
 #[cfg(test)]
 mod pruebas {
-    use super::{Alineacion, Texto, partir_en_lineas, trazar_textos};
-    use glam::Vec2;
+    use super::{Alineacion, Texto, partir_en_lineas, situar_en_pantalla, trazar_textos};
+    use glam::{Vec2, Vec3};
+
+    #[test]
+    fn un_texto_sobre_el_mundo_sigue_a_su_punto_y_se_oculta_detras() {
+        let vista = glam::camera::rh::proj::directx::perspective(1.0, 1.5, 0.1, 500.0);
+        let delante =
+            Texto::centrado("A", Vec2::new(0.0, 0.1), 0.1, [1.0; 4]).sobre(Vec3::NEG_Z * 10.0);
+        let detras = Texto::centrado("B", Vec2::ZERO, 0.1, [1.0; 4]).sobre(Vec3::Z * 10.0);
+        let situados = situar_en_pantalla(&[delante, detras], vista);
+        assert_eq!(situados.len(), 1);
+        assert!((situados[0].posicion - Vec2::new(0.0, 0.1)).length() < 1e-4);
+        assert!(situados[0].en_el_mundo.is_none());
+    }
 
     #[test]
     fn parte_por_palabras_y_pasa_a_mayusculas() {
@@ -240,6 +279,7 @@ mod pruebas {
             color: [1.0; 4],
             alineacion: Alineacion::Centro,
             ancla: None,
+            en_el_mundo: None,
         };
         assert_eq!(trazar_textos(&[texto], 1.5).len(), 4 * 6 * 2);
     }

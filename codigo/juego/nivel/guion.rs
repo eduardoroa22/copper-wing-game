@@ -34,7 +34,7 @@ pub(super) const fn ro_con(momento: f32, gesto: GestoDeRo, texto: &'static str) 
     }
 }
 
-pub const TUTORIAL: [Frase; 9] = [
+pub const TUTORIAL: [Frase; 10] = [
     brujula(
         1.5,
         "Despegue correcto. Para moverte: W A S D o las flechas. Viento del este, 3 nudos.",
@@ -42,29 +42,42 @@ pub const TUTORIAL: [Frase; 9] = [
     ro(7.5, "Entendido."),
     brujula(
         9.5,
-        "Espacio dispara. Si el cañón se calienta, suéltalo: no es una regadera.",
+        "Toca Espacio: ráfaga de tres. Si el cañón se calienta, suéltalo: no es una regadera.",
     ),
     brujula(
-        15.0,
+        14.5,
+        "Mantén Espacio para cargar: fija un blanco y estalla en grupo. Cuesta un 35 % de calor.",
+    ),
+    brujula(
+        19.5,
         "Q y E: derrape lateral. Chispas incluidas, sin costo adicional.",
     ),
     brujula(
-        20.5,
+        24.5,
         "Dos toques de flecha: tirabuzón, looping o picado. Gastan derrape y me marean un 12 %.",
     ),
     brujula(
-        26.0,
+        29.5,
         "F lanza una bomba semilla. Enredaderas de crecimiento rápido: 4 metros por segundo.",
     ),
     brujula(
-        31.5,
+        34.5,
         "Mayúscula: turbo. Los bidones recargan el derrape. Las semillas doradas, el casco.",
     ),
-    ro_con(36.0, Decidida, "Suficiente, Brújula."),
+    ro_con(39.0, Decidida, "Suficiente, Brújula."),
     brujula(
-        38.0,
+        41.0,
         "Última cosa: un chorro de riego enfría el cañón un 30 %. Tú decides.",
     ),
+];
+
+pub const GRAN_COSECHA: [Frase; 2] = [
+    brujula_con(
+        0.0,
+        Verde,
+        "¡Tres de un golpe! Rendimiento por hectárea: récord de la cooperativa.",
+    ),
+    ro_con(4.5, Sonrisa, "Así se cosecha."),
 ];
 
 pub const ENJAMBRE: [Frase; 1] = [ro_con(0.0, Sonrisa, "Muchos. Bien.")];
@@ -130,13 +143,12 @@ pub const TITULO_DE_CAMPOS: &str = "SECTOR 1 · CAMPOS EN ÓRBITA";
 pub const TITULO_DE_SILOS: &str = "SECTOR 2 · LOS SILOS";
 pub const TITULO_DE_COSECHADORA: &str = "SECTOR 3 · LA COSECHADORA";
 pub const AVISO_FINAL: &str = "AVISO 7-C · CORPORACIÓN LA COSECHADORA\n\nVERDELUZ RECLASIFICADA COMO OBJETIVO PRIORITARIO.\n\nGRACIAS POR SU COSECHA.";
-pub const NIVEL_COMPLETADO: &str = "NIVEL 1 COMPLETADO";
-pub const AYUDA_PARA_REPETIR: &str = "ENTER: VOLVER A VOLAR";
 pub const COBRE_DERRIBADA: &str = "COBRE DERRIBADA";
 
 pub fn todas_las_frases() -> impl Iterator<Item = &'static Frase> {
-    let bloques: [&'static [Frase]; 17] = [
+    let bloques: [&'static [Frase]; 18] = [
         &TUTORIAL,
+        &GRAN_COSECHA,
         &ENJAMBRE,
         &CULTIVOS,
         &FUMIGADORES,
@@ -159,15 +171,18 @@ pub fn todas_las_frases() -> impl Iterator<Item = &'static Frase> {
 
 #[cfg(test)]
 mod pruebas {
-    use super::{COSECHADORA, CULTIVOS, FINAL, FUMIGADORES, Frase, SILOS, TRILLADOR, TUTORIAL};
+    use super::{
+        COSECHADORA, CULTIVOS, FINAL, FUMIGADORES, Frase, GRAN_COSECHA, SILOS, TRILLADOR, TUTORIAL,
+    };
     use crate::juego::nivel::guion_de_la_incursion::{CAMARA, FUGA, INCURSION, SUCCION};
     use crate::juego::nivel::guion_de_los_ataques::{
         CONTACTO_A_LAS_SEIS, EMPACADORA, TOLVA, TOLVA_DERRIBADA,
     };
     use crate::juego::transmisiones::Hablante;
 
-    fn bloques() -> [&'static [Frase]; 15] {
+    fn bloques() -> [&'static [Frase]; 16] {
         [
+            &GRAN_COSECHA,
             &CONTACTO_A_LAS_SEIS,
             &TOLVA,
             &EMPACADORA,
