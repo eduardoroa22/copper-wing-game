@@ -27,7 +27,6 @@ const DURACION_DEL_DERRAPE: f32 = 0.35;
 const ALABEO_DEL_DERRAPE: f32 = 0.55;
 const RITMO_DE_PULSO: f32 = 14.0;
 const PULSO_MINIMO: f32 = 0.35;
-const TOBERA_DEL_MODELO: Vec3 = Vec3::new(0.0, -0.13, -0.42);
 const GRAVEDAD_DE_CAIDA: f32 = 26.0;
 const GIRO_DE_CAIDA: f32 = 7.0;
 const DURACION_DE_CAIDA: f32 = 2.4;
@@ -197,10 +196,6 @@ impl Nave {
         let transcurrido = TIEMPO_INVULNERABLE - self.tiempo_invulnerable;
         let pulso = 0.5 + 0.5 * (transcurrido * RITMO_DE_PULSO).cos();
         restante * (PULSO_MINIMO + (1.0 - PULSO_MINIMO) * pulso)
-    }
-
-    pub fn tobera(&self) -> Vec3 {
-        self.transformacion().transform_point3(TOBERA_DEL_MODELO)
     }
 
     pub fn avisos_de_borde(&self) -> [f32; 4] {

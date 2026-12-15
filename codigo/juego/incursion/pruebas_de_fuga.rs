@@ -198,7 +198,6 @@ fn instancias(simulacion: &Simulacion) -> usize {
         + recolectables.semillas().count()
         + recolectables.bidones().count()
         + efectos.chispas().count()
-        + efectos.estela().count()
 }
 
 fn resplandores(simulacion: &Simulacion) -> usize {

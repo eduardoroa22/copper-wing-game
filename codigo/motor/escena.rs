@@ -1,8 +1,10 @@
 use glam::{Mat4, Vec2, Vec3};
 
 use super::animacion::Actuacion;
+use super::cinta::Cinta;
 use super::ilustracion::{Astro, Ilustracion};
 use super::malla::Instancia;
+use super::pluma::Pluma;
 use super::resalte::Resalte;
 use super::resplandor::Resplandor;
 use super::superposiciones::{Mira, Secuestro};
@@ -115,6 +117,8 @@ pub struct Escena {
     instancias: Vec<(IdModelo, Instancia)>,
     animados: Vec<Animado>,
     resplandores: Vec<Resplandor>,
+    cintas: Vec<Cinta>,
+    plumas: Vec<Pluma>,
 }
 
 impl Escena {
@@ -122,6 +126,8 @@ impl Escena {
         self.instancias.clear();
         self.animados.clear();
         self.resplandores.clear();
+        self.cintas.clear();
+        self.plumas.clear();
         self.textos.clear();
         self.retrato = None;
         self.astro = None;
@@ -215,6 +221,22 @@ impl Escena {
 
     pub fn resplandores(&self) -> &[Resplandor] {
         &self.resplandores
+    }
+
+    pub fn agregar_cinta(&mut self, cinta: Cinta) {
+        self.cintas.push(cinta);
+    }
+
+    pub fn cintas(&self) -> &[Cinta] {
+        &self.cintas
+    }
+
+    pub fn agregar_pluma(&mut self, pluma: Pluma) {
+        self.plumas.push(pluma);
+    }
+
+    pub fn plumas(&self) -> &[Pluma] {
+        &self.plumas
     }
 
     pub fn instancias_de(&self, modelo: IdModelo) -> Vec<Instancia> {

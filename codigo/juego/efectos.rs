@@ -2,8 +2,8 @@ use glam::{Mat4, Vec3};
 
 use super::chispas::Chispas;
 use super::destellos::Destellos;
-use super::estela::Estela;
 use super::nubes_toxicas::COLOR_TOXICO;
+use super::propulsor::{Propulsor, Vuelo};
 use super::sucesos::Suceso;
 use crate::motor::Resplandor;
 use crate::utilidades::{Azar, factor_de_suavizado};
@@ -35,7 +35,7 @@ const DURACION_DE_LA_BRUMA: f32 = 0.6;
 pub struct Efectos {
     chispas: Chispas,
     semillas: Chispas,
-    estela: Estela,
+    propulsor: Propulsor,
     destellos: Destellos,
     azar: Azar,
     lluvia_restante: f32,
@@ -49,7 +49,7 @@ impl Efectos {
         Self {
             chispas: Chispas::nuevas(SEMILLA_DE_CHISPAS),
             semillas: Chispas::nuevas(SEMILLA_DE_LLUVIA),
-            estela: Estela::default(),
+            propulsor: Propulsor::default(),
             destellos: Destellos::default(),
             azar: Azar::nuevo(SEMILLA_DE_LLUVIA),
             lluvia_restante: 0.0,
@@ -114,6 +114,7 @@ impl Efectos {
     pub fn ajustar_densidad(&mut self, densidad: f32) {
         self.chispas.ajustar_densidad(densidad);
         self.semillas.ajustar_densidad(densidad);
+        self.propulsor.ajustar_densidad(densidad);
     }
 
     pub fn golpear_a_la_nave(&mut self, lugar: Vec3) {
@@ -123,12 +124,17 @@ impl Efectos {
             .encender(lugar, RADIO_DEL_GOLPE, COLOR_DEL_GOLPE);
     }
 
-    pub fn avivar_estela(&mut self, nave: Option<Vec3>, velocidad_de_avance: f32, delta: f32) {
-        self.estela.actualizar(nave, velocidad_de_avance, delta);
+    pub fn avivar_propulsor(
+        &mut self,
+        vuelo: Option<&Vuelo>,
+        velocidad_de_avance: f32,
+        delta: f32,
+    ) {
+        self.propulsor.actualizar(vuelo, velocidad_de_avance, delta);
     }
 
-    pub fn estela(&self) -> impl Iterator<Item = Mat4> + '_ {
-        self.estela.tramos()
+    pub fn propulsor(&self) -> &Propulsor {
+        &self.propulsor
     }
 
     pub fn chispear(&mut self, lugar: Vec3) {

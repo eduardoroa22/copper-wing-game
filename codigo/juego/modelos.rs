@@ -8,7 +8,6 @@ use glam::Mat4;
 use crate::motor::{Almacen, IdModelo};
 use crate::utilidades::Resultado;
 
-const COLOR_DE_LA_ESTELA: [u8; 3] = [30, 170, 160];
 const COLOR_DE_CHISPA: [u8; 3] = [255, 175, 60];
 const COLOR_DE_SEMILLA: [u8; 3] = [255, 215, 70];
 const COLOR_DE_PUNTO_DEBIL: [u8; 3] = [255, 240, 120];
@@ -32,7 +31,6 @@ pub struct Modelos {
     pub trillador: IdModelo,
     pub bidon: IdModelo,
     pub semilla_dorada: IdModelo,
-    pub estela: IdModelo,
     pub chispa: IdModelo,
     pub semilla: IdModelo,
     pub punto_debil: IdModelo,
@@ -62,7 +60,6 @@ impl Modelos {
             trillador: almacen.cargar_modelo("trillador.glb")?,
             bidon: almacen.cargar_modelo("bidon_combustible.glb")?,
             semilla_dorada: almacen.cargar_modelo("semilla_dorada.glb")?,
-            estela: almacen.crear_caja_luminosa(COLOR_DE_LA_ESTELA),
             chispa: almacen.crear_caja_luminosa(COLOR_DE_CHISPA),
             semilla: almacen.crear_caja_luminosa(COLOR_DE_SEMILLA),
             punto_debil: almacen.crear_caja_luminosa(COLOR_DE_PUNTO_DEBIL),
