@@ -27,7 +27,7 @@ use super::enjambre::Acoso;
 use super::estadisticas::Estadisticas;
 use super::incursion::Incursion;
 use super::nave::Nave;
-use super::nivel::{Mando, Nivel, Sector};
+use super::nivel::{Itinerario, Mando, Nivel, Sector, Verdeluz};
 use super::persecucion::Persecucion;
 use super::proyectiles::Proyectiles;
 use super::puntaje::Puntaje;
@@ -76,7 +76,7 @@ pub struct Simulacion {
 
 impl Simulacion {
     pub fn nueva() -> Self {
-        Self::empezar(Nivel::nuevo(true))
+        Self::empezar(Nivel::de(&Verdeluz, true))
     }
 
     fn empezar(nivel: Nivel) -> Self {
@@ -154,30 +154,32 @@ impl Simulacion {
             self.nave.morro(),
             delta,
         );
-        if self.nave.termino_de_caer() || self.nivel.pide_reinicio(entrada) {
+        if self.nave.termino_de_caer() {
             self.reiniciar();
         }
         sucesos
     }
 
     pub fn volver_a_empezar(&mut self) {
-        self.reiniciar_en(Sector::Campos, 0);
+        self.empezar_en(self.nivel.itinerario(), self.puntaje.mejor());
+    }
+
+    pub fn empezar_en(&mut self, itinerario: &'static dyn Itinerario, mejor: u32) {
+        self.puntaje = Puntaje::con_mejor(mejor);
         self.estadisticas = Estadisticas::default();
+        self.reiniciar_con(Nivel::de(itinerario, false), 0);
     }
 
     fn reiniciar(&mut self) {
-        if self.nivel.esta_terminado() {
-            self.volver_a_empezar();
-        } else {
-            let ante_el_jefe = self.arena.as_ref().is_some_and(Arena::llego_el_jefe);
-            self.reiniciar_en(self.nivel.sector(), self.puntos_del_sector);
-            if ante_el_jefe {
-                self.entrar_en(Arena::ante_el_trillador());
-            }
+        let ante_el_jefe = self.arena.as_ref().is_some_and(Arena::llego_el_jefe);
+        let nivel = self.nivel.repetir_desde(self.nivel.sector());
+        self.reiniciar_con(nivel, self.puntos_del_sector);
+        if ante_el_jefe {
+            self.entrar_en(Arena::ante_el_trillador());
         }
     }
 
-    fn reiniciar_en(&mut self, sector: Sector, puntos: u32) {
+    fn reiniciar_con(&mut self, nivel: Nivel, puntos: u32) {
         let mut puntaje = std::mem::take(&mut self.puntaje);
         puntaje.volver_a(puntos);
         let estadisticas = self.estadisticas;
@@ -190,7 +192,7 @@ impl Simulacion {
             estadisticas,
             puntos_del_sector: puntos,
             efectos_de_velocidad,
-            ..Self::empezar(Nivel::desde(sector))
+            ..Self::empezar(nivel)
         };
         self.aplicar_presupuesto(presupuesto);
         self.fijar_sensibilidad(sensibilidad);

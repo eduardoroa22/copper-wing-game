@@ -1,11 +1,7 @@
 use glam::Vec2;
 
-use super::guion::{
-    AVISO_FINAL, COBRE_DERRIBADA, TITULO_DE_CAMPOS, TITULO_DE_COSECHADORA, TITULO_DE_SILOS,
-};
-use super::guion_de_la_arena::TITULO_DE_LA_ARENA;
-use super::guion_de_la_incursion::TITULO_DE_INCURSION;
-use super::{MOMENTO_DE_LOS_ROTULOS, Nivel, Sector};
+use super::guion::COBRE_DERRIBADA;
+use super::{MOMENTO_DE_LOS_ROTULOS, Nivel};
 use crate::motor::{Escena, Texto};
 use crate::utilidades::avance_entre;
 
@@ -16,7 +12,7 @@ const COLOR_DE_ALARMA: [f32; 4] = [1.0, 0.16, 0.1, 1.0];
 
 impl Nivel {
     pub fn escribir(&self, escena: &mut Escena, esta_derribada: bool) {
-        if let Some(titulo) = self.titulo()
+        if let Some(titulo) = self.itinerario.titulo(self.sector)
             && self.tiempo < DURACION_DEL_TITULO
         {
             let opacidad =
@@ -38,7 +34,7 @@ impl Nivel {
         }
         if (MOMENTO_DEL_AVISO..MOMENTO_DE_LOS_ROTULOS).contains(&self.tiempo) {
             escena.escribir(Texto::centrado(
-                AVISO_FINAL,
+                self.itinerario.aviso_final(),
                 Vec2::new(0.0, 0.62),
                 0.05,
                 COLOR_DE_ALARMA,
@@ -48,16 +44,5 @@ impl Nivel {
 
     pub fn muestra_los_resultados(&self) -> bool {
         self.esta_terminado() && self.tiempo >= MOMENTO_DE_LOS_ROTULOS
-    }
-
-    fn titulo(&self) -> Option<&'static str> {
-        match self.sector {
-            Sector::Campos => Some(TITULO_DE_CAMPOS),
-            Sector::Arena => Some(TITULO_DE_LA_ARENA),
-            Sector::Silos => Some(TITULO_DE_SILOS),
-            Sector::Cosechadora => Some(TITULO_DE_COSECHADORA),
-            Sector::Incursion => Some(TITULO_DE_INCURSION),
-            Sector::Final => None,
-        }
     }
 }

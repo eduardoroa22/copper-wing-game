@@ -1,5 +1,5 @@
 use super::Simulacion;
-use crate::juego::ambiente::{ambiente_de_verdeluz, ambiente_del_interior};
+use crate::juego::ambiente::ambiente_del_interior;
 use crate::juego::fumigadores::PROFUNDIDAD_DEL_FUMIGADOR;
 use crate::juego::propulsor::Vuelo;
 use crate::motor::{Ambiente, Camara, Interfaz};
@@ -68,7 +68,7 @@ impl Simulacion {
         }
         let ambiente = Ambiente {
             banco_de_niebla: self.banco.densidad(),
-            ..ambiente_de_verdeluz()
+            ..self.nivel.itinerario().ambiente()
         };
         match &self.arena {
             Some(arena) => arena.orientar(ambiente),

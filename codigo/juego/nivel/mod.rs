@@ -6,47 +6,37 @@ mod guion_de_los_ataques;
 mod guion_del_asedio;
 mod guion_del_rescate;
 mod guion_del_trillador;
+mod itinerario;
 mod programa;
+mod programa_de_verdeluz;
 #[cfg(test)]
 mod pruebas;
 #[cfg(test)]
 mod pruebas_de_gestos;
 mod rotulos;
+mod verdeluz;
 
 use glam::Vec2;
 
 pub use self::guion::todas_las_frases;
 
-use self::guion::{COSECHADORA, CULTIVOS, ENJAMBRE, FINAL, FUMIGADORES, Frase, SILOS, TUTORIAL};
-use self::guion_de_la_arena::{CAMPO_DESPEJADO, LLEGADA, RUMBO_LIBRE};
-use self::guion_de_la_incursion::{CAMARA, DIENTE_TRABADO, FUGA, INCURSION, SUCCION};
+use self::guion::Frase;
+use self::guion_de_la_arena::{CAMPO_DESPEJADO, RUMBO_LIBRE};
+use self::guion_de_la_incursion::{CAMARA, DIENTE_TRABADO, FUGA, SUCCION};
 use self::guion_del_trillador::TRILLADOR;
+pub use self::itinerario::Itinerario;
+use self::itinerario::Presencias;
 use self::programa::Programa;
+pub use self::verdeluz::Verdeluz;
 use super::amenazas::Amenazas;
 use super::sucesos::Suceso;
 use super::transmisiones::Transmisiones;
 use super::tunel::Tunel;
 use crate::motor::{Entrada, Tecla};
-use crate::utilidades::avance_entre;
 
-const OLEADAS_CON_TUTORIAL: f32 = 10.0;
-const OLEADAS_SIN_TUTORIAL: f32 = 2.5;
-const ENJAMBRE_CON_TUTORIAL: f32 = 42.0;
-const ENJAMBRE_SIN_TUTORIAL: f32 = 5.0;
-const CULTIVOS_CON_TUTORIAL: f32 = 48.0;
-const CULTIVOS_SIN_TUTORIAL: f32 = 12.0;
-const FUMIGADORES_CON_TUTORIAL: f32 = 60.0;
-const FUMIGADORES_SIN_TUTORIAL: f32 = 25.0;
-const FUMIGADORES_EN_LOS_SILOS: f32 = 10.0;
-const ARENA_CON_TUTORIAL: f32 = 95.0;
-const ARENA_SIN_TUTORIAL: f32 = 60.0;
 const ESPERA_TRAS_LA_ARENA: f32 = 5.0;
-const MINAS_EN_LOS_SILOS: std::ops::Range<f32> = 8.0..66.0;
-const DURACION_DE_LOS_SILOS: f32 = 75.0;
-const VELOCIDAD_EN_LOS_SILOS: f32 = 1.2;
-const CAMBIO_DE_VELOCIDAD: f32 = 3.0;
 pub const MOMENTO_DE_LOS_ROTULOS: f32 = 16.0;
-const TECLA_PARA_REPETIR: Tecla = Tecla::Enter;
+const TECLA_PARA_TERMINAR: Tecla = Tecla::Enter;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Sector {
@@ -67,6 +57,7 @@ pub struct Mando<'a> {
 }
 
 pub struct Nivel {
+    itinerario: &'static dyn Itinerario,
     sector: Sector,
     tiempo: f32,
     con_tutorial: bool,
@@ -78,21 +69,30 @@ pub struct Nivel {
 }
 
 impl Nivel {
-    pub fn nuevo(con_tutorial: bool) -> Self {
-        let mut nivel = Self::en_blanco(con_tutorial);
-        nivel.entrar(Sector::Campos);
+    pub fn de(itinerario: &'static dyn Itinerario, con_tutorial: bool) -> Self {
+        let mut nivel = Self::en_blanco(itinerario, con_tutorial);
+        nivel.entrar(itinerario.primer_sector());
         nivel
     }
 
     pub fn desde(sector: Sector) -> Self {
-        let mut nivel = Self::en_blanco(false);
+        Self::en_el_sector(&Verdeluz, sector)
+    }
+
+    pub fn repetir_desde(&self, sector: Sector) -> Self {
+        Self::en_el_sector(self.itinerario, sector)
+    }
+
+    fn en_el_sector(itinerario: &'static dyn Itinerario, sector: Sector) -> Self {
+        let mut nivel = Self::en_blanco(itinerario, false);
         nivel.entrar(sector);
         nivel
     }
 
-    fn en_blanco(con_tutorial: bool) -> Self {
+    fn en_blanco(itinerario: &'static dyn Itinerario, con_tutorial: bool) -> Self {
         Self {
-            sector: Sector::Campos,
+            itinerario,
+            sector: itinerario.primer_sector(),
             tiempo: 0.0,
             con_tutorial,
             frases: Vec::new(),
@@ -113,17 +113,14 @@ impl Nivel {
             Sector::Incursion => {}
             _ => mando.tunel.cerrar(),
         }
-        match self.sector {
-            Sector::Campos
-                if self.tiempo >= self.segun_tutorial(ARENA_CON_TUTORIAL, ARENA_SIN_TUTORIAL) =>
-            {
-                self.entrar(Sector::Arena);
-            }
-            Sector::Arena => self.volver_al_riel(delta),
-            Sector::Silos if self.tiempo >= DURACION_DE_LOS_SILOS => {
-                self.entrar(Sector::Cosechadora);
-            }
-            _ => {}
+        if self.sector == Sector::Arena {
+            self.volver_al_riel(delta);
+        }
+        let relevo = self
+            .itinerario
+            .relevo(self.sector, self.tiempo, self.con_tutorial);
+        if let Some(siguiente) = relevo {
+            self.entrar(siguiente);
         }
     }
 
@@ -147,53 +144,42 @@ impl Nivel {
         }
     }
 
+    pub fn itinerario(&self) -> &'static dyn Itinerario {
+        self.itinerario
+    }
+
     pub fn hay_oleadas(&self) -> bool {
-        match self.sector {
-            Sector::Campos => {
-                self.tiempo >= self.segun_tutorial(OLEADAS_CON_TUTORIAL, OLEADAS_SIN_TUTORIAL)
-            }
-            Sector::Silos => true,
-            Sector::Arena | Sector::Cosechadora | Sector::Incursion | Sector::Final => false,
-        }
+        self.presencias().oleadas
     }
 
     pub fn hay_siembra(&self) -> bool {
-        self.sector == Sector::Campos
+        self.presencias().siembra
     }
 
     pub fn hay_minas(&self) -> bool {
-        self.sector == Sector::Silos && MINAS_EN_LOS_SILOS.contains(&self.tiempo)
+        self.presencias().minas
     }
 
     pub fn hay_fumigadores(&self) -> bool {
-        match self.sector {
-            Sector::Campos => {
-                self.tiempo
-                    >= self.segun_tutorial(FUMIGADORES_CON_TUTORIAL, FUMIGADORES_SIN_TUTORIAL)
-            }
-            Sector::Silos => self.tiempo >= FUMIGADORES_EN_LOS_SILOS,
-            _ => false,
-        }
+        self.presencias().fumigadores
+    }
+
+    fn presencias(&self) -> Presencias {
+        self.itinerario
+            .presencias(self.sector, self.tiempo, self.con_tutorial)
     }
 
     pub fn factor_de_velocidad(&self) -> f32 {
-        let cambio = avance_entre(self.tiempo, 0.0, CAMBIO_DE_VELOCIDAD);
-        let extra = VELOCIDAD_EN_LOS_SILOS - 1.0;
-        match self.sector {
-            Sector::Silos => 1.0 + extra * cambio,
-            Sector::Cosechadora => VELOCIDAD_EN_LOS_SILOS - extra * cambio,
-            _ => 1.0,
-        }
+        self.itinerario
+            .factor_de_velocidad(self.sector, self.tiempo)
     }
 
     pub fn esta_terminado(&self) -> bool {
         self.sector == Sector::Final
     }
 
-    pub fn pide_reinicio(&self, entrada: &Entrada) -> bool {
-        self.esta_terminado()
-            && self.tiempo >= MOMENTO_DE_LOS_ROTULOS
-            && entrada.fue_pulsada(TECLA_PARA_REPETIR)
+    pub fn pide_el_mapa(&self, entrada: &Entrada) -> bool {
+        self.muestra_los_resultados() && entrada.fue_pulsada(TECLA_PARA_TERMINAR)
     }
 
     pub fn sector(&self) -> Sector {
@@ -206,7 +192,7 @@ impl Nivel {
         };
         *espera -= delta;
         if *espera <= 0.0 {
-            self.entrar(Sector::Silos);
+            self.entrar(self.itinerario.sector_tras_la_arena());
         }
     }
 
@@ -215,25 +201,9 @@ impl Nivel {
         self.tiempo = 0.0;
         self.frases.clear();
         self.dichas = 0;
-        self.programa = Programa::para(sector, self.con_tutorial);
-        match sector {
-            Sector::Campos => {
-                if self.con_tutorial {
-                    self.programar(0.0, &TUTORIAL);
-                }
-                let enjambre = self.segun_tutorial(ENJAMBRE_CON_TUTORIAL, ENJAMBRE_SIN_TUTORIAL);
-                let cultivos = self.segun_tutorial(CULTIVOS_CON_TUTORIAL, CULTIVOS_SIN_TUTORIAL);
-                let fumigadores =
-                    self.segun_tutorial(FUMIGADORES_CON_TUTORIAL, FUMIGADORES_SIN_TUTORIAL);
-                self.programar(enjambre, &ENJAMBRE);
-                self.programar(cultivos, &CULTIVOS);
-                self.programar(fumigadores, &FUMIGADORES);
-            }
-            Sector::Arena => self.programar(0.0, &LLEGADA),
-            Sector::Silos => self.programar(0.0, &SILOS),
-            Sector::Cosechadora => self.programar(0.0, &COSECHADORA),
-            Sector::Incursion => self.programar(0.0, &INCURSION),
-            Sector::Final => self.programar(0.0, &FINAL),
+        self.programa = Programa::con(self.itinerario.programa(sector, self.con_tutorial));
+        for (momento, bloque) in self.itinerario.dialogos(sector, self.con_tutorial) {
+            self.programar(momento, bloque);
         }
         self.frases.sort_by(|una, otra| una.0.total_cmp(&otra.0));
     }
@@ -260,14 +230,6 @@ impl Nivel {
             }
             transmisiones.decir(frase.gesto, frase.texto);
             self.dichas += 1;
-        }
-    }
-
-    fn segun_tutorial(&self, con_tutorial: f32, sin_tutorial: f32) -> f32 {
-        if self.con_tutorial {
-            con_tutorial
-        } else {
-            sin_tutorial
         }
     }
 }

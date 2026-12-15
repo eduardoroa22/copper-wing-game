@@ -1,6 +1,6 @@
 use glam::Vec3;
 
-use crate::motor::Ambiente;
+use crate::motor::{Ambiente, Cielo};
 
 const DISTANCIA_DE_NIEBLA: f32 = 470.0;
 const COLOR_DE_NIEBLA: Vec3 = Vec3::new(0.86, 0.33, 0.10);
@@ -10,6 +10,9 @@ const NIEBLA_DE_LA_SALIDA: f32 = 420.0;
 const BRASA_DEL_HORNO: Vec3 = Vec3::new(0.92, 0.28, 0.06);
 const CIELO_DE_LA_SALIDA: Vec3 = Vec3::new(0.88, 0.78, 0.56);
 const LUZ_DEL_INTERIOR: Vec3 = Vec3::new(0.0, 0.35, -0.9);
+const LUZ_DEL_MAPA: Vec3 = Vec3::new(-0.6, 0.55, 0.6);
+const NIEBLA_DEL_MAPA: f32 = 900.0;
+const CABECEO_DEL_MAPA: f32 = 0.62;
 
 pub fn ambiente_de_verdeluz() -> Ambiente {
     Ambiente {
@@ -17,6 +20,18 @@ pub fn ambiente_de_verdeluz() -> Ambiente {
         color_de_niebla: COLOR_DE_NIEBLA,
         distancia_de_niebla: DISTANCIA_DE_NIEBLA,
         ..Ambiente::default()
+    }
+}
+
+pub fn ambiente_del_mapa() -> Ambiente {
+    Ambiente {
+        direccion_de_luz: LUZ_DEL_MAPA,
+        distancia_de_niebla: NIEBLA_DEL_MAPA,
+        cielo: Cielo {
+            cabeceo: CABECEO_DEL_MAPA,
+            ..Cielo::default()
+        },
+        ..ambiente_de_verdeluz()
     }
 }
 

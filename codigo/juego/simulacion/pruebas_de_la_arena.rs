@@ -24,7 +24,10 @@ fn tocar(simulacion: &mut Simulacion, tecla: Tecla) -> Vec<Suceso> {
 
 #[test]
 fn el_doble_derrape_hace_un_sacacorchos_tambien_sobre_rieles() {
-    let mut simulacion = Simulacion::empezar(crate::juego::nivel::Nivel::nuevo(true));
+    let mut simulacion = Simulacion::empezar(crate::juego::nivel::Nivel::de(
+        &crate::juego::nivel::Verdeluz,
+        true,
+    ));
     assert!(tocar(&mut simulacion, Tecla::KeyE).contains(&Suceso::Derrape));
     volar(&mut simulacion, 0.1);
     let sucesos = tocar(&mut simulacion, Tecla::KeyE);
@@ -100,7 +103,10 @@ fn caer_ante_el_trillador_devuelve_al_comienzo_de_su_pelea() {
 
 #[test]
 fn el_nivel_normal_pasa_por_el_campo_abierto_y_el_trillador_antes_de_los_silos() {
-    let mut simulacion = Simulacion::empezar(crate::juego::nivel::Nivel::nuevo(false));
+    let mut simulacion = Simulacion::empezar(crate::juego::nivel::Nivel::de(
+        &crate::juego::nivel::Verdeluz,
+        false,
+    ));
     let mut piloto = Piloto::nuevo(Destreza::Habil, 1000);
     let mut vistos = Vec::new();
     let mut sectores = vec![Sector::Campos];
