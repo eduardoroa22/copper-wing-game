@@ -84,6 +84,9 @@ pub enum Suceso {
     TamborFrenado,
     AguaRozada,
     AguaGolpeada,
+    AguaEmbestida,
+    TiroEnElAgua,
+    NaveHundida,
 }
 
 impl Suceso {

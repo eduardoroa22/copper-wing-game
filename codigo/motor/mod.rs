@@ -76,6 +76,8 @@ pub use pintor::Almacen;
 pub use pluma::Pluma;
 pub use radar::{Contacto, Radar};
 pub use recursos::ruta_de_modelo;
+#[cfg(test)]
+pub use recursos::ruta_de_sonido;
 pub use resalte::Resalte;
 pub use resplandor::Resplandor;
 pub use revestidor::{Retal, Revestidor};

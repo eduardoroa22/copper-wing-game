@@ -80,22 +80,23 @@ impl Arrozal {
             if altura < 0.0 && !self.se_hundio {
                 self.se_hundio = true;
                 self.salpicar(nave.posicion().extend(0.0), SALPICADURA_DEL_CHOQUE);
+                sucesos.push(Suceso::NaveHundida);
             }
             return;
         }
-        let gotas = match contacto_con_el_agua(altura, nave.velocidad().y) {
+        let (gotas, suceso) = match contacto_con_el_agua(altura, nave.velocidad().y) {
             Contacto::Ninguno => return,
-            Contacto::Salto => SALPICADURA_DEL_SALTO,
+            Contacto::Salto => (SALPICADURA_DEL_SALTO, Suceso::AguaGolpeada),
             Contacto::Choque => {
                 self.choque = Some(Vec3::Y);
-                SALPICADURA_DEL_CHOQUE
+                (SALPICADURA_DEL_CHOQUE, Suceso::AguaEmbestida)
             }
         };
         nave.rebotar_hacia_arriba(NIVEL_DEL_AGUA + ALTURA_DE_FLOTACION, IMPULSO_DEL_SALTO);
-        if self.pausa <= 0.0 {
+        if self.pausa <= 0.0 || suceso == Suceso::AguaEmbestida {
             self.pausa = PAUSA_ENTRE_SALPICADURAS;
             self.salpicar(nave.posicion().extend(0.0), gotas);
-            sucesos.push(Suceso::AguaGolpeada);
+            sucesos.push(suceso);
         }
     }
 
@@ -115,6 +116,10 @@ impl Arrozal {
         self.choque
             .take()
             .or_else(|| self.postes.chocar_con(nave, radio))
+    }
+
+    pub fn cercania(&self) -> f32 {
+        self.cercania
     }
 
     pub fn factor_de_enfriamiento(&self) -> f32 {

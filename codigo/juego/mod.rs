@@ -92,6 +92,7 @@ mod sonidos_de_la_arena;
 mod sonidos_de_la_carga;
 mod sonidos_de_los_encuentros;
 mod sonidos_de_los_jefes;
+mod sonidos_del_agua;
 mod sucesos;
 mod tablero;
 mod tolvas;

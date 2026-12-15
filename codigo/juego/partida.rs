@@ -1,5 +1,5 @@
 use super::arena::inicio_en_la_arena;
-use super::arrozal::componer_el_arrozal;
+use super::arrozal::{Arrozal, componer_el_arrozal};
 use super::brillos;
 use super::carga::ModoDeDisparo;
 use super::depuracion_de_retratos::{forzar_gesto, gesto_de_depuracion};
@@ -56,6 +56,13 @@ impl Partida {
                 .nivel()
                 .max(simulacion.nave.empuje() * PESO_DEL_MOVIMIENTO)
         })
+    }
+
+    pub fn cercania_al_agua(&self) -> f32 {
+        self.simulacion
+            .arrozal
+            .as_ref()
+            .map_or(0.0, Arrozal::cercania)
     }
 
     pub fn cuaderno(&self) -> &Cuaderno {

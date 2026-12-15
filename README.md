@@ -79,6 +79,12 @@ con OpenGL) y Bajo a las virtuales o por software. Para probar, `COPPER_WING_CAL
 La música no se distribuye en el repositorio. Si existe el archivo `recursos/musica/tema_de_vuelo.ogg`,
 el juego lo reproduce en bucle; si no, suena solo con los efectos.
 
+### Efectos de sonido
+
+Los efectos de `recursos/sonidos` se generan con [MOSS-SoundEffect v2.0](https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0)
+(Apache 2.0) en Google Colab. El cuaderno `herramientas/sonidos/efectos_de_sonido.ipynb` instala el modelo y
+guarda varias tomas de cada pedido. El resto de los efectos, más antiguos, los calcula el propio juego.
+
 ### Ensayo de dificultad
 
 Las reglas del juego corren sin ventana, así que un piloto automático puede jugar partidas simuladas y
