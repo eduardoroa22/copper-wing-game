@@ -3,6 +3,7 @@ use glam::{Mat4, Vec3};
 use super::amenazas::Blanco;
 use super::bomba_semilla::{BOMBAS_MAXIMAS, BombasSemilla};
 use super::canion::Canion;
+use super::carga::{Carga, Gatillo, Liberacion, ModoDeDisparo, TirosCargados};
 use super::derrape::{CARGAS_MAXIMAS, Derrape};
 use super::doble_toque::DobleToque;
 use super::enredaderas::Ramaje;
@@ -15,7 +16,6 @@ use super::sucesos::Suceso;
 use super::trampa::Trampa;
 use crate::motor::{Entrada, Interfaz, Tecla};
 
-const TECLA_DE_DISPARO: Tecla = Tecla::Space;
 const TECLA_DE_BOMBA: Tecla = Tecla::KeyF;
 const TECLAS_DE_DERRAPE: [(Tecla, f32); 2] = [(Tecla::KeyQ, -1.0), (Tecla::KeyE, 1.0)];
 pub const VELOCIDAD_DEL_LASER: f32 = 240.0;
@@ -24,6 +24,7 @@ pub const RADIO_DEL_LASER: f32 = 0.7;
 pub const SALIDA_DEL_LASER: Vec3 = Vec3::new(1.05, -0.1, -1.6);
 const CONVERGENCIA: f32 = 250.0;
 const SALIDA_DE_LA_BOMBA: Vec3 = Vec3::new(0.0, -0.3, -2.0);
+pub const PUNTA_DEL_MORRO: Vec3 = Vec3::new(0.0, -0.1, -2.3);
 const BOMBAS_POR_JEFE: u32 = 1;
 
 pub struct Arsenal {
@@ -32,6 +33,9 @@ pub struct Arsenal {
     derrape: Derrape,
     bombas: BombasSemilla,
     doble_toque: DobleToque,
+    gatillo: Gatillo,
+    carga: Carga,
+    tiros_cargados: TirosCargados,
 }
 
 impl Arsenal {
@@ -42,6 +46,9 @@ impl Arsenal {
             derrape: Derrape::default(),
             bombas: BombasSemilla::default(),
             doble_toque: DobleToque::default(),
+            gatillo: Gatillo::default(),
+            carga: Carga::default(),
+            tiros_cargados: TirosCargados::default(),
         }
     }
 
@@ -56,9 +63,21 @@ impl Arsenal {
         let puede_actuar = !nave.esta_derribada();
         let lugar = nave.posicion().extend(0.0);
         let morro = nave.morro();
-        let gatillo = entrada.esta_pulsada(TECLA_DE_DISPARO) && puede_actuar;
-        let destino = destino_asistido(linea_de_tiro(lugar, morro), blancos);
-        self.disparar(gatillo, lugar, morro, destino, delta, sucesos);
+        let pulso = self.gatillo.leer(entrada, puede_actuar, delta);
+        let linea = linea_de_tiro(lugar, morro);
+        let destino = destino_asistido(linea, blancos);
+        self.disparar(pulso.dispara, lugar, morro, destino, delta, sucesos);
+        let admite = self.canion.admite_carga();
+        let liberacion = self
+            .carga
+            .actualizar(pulso.carga, admite, linea, blancos, delta, sucesos);
+        if let Some(liberacion) = liberacion.filter(|_| puede_actuar) {
+            self.lanzar_la_carga(lugar, morro, liberacion, sucesos);
+        }
+        if !puede_actuar {
+            self.carga.cancelar();
+        }
+        self.tiros_cargados.actualizar(blancos, delta);
         self.derrape.actualizar(delta);
         for (tecla, sentido) in TECLAS_DE_DERRAPE {
             if puede_actuar && entrada.fue_pulsada(tecla) && self.derrape.gastar() {
@@ -121,6 +140,22 @@ impl Arsenal {
         self.canion.esta_sobrecalentado()
     }
 
+    pub fn fijar_modo_de_disparo(&mut self, modo: ModoDeDisparo) {
+        self.gatillo.fijar_modo(modo);
+    }
+
+    pub fn carga(&self) -> &Carga {
+        &self.carga
+    }
+
+    pub fn tiros_cargados(&self) -> &TirosCargados {
+        &self.tiros_cargados
+    }
+
+    pub fn tiros_cargados_mut(&mut self) -> &mut TirosCargados {
+        &mut self.tiros_cargados
+    }
+
     pub fn laseres(&mut self) -> &mut Proyectiles {
         &mut self.laseres
     }
@@ -156,6 +191,22 @@ impl Arsenal {
         }
     }
 
+    fn lanzar_la_carga(
+        &mut self,
+        lugar: Vec3,
+        morro: Morro,
+        liberacion: Liberacion,
+        sucesos: &mut Vec<Suceso>,
+    ) {
+        self.canion.calentar_por_la_carga();
+        let salida = lugar + morro.orientacion() * PUNTA_DEL_MORRO;
+        let rumbo = liberacion
+            .blanco
+            .map_or(morro.rumbo(), |blanco| blanco - salida);
+        self.tiros_cargados.lanzar(salida, rumbo, liberacion.blanco);
+        sucesos.push(Suceso::TiroCargado);
+    }
+
     fn disparar(
         &mut self,
         gatillo: bool,
@@ -169,7 +220,11 @@ impl Arsenal {
         if let Some(lado) = self.canion.actualizar(gatillo, delta) {
             let (salida, velocidad) = trayectoria_asistida(lugar, morro, lado, destino);
             self.laseres.lanzar(salida, velocidad);
+            self.gatillo.contar_tiro();
             sucesos.push(Suceso::Disparo);
+        }
+        if self.canion.esta_sobrecalentado() {
+            self.gatillo.cancelar_la_rafaga();
         }
         if self.canion.esta_sobrecalentado() && !estaba_sobrecalentado {
             sucesos.push(Suceso::Sobrecalentamiento);

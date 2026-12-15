@@ -17,6 +17,8 @@ const LINEA_DE_SOBRECALENTAMIENTO: &str =
 const LINEA_DE_BIDON: &str = "Combustible de tractor. Octanaje dudoso, pero el cañón lo agradece.";
 const LINEA_DEL_BANCO_DE_NIEBLA: &str = "Banco de niebla. Fíate de las luces.";
 const LINEA_DE_LA_VIGA: &str = "Viga suelta al frente: 3,2 toneladas de acero templado. Esquívala.";
+const LINEA_DE_GRAN_COSECHA: &str =
+    "Otra cosecha en grupo. Lo anoto en el registro de la cooperativa.";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Hablante {
@@ -42,6 +44,7 @@ pub struct Transmisiones {
     tiempo_en_pantalla: f32,
     descanso: f32,
     reloj: f32,
+    grandes_cosechas: u32,
 }
 
 impl Transmisiones {
@@ -58,6 +61,12 @@ impl Transmisiones {
     }
 
     pub fn reaccionar(&mut self, sucesos: &[Suceso]) {
+        if sucesos.contains(&Suceso::GranCosecha) {
+            self.grandes_cosechas += 1;
+            if self.grandes_cosechas == 1 {
+                return;
+            }
+        }
         if self.linea.is_some() || self.descanso > 0.0 {
             return;
         }
@@ -115,6 +124,7 @@ fn linea_para(suceso: &Suceso) -> Option<(&'static str, [f32; 3])> {
         Suceso::BidonRecogido => Some((LINEA_DE_BIDON, COLOR_DE_BRUJULA_CONTENTA)),
         Suceso::BancoDeNiebla => Some((LINEA_DEL_BANCO_DE_NIEBLA, COLOR_DE_BRUJULA)),
         Suceso::ChatarraAvisa => Some((LINEA_DE_LA_VIGA, COLOR_DE_BRUJULA_EN_ALARMA)),
+        Suceso::GranCosecha => Some((LINEA_DE_GRAN_COSECHA, COLOR_DE_BRUJULA_CONTENTA)),
         _ => None,
     }
 }

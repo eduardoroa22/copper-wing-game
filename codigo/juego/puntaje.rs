@@ -17,6 +17,7 @@ const PUNTOS_POR_EMPACADORA: u32 = 400;
 const PUNTOS_POR_ESCOTILLA: u32 = 250;
 const PUNTOS_POR_TOLVA: u32 = 1000;
 const PUNTOS_POR_PACA: u32 = 25;
+const PUNTOS_POR_COSECHA: u32 = 50;
 
 #[derive(Default)]
 pub struct Puntaje {
@@ -66,13 +67,28 @@ fn puntos_de(suceso: &Suceso) -> u32 {
         Suceso::EscotillaRota => PUNTOS_POR_ESCOTILLA,
         Suceso::TolvaDerribada => PUNTOS_POR_ESCOTILLA + PUNTOS_POR_TOLVA,
         Suceso::PacaDeshecha => PUNTOS_POR_PACA,
+        Suceso::Cosecha(cantidad) => premio_de_cosecha(*cantidad),
         _ => 0,
     }
 }
 
+pub fn premio_de_cosecha(cantidad: u32) -> u32 {
+    PUNTOS_POR_COSECHA * cantidad * cantidad.saturating_sub(1)
+}
+
 #[cfg(test)]
 mod pruebas {
-    use super::{PUNTOS_POR_SEGADOR, PUNTOS_POR_SILO, Puntaje};
+    use super::{PUNTOS_POR_SEGADOR, PUNTOS_POR_SILO, Puntaje, premio_de_cosecha};
+
+    #[test]
+    fn la_cosecha_premia_mas_cuanto_mas_grande_es_el_grupo() {
+        assert_eq!(premio_de_cosecha(2), 100);
+        assert_eq!(premio_de_cosecha(3), 300);
+        assert_eq!(premio_de_cosecha(5), 1000);
+        let mut puntaje = Puntaje::default();
+        puntaje.anotar(&[Suceso::Cosecha(3)]);
+        assert_eq!(puntaje.actual(), 300);
+    }
     use crate::juego::sucesos::Suceso;
 
     #[test]

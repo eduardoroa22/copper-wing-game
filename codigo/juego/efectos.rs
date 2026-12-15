@@ -4,6 +4,7 @@ use super::chispas::Chispas;
 use super::destellos::Destellos;
 use super::nubes_toxicas::COLOR_TOXICO;
 use super::propulsor::{Propulsor, Vuelo};
+use super::rotulos_de_cosecha::{RotuloDeCosecha, RotulosDeCosecha};
 use super::sucesos::Suceso;
 use crate::motor::Resplandor;
 use crate::utilidades::{Azar, factor_de_suavizado};
@@ -31,12 +32,16 @@ const RADIO_DEL_ESTALLIDO_VERDE: f32 = 7.0;
 const COBERTURA_DEL_ESTALLIDO_VERDE: f32 = 0.8;
 const BRUMA_DEL_RIEGO: f32 = 0.35;
 const DURACION_DE_LA_BRUMA: f32 = 0.6;
+const COLOR_DEL_ESTALLIDO_CARGADO: [f32; 4] = [0.25, 1.4, 1.25, 0.3];
+const RADIO_DEL_ESTALLIDO_CARGADO: f32 = 13.0;
+const CHISPAS_DEL_ESTALLIDO_CARGADO: usize = 36;
 
 pub struct Efectos {
     chispas: Chispas,
     semillas: Chispas,
     propulsor: Propulsor,
     destellos: Destellos,
+    cosechas: RotulosDeCosecha,
     azar: Azar,
     lluvia_restante: f32,
     semillas_pendientes: f32,
@@ -51,6 +56,7 @@ impl Efectos {
             semillas: Chispas::nuevas(SEMILLA_DE_LLUVIA),
             propulsor: Propulsor::default(),
             destellos: Destellos::default(),
+            cosechas: RotulosDeCosecha::default(),
             azar: Azar::nuevo(SEMILLA_DE_LLUVIA),
             lluvia_restante: 0.0,
             semillas_pendientes: 0.0,
@@ -85,6 +91,29 @@ impl Efectos {
         if suceso == Suceso::FumigadorDerribadoATiempo {
             self.estallar_en_verde(lugar);
         }
+    }
+
+    pub fn estallar_la_carga(&mut self, lugar: Vec3) {
+        self.chispas
+            .estallar(lugar, CHISPAS_DEL_ESTALLIDO_CARGADO, 34.0);
+        self.destellos.encender(
+            lugar,
+            RADIO_DEL_ESTALLIDO_CARGADO,
+            COLOR_DEL_ESTALLIDO_CARGADO,
+        );
+        self.destellos.encender(
+            lugar,
+            RADIO_DEL_ESTALLIDO_CARGADO * 0.45,
+            COLOR_DE_EXPLOSION,
+        );
+    }
+
+    pub fn anunciar_cosecha(&mut self, lugar: Vec3, cantidad: u32) {
+        self.cosechas.anunciar(lugar, cantidad);
+    }
+
+    pub fn rotulos_de_cosecha(&self) -> impl Iterator<Item = &RotuloDeCosecha> + '_ {
+        self.cosechas.rotulos()
     }
 
     fn estallar_en_verde(&mut self, lugar: Vec3) {
@@ -147,6 +176,7 @@ impl Efectos {
         self.chispas.actualizar(velocidad_de_avance, delta);
         self.destellos.actualizar(velocidad_de_avance, delta);
         self.semillas.actualizar(velocidad_de_avance, delta);
+        self.cosechas.actualizar(velocidad_de_avance, delta);
         if self.lluvia_restante > 0.0 {
             self.lluvia_restante -= delta;
             self.semillas_pendientes += SEMILLAS_POR_SEGUNDO * delta;

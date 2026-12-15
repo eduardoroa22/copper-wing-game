@@ -23,8 +23,8 @@ const PANEL_DE_PAUSA: Panel = Panel {
     resaltado: None,
 };
 const PANEL_DE_OPCIONES: Panel = Panel {
-    centro: Vec2::new(0.0, -0.12),
-    medio_tamanio: Vec2::new(0.78, 0.55),
+    centro: Vec2::new(0.0, -0.13),
+    medio_tamanio: Vec2::new(0.78, 0.58),
     resaltado: None,
 };
 
@@ -81,6 +81,7 @@ impl AlaDeCobre {
             Cambio::Sensibilidad => self
                 .partida
                 .fijar_sensibilidad(self.opciones.factor_de_sensibilidad()),
+            Cambio::DisparoContinuo(activo) => self.partida.fijar_disparo_continuo(activo),
             Cambio::Volver => {
                 self.opciones.guardar();
                 self.momento = Momento::Portada;
@@ -150,6 +151,7 @@ impl Juego for AlaDeCobre {
         let opciones = Opciones::cargar();
         partida.fijar_efectos_de_velocidad(opciones.efectos_de_velocidad);
         partida.fijar_sensibilidad(opciones.factor_de_sensibilidad());
+        partida.fijar_disparo_continuo(opciones.disparo_continuo);
         almacen
             .altavoz
             .fijar_niveles(opciones.nivel_de_musica(), opciones.nivel_de_efectos());

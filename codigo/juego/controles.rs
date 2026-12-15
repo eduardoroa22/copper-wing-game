@@ -2,10 +2,11 @@ use glam::Vec2;
 
 use crate::motor::{Alineacion, Escena, Texto};
 
-const FILAS: [(&str, &str, &str); 8] = [
+const FILAS: [(&str, &str, &str); 9] = [
     ("MOVER", "FLECHAS O WASD", "PALANCA IZQ."),
     ("AFINAR LA MIRA", "-", "PALANCA DER."),
-    ("LÁSER", "ESPACIO", "A"),
+    ("RÁFAGA", "TOCAR ESPACIO", "A"),
+    ("TIRO CARGADO", "MANTENER ESPACIO", "MANTENER A"),
     ("BOMBA SEMILLA", "F", "B"),
     ("DERRAPE", "Q / E", "LB / RB"),
     ("TURBO", "SHIFT", "LT / RT"),
@@ -13,10 +14,12 @@ const FILAS: [(&str, &str, &str); 8] = [
     ("PAUSA", "ESC", "START"),
 ];
 const MANIOBRAS: &str = "IZQUIERDA O DERECHA: TIRABUZÓN · ARRIBA: LOOPING · ABAJO: PICADO";
+const DISPARO_CONTINUO: &str =
+    "CON DISPARO CONTINUO (OPCIONES): ESPACIO DISPARA SIN PARAR Y R / X CARGA";
 const COLUMNAS: [f32; 3] = [-0.68, -0.18, 0.32];
 const ALTURA_DE_LOS_ENCABEZADOS: f32 = 0.36;
 const PRIMERA_FILA: f32 = 0.28;
-const SEPARACION: f32 = 0.075;
+const SEPARACION: f32 = 0.07;
 const ALTO_DE_LETRA: f32 = 0.04;
 const ALTO_DE_LA_NOTA: f32 = 0.03;
 const ANCHO_DE_COLUMNA: f32 = 0.5;
@@ -47,20 +50,22 @@ pub fn escribir_controles(escena: &mut Escena) {
         escribir_celda(escena, teclado, 1, altura, COLOR_DE_TECLA);
         escribir_celda(escena, mando, 2, altura, COLOR_DE_TECLA);
     }
-    escena.escribir(
-        Texto::centrado(
-            MANIOBRAS,
-            Vec2::new(0.0, altura_de_fila(FILAS.len())),
-            ALTO_DE_LA_NOTA,
-            COLOR_DE_LA_NOTA,
-        )
-        .alineado(Alineacion::Centro, ANCHO_DE_LA_NOTA)
-        .anclado(Vec2::ZERO),
-    );
+    for (numero, nota) in [MANIOBRAS, DISPARO_CONTINUO].into_iter().enumerate() {
+        escena.escribir(
+            Texto::centrado(
+                nota,
+                Vec2::new(0.0, altura_de_fila(FILAS.len() + numero)),
+                ALTO_DE_LA_NOTA,
+                COLOR_DE_LA_NOTA,
+            )
+            .alineado(Alineacion::Centro, ANCHO_DE_LA_NOTA)
+            .anclado(Vec2::ZERO),
+        );
+    }
 }
 
 pub fn altura_bajo_los_controles() -> f32 {
-    altura_de_fila(FILAS.len() + 1)
+    altura_de_fila(FILAS.len() + 2)
 }
 
 fn altura_de_fila(numero: usize) -> f32 {
@@ -92,7 +97,14 @@ mod pruebas {
 
     #[test]
     fn cada_arma_dice_su_tecla_y_su_boton() {
-        for accion in ["LÁSER", "BOMBA SEMILLA", "DERRAPE", "TURBO", "MANIOBRAS"] {
+        for accion in [
+            "RÁFAGA",
+            "TIRO CARGADO",
+            "BOMBA SEMILLA",
+            "DERRAPE",
+            "TURBO",
+            "MANIOBRAS",
+        ] {
             let fila = FILAS.iter().find(|fila| fila.0 == accion);
             assert!(fila.is_some_and(|fila| !fila.1.is_empty() && !fila.2.is_empty()));
         }

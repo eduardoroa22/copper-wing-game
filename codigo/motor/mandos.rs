@@ -52,6 +52,7 @@ pub fn teclas_de(boton: Button) -> &'static [Tecla] {
     match boton {
         Button::South => &[Tecla::Space, Tecla::Enter],
         Button::East => &[Tecla::KeyF],
+        Button::West => &[Tecla::KeyR],
         Button::LeftTrigger => &[Tecla::KeyQ],
         Button::RightTrigger => &[Tecla::KeyE],
         Button::LeftTrigger2 | Button::RightTrigger2 => &[Tecla::ShiftLeft],

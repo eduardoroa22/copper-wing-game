@@ -13,6 +13,7 @@ use super::lienzo::{Cuadro, Lienzo};
 use super::modelo::DatosModelo;
 use super::modelo_gpu::{MaterialCompartido, ModeloGpu};
 use super::recursos::ruta_de_modelo;
+use super::texto::situar_en_pantalla;
 use super::textura::crear_muestreador;
 use super::trazos::Trazos;
 use super::tuberias;
@@ -190,9 +191,11 @@ impl Pintor {
             &escena.camara,
             ancho / alto,
         );
+        let vista_proyeccion = escena.camara.vista_proyeccion(ancho / alto);
+        let textos = situar_en_pantalla(escena.textos(), vista_proyeccion);
         self.trazos
             .texto
-            .dibujar(&lienzo.cola, &mut pase, escena.textos(), ancho / alto);
+            .dibujar(&lienzo.cola, &mut pase, &textos, ancho / alto);
     }
 
     fn pintar_mundo(
