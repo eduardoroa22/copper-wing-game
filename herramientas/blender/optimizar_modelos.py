@@ -23,6 +23,9 @@ TRIANGULOS_OBJETIVO = {
     "regulador_de_carga": 10000,
     "nave_arrozal": 12000,
     "piloto_arrozal": 12000,
+    "desgranadora": 10000,
+    "empacadora": 12000,
+    "tolva": 24000,
 }
 TRIANGULOS_POR_DEFECTO = 10000
 LADO_MAXIMO_DE_TEXTURA = 2048
