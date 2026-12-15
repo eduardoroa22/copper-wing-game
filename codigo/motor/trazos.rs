@@ -1,4 +1,5 @@
 use super::capa_de_animados::CapaDeAnimados;
+use super::capa_de_efectos::CapaDeEfectos;
 use super::capa_de_ilustraciones::{CapaDeIlustraciones, Disposiciones};
 use super::capa_de_interfaz::CapaDeInterfaz;
 use super::capa_de_reescalado::CapaDeReescalado;
@@ -12,6 +13,7 @@ pub struct Trazos {
     pub modelos: wgpu::RenderPipeline,
     pub animados: CapaDeAnimados,
     pub resplandor: CapaDeResplandor,
+    pub efectos: CapaDeEfectos,
     pub ilustraciones: CapaDeIlustraciones,
     pub interfaz: CapaDeInterfaz,
     pub texto: CapaDeTexto,
@@ -42,6 +44,7 @@ impl Trazos {
             ),
             animados: CapaDeAnimados::crear(dispositivo, (formato, muestras), camara, textura),
             resplandor: CapaDeResplandor::crear(dispositivo, formato, muestras, camara),
+            efectos: CapaDeEfectos::crear(dispositivo, (formato, muestras), camara),
             ilustraciones: CapaDeIlustraciones::crear(
                 dispositivo,
                 (formato, muestras),

@@ -218,6 +218,9 @@ impl Pintor {
             .animados
             .dibujar_mundo(&lienzo.cola, pase, escena, &self.modelos);
         self.trazos
+            .efectos
+            .dibujar(&lienzo.cola, pase, escena.cintas(), escena.plumas());
+        self.trazos
             .resplandor
             .dibujar(&lienzo.cola, pase, escena.resplandores());
     }

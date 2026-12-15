@@ -6,10 +6,13 @@ use super::ambiente::ambiente_de_verdeluz;
 use super::campo_de_silos::CampoDeSilos;
 use super::cosechadora::Cosechadora;
 use super::modelos::Modelos;
+use super::propulsor::{Empuje, Tobera, componer_tobera, muestras_para};
 use crate::motor::{Camara, Entrada, Escena, Interfaz, Panel, Presupuesto, Tecla, Texto};
 
 const VELOCIDAD_DEL_FONDO: f32 = 22.0;
 const TAMANIO_DE_COBRE: f32 = 2.8;
+const EMPUJE_EN_EL_TITULO: f32 = 0.5;
+const VELOCIDAD_DE_LA_CORRIENTE: f32 = 9.0;
 const COLOR_DEL_TITULO: [f32; 4] = [0.95, 0.6, 0.3, 1.0];
 const COLOR_DEL_SUBTITULO: [f32; 4] = [0.35, 0.9, 0.82, 1.0];
 const COLOR_DE_LAS_OPCIONES: [f32; 3] = [0.95, 0.92, 0.82];
@@ -117,6 +120,14 @@ impl Portada {
             * Mat4::from_scale(Vec3::splat(TAMANIO_DE_COBRE));
         modelos.laminas.poner_gigante_gaseoso(escena, Vec2::ZERO);
         escena.agregar(modelos.nave, cobre);
+        let empuje = Empuje {
+            intensidad: EMPUJE_EN_EL_TITULO,
+            turbo: 0.0,
+            fase: tiempo * VELOCIDAD_DE_LA_CORRIENTE,
+            tiempo,
+            muestras: muestras_para(1.0),
+        };
+        componer_tobera(escena, &Tobera::de_la_nave(cobre), &empuje);
         escena.agregar(
             modelos.cosechadora,
             self.cosechadora.transformacion(Vec2::ZERO),

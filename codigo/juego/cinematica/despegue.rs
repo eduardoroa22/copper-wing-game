@@ -2,13 +2,12 @@ use glam::Vec3;
 
 use super::guion::{INICIO_DEL_DESPEGUE, MOMENTO_DEL_ARRANQUE};
 use super::puestos::de_cobre;
+use crate::juego::propulsor::{Empuje, TOBERA_DEL_MODELO, Tobera, componer_tobera, muestras_para};
 use crate::motor::{Escena, Resplandor};
 use crate::utilidades::{Azar, avance_entre};
 
 const TOBERA: Vec3 = Vec3::new(0.144, -0.528, -1.95);
 const CHIMENEA: Vec3 = Vec3::new(-0.144, 1.25, 0.816);
-const HALO_DE_LA_TOBERA: [f32; 4] = [0.15, 0.85, 0.78, 0.0];
-const NUCLEO_DE_LA_TOBERA: [f32; 3] = [0.8, 1.0, 0.96];
 const COLOR_DEL_HUMO: [f32; 3] = [0.42, 0.38, 0.34];
 const COLOR_DEL_FOGONAZO: [f32; 4] = [1.0, 0.85, 0.55, 0.0];
 const INICIO_DE_LAS_REVOLUCIONES: f32 = INICIO_DEL_DESPEGUE + 5.0;
@@ -21,7 +20,10 @@ const CRECIMIENTO_DE_UNA_BOCANADA: f32 = 1.5;
 const SUBIDA_DEL_HUMO: f32 = 0.8;
 const DURACION_DEL_FOGONAZO: f32 = 0.15;
 const SEMILLA_DEL_HUMO: u32 = 55;
-const LARGO_MAXIMO_DE_LA_ESTELA: f32 = 3.0;
+const TAMANIO_EN_EL_TALLER: f32 = TOBERA.z / TOBERA_DEL_MODELO.z;
+const VELOCIDAD_DE_LA_CORRIENTE: f32 = 9.0;
+const EMPUJE_DE_LA_SALIDA: f32 = 0.6;
+const DURACION_DE_LA_SALIDA: f32 = 1.2;
 
 struct Bocanada {
     nacimiento: f32,
@@ -85,15 +87,31 @@ fn nube_del_arranque() -> impl Iterator<Item = Bocanada> {
     })
 }
 
-fn tobera(tiempo: f32) -> Resplandor {
-    let revoluciones = avance_entre(tiempo, INICIO_DE_LAS_REVOLUCIONES, MOMENTO_DEL_ARRANQUE);
-    let desde_el_arranque = (tiempo - MOMENTO_DEL_ARRANQUE).max(0.0);
-    let estela = (desde_el_arranque * 6.0).min(LARGO_MAXIMO_DE_LA_ESTELA);
-    let radio = 0.55 + 0.55 * revoluciones + 0.3 * f32::from(u8::from(desde_el_arranque > 0.0));
+fn tobera(tiempo: f32) -> Tobera {
     let lugar = de_cobre(tiempo, TOBERA);
-    Resplandor::redondo(lugar + Vec3::Z * estela, radio, HALO_DE_LA_TOBERA)
-        .alargado(Vec3::Z * estela)
-        .con_nucleo(NUCLEO_DE_LA_TOBERA, 0.3)
+    Tobera {
+        lugar,
+        atras: (de_cobre(tiempo, TOBERA - Vec3::Z) - lugar).normalize_or(Vec3::NEG_Z),
+        derecha: (de_cobre(tiempo, TOBERA + Vec3::X) - lugar).normalize_or(Vec3::X),
+        arriba: Vec3::Y,
+        tamanio: TAMANIO_EN_EL_TALLER,
+    }
+}
+
+fn empuje(tiempo: f32) -> Empuje {
+    let revoluciones = avance_entre(tiempo, INICIO_DE_LAS_REVOLUCIONES, MOMENTO_DEL_ARRANQUE);
+    let salida = avance_entre(
+        tiempo,
+        MOMENTO_DEL_ARRANQUE,
+        MOMENTO_DEL_ARRANQUE + DURACION_DE_LA_SALIDA,
+    );
+    Empuje {
+        intensidad: revoluciones,
+        turbo: EMPUJE_DE_LA_SALIDA * salida,
+        fase: tiempo * VELOCIDAD_DE_LA_CORRIENTE,
+        tiempo,
+        muestras: muestras_para(1.0),
+    }
 }
 
 pub fn poner_despegue(escena: &mut Escena, tiempo: f32) {
@@ -105,7 +123,7 @@ pub fn poner_despegue(escena: &mut Escena, tiempo: f32) {
             .chain(nube_del_arranque())
             .filter_map(|bocanada| humo(&bocanada, tiempo)),
     );
-    escena.agregar_resplandor(tobera(tiempo));
+    componer_tobera(escena, &tobera(tiempo), &empuje(tiempo));
     let desde_el_arranque = tiempo - MOMENTO_DEL_ARRANQUE;
     if (0.0..DURACION_DEL_FOGONAZO).contains(&desde_el_arranque) {
         let apagado = 1.0 - desde_el_arranque / DURACION_DEL_FOGONAZO;

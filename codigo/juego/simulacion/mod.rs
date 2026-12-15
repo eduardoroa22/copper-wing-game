@@ -219,9 +219,9 @@ impl Simulacion {
             .actualizar(velocidad_de_avance, self.nave.posicion(), delta);
         self.transmisiones.actualizar(delta);
         self.efectos.actualizar(velocidad_de_avance, delta);
-        let tobera = (!self.nave.esta_derribada()).then(|| self.nave.tobera());
+        let vuelo = self.vuelo_del_propulsor();
         self.efectos
-            .avivar_estela(tobera, velocidad_de_avance, delta);
+            .avivar_propulsor(vuelo.as_ref(), velocidad_de_avance, delta);
         if self.nave.esta_derrapando() {
             self.efectos.chispear(self.nave.posicion().extend(0.0));
         }

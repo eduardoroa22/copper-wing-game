@@ -161,9 +161,7 @@ impl Partida {
             nave.transformacion(),
             resalte_de_cobre(nave.marca_del_golpe()),
         );
-        if let Some(intensidad) = self.intensidad_del_motor() {
-            escena.agregar_resplandor(brillos::de_la_tobera(nave.tobera(), intensidad));
-        }
+        simulacion.efectos.propulsor().componer(escena);
         let centro_de_camara = simulacion.persecucion.centro();
         if amenazas.etapa_de_la_cosechadora() != Etapa::Interior {
             escena.agregar_resaltado(
@@ -220,9 +218,8 @@ impl Partida {
         let resalte_del_jefe = resalte_con_impacto(RESALTE_ENEMIGO, amenazas.destello_del_jefe());
         escena.agregar_varios_resaltados(modelos.trillador, amenazas.jefes(), resalte_del_jefe);
         escena.agregar_varios(modelos.semilla, arsenal.semillas_en_vuelo());
-        escena.agregar_varios(modelos.enredadera, arsenal.enredaderas().into_iter());
+        modelos.enredaderas.componer(escena, arsenal.ramaje());
         escena.agregar_varios(modelos.chispa, simulacion.efectos.chispas());
-        escena.agregar_varios(modelos.estela, simulacion.efectos.estela());
         escena.agregar_varios(modelos.bidon, recolectables.bidones());
         let semillas = recolectables
             .semillas()

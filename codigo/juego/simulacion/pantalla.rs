@@ -1,6 +1,7 @@
 use super::Simulacion;
 use crate::juego::ambiente::{ambiente_de_verdeluz, ambiente_del_interior};
 use crate::juego::fumigadores::PROFUNDIDAD_DEL_FUMIGADOR;
+use crate::juego::propulsor::Vuelo;
 use crate::motor::{Ambiente, Camara, Interfaz};
 
 const RITMO_DEL_PARPADEO: f32 = 4.0;
@@ -12,6 +13,18 @@ const ALTURA_MAXIMA_DEL_FLANCO: f32 = 0.8;
 const ANCHO_DE_LA_RETAGUARDIA: f32 = 30.0;
 
 impl Simulacion {
+    pub fn vuelo_del_propulsor(&self) -> Option<Vuelo> {
+        let nave = &self.nave;
+        let vuela = !nave.esta_derribada() && !self.nivel.esta_terminado();
+        vuela.then(|| Vuelo {
+            nave: nave.transformacion(),
+            intensidad: nave.empuje(),
+            turbo: self.turbo.nivel(),
+            giro: nave.empuje(),
+            acrobacia: nave.esta_derrapando() || nave.maniobra().is_some(),
+        })
+    }
+
     pub fn anotar_efectos_en(&self, interfaz: &mut Interfaz) {
         interfaz.bruma = self.efectos.bruma();
         self.anotar_la_incursion_en(interfaz);

@@ -23,10 +23,10 @@ mod doble_toque;
 mod efectos;
 mod empacadoras;
 mod enjambre;
+mod enredaderas;
 #[cfg(test)]
 mod ensayo;
 mod escenario;
-mod estela;
 mod flota;
 mod fumigadores;
 mod gestos;
@@ -51,6 +51,7 @@ mod piezas;
 #[cfg(test)]
 mod piloto_de_ensayo;
 mod portada;
+mod propulsor;
 mod proyectiles;
 #[cfg(test)]
 mod pruebas_de_amenazas;
