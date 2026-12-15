@@ -4,8 +4,11 @@ mod brujula;
 mod cajas;
 mod camaras;
 mod despegue;
+mod farol;
 mod guion;
+mod herramientas;
 mod planos;
+mod polvo_dorado;
 mod puestos;
 mod ruidos;
 mod sombras;
@@ -27,7 +30,7 @@ use super::ambiente::ambiente_de_verdeluz;
 use super::campo_de_silos::CampoDeSilos;
 use super::modelos::Modelos;
 use super::sucesos::Suceso;
-use crate::motor::{Alineacion, Almacen, Entrada, Escena, Interfaz, Tecla, Texto};
+use crate::motor::{Alineacion, Almacen, Entrada, Escena, Ilustracion, Interfaz, Tecla, Texto};
 use crate::utilidades::{Resultado, avance_entre};
 
 const TECLAS_PARA_SALTAR: [Tecla; 2] = [Tecla::Space, Tecla::Enter];
@@ -39,6 +42,8 @@ const COLOR_DEL_DIALOGO: [f32; 3] = [0.95, 0.92, 0.82];
 const COLOR_DEL_TITULO: [f32; 3] = [0.95, 0.6, 0.3];
 const COLOR_DE_LA_SOMBRA: [f32; 3] = [0.02, 0.02, 0.07];
 const FRANJAS: f32 = 0.24;
+const ALTURA_DEL_LOGO: f32 = 0.42;
+const ANCHO_DEL_LOGO: f32 = 1.95;
 const AJUSTE_DEL_GIGANTE: Vec2 = Vec2::new(0.06, -0.16);
 const OSCURIDAD_DE_LA_SOMBRA: f32 = 0.2;
 const OSCURIDAD_DE_LA_LLEGADA: f32 = 0.15;
@@ -207,13 +212,21 @@ impl Cinematica {
         }
         if tiempo >= INICIO_DEL_TITULO {
             let opacidad = avance_entre(tiempo, INICIO_DEL_TITULO, INICIO_DEL_TITULO + 1.0);
-            escena.escribir(texto(
-                TITULO,
-                Vec2::new(0.0, 0.2),
-                0.26,
-                COLOR_DEL_TITULO,
-                opacidad,
-            ));
+            match self
+                .reparto
+                .modelos
+                .laminas
+                .logo(ALTURA_DEL_LOGO, ANCHO_DEL_LOGO)
+            {
+                Some(logo) => escena.mostrar(Ilustracion { opacidad, ..logo }),
+                None => escena.escribir(texto(
+                    TITULO,
+                    Vec2::new(0.0, ALTURA_DEL_LOGO),
+                    0.26,
+                    COLOR_DEL_TITULO,
+                    opacidad,
+                )),
+            }
         }
         if let Some(linea) = linea_en(tiempo) {
             let (nombre, color) = match linea.voz {

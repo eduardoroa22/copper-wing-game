@@ -1,9 +1,10 @@
 use glam::Vec2;
 
 use super::retratos_pintados::RetratosPintados;
-use crate::motor::{Almacen, Astro, Escena, IdIlustracion, Ilustracion};
+use crate::motor::{Almacen, Astro, Escena, IdIlustracion, Ilustracion, Recuadro};
 
 const CENTRO_DEL_GIGANTE: Vec2 = Vec2::new(-0.64, 0.6);
+const ASPECTO_DEL_LOGO: f32 = 1600.0 / 438.0;
 const RADIO_DEL_GIGANTE: f32 = 0.3;
 const PARALAJE_DEL_GIGANTE: f32 = 0.04;
 
@@ -17,6 +18,7 @@ pub enum Vineta {
 #[derive(Clone, Copy)]
 pub struct Laminas {
     gigante_gaseoso: IdIlustracion,
+    logo: Option<IdIlustracion>,
     vineta_llave: Option<IdIlustracion>,
     vineta_gafas: Option<IdIlustracion>,
     vineta_ojo_azul: Option<IdIlustracion>,
@@ -27,6 +29,7 @@ impl Laminas {
     pub fn cargar(almacen: &mut Almacen) -> Self {
         Self {
             gigante_gaseoso: almacen.cargar_ilustracion("gigante_gaseoso.png"),
+            logo: cargar_si_existe(almacen, "logo_ala_de_cobre.png"),
             vineta_llave: cargar_si_existe(almacen, "vineta_llave.jpg"),
             vineta_gafas: cargar_si_existe(almacen, "vineta_gafas.jpg"),
             vineta_ojo_azul: cargar_si_existe(almacen, "vineta_ojo_azul.jpg"),
@@ -51,6 +54,16 @@ impl Laminas {
         if let Some(astro) = &mut escena.astro {
             astro.visibilidad = visibilidad;
         }
+    }
+
+    pub fn logo(&self, altura: f32, ancho: f32) -> Option<Ilustracion> {
+        let tamanio = Vec2::new(ancho, ancho / ASPECTO_DEL_LOGO);
+        let marco = Recuadro {
+            ancla: Vec2::ZERO,
+            esquina: Vec2::Y * altura - tamanio * 0.5,
+            tamanio,
+        };
+        self.logo.map(|id| Ilustracion::en_recuadro(id, marco))
     }
 
     pub fn vineta(&self, cual: Vineta) -> Option<Ilustracion> {

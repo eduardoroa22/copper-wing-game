@@ -7,10 +7,10 @@ const LUGAR_DE_LA_SALIDA: Vec3 = Vec3::new(0.0, 0.0, -45.0);
 
 pub fn temblor_de(suceso: Suceso) -> Option<f32> {
     match suceso {
-        Suceso::SegadorDerribado => Some(0.10),
-        Suceso::EspantapajarosDerribado => Some(0.15),
+        Suceso::SegadorDerribado => Some(0.14),
+        Suceso::EspantapajarosDerribado => Some(0.18),
         Suceso::FumigadorDerribado | Suceso::FumigadorDerribadoATiempo => Some(0.25),
-        Suceso::SiloRoto => Some(0.30),
+        Suceso::SiloRoto | Suceso::EstallidoCargado => Some(0.30),
         Suceso::PuntoDebilRoto | Suceso::BocaAbierta => Some(0.40),
         Suceso::CompuertaDeFuga => Some(0.30),
         Suceso::JefeDerribado | Suceso::CosechadoraVencida | Suceso::IncursionIniciada => {
@@ -29,7 +29,7 @@ pub fn temblor_de(suceso: Suceso) -> Option<f32> {
         Suceso::ChatarraAvisa => Some(0.12),
         Suceso::MinaEstalla => Some(0.22),
         Suceso::EscudoRoto => Some(0.2),
-        Suceso::DesgranadoraDerribada => Some(0.12),
+        Suceso::DesgranadoraDerribada => Some(0.16),
         Suceso::EscotillaRota | Suceso::EmpacadoraDerribada => Some(0.25),
         Suceso::TolvaDerribada => Some(0.5),
         Suceso::TolvaLlega => Some(0.15),

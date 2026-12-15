@@ -5,12 +5,16 @@ use glam::{Mat4, Quat, Vec2, Vec3};
 use super::amenazas::{Baja, Blanco};
 use super::enjambre::CUERPO_DEL_SEGADOR;
 use super::sucesos::Suceso;
-use crate::motor::Resplandor;
+use crate::motor::{Actuacion, Movimiento, Resplandor};
 use crate::utilidades::factor_de_suavizado;
 
 const TAMANIO_DE_CERCA: f32 = 4.4;
 const TAMANIO_DE_LEJOS: f32 = 9.5;
 const GIRO_DEL_MODELO: f32 = PI * 1.25;
+const ASIENTO: Vec3 = Vec3::new(0.02, -0.05, -0.03);
+const GIRO_DEL_PILOTO: f32 = -PI * 0.25;
+const TAMANIO_DEL_PILOTO: f32 = 0.44;
+const GESTO_DEL_PILOTO: &str = "idle";
 const ENTRADA: Vec3 = Vec3::new(-20.0, 10.0, 26.0);
 const PUESTO_DE_HUIDA: Vec3 = Vec3::new(0.0, 4.0, -64.0);
 const VAIVEN: Vec2 = Vec2::new(15.0, 6.0);
@@ -182,6 +186,20 @@ impl Rescate {
                 * Mat4::from_rotation_z(self.inclinacion.clamp(-0.6, 0.6))
                 * Mat4::from_rotation_y(GIRO_DEL_MODELO)
                 * Mat4::from_scale(Vec3::splat(tamanio))
+        })
+    }
+
+    pub fn piloto(&self) -> Option<(Mat4, Actuacion)> {
+        let reposo = Movimiento {
+            nombre: GESTO_DEL_PILOTO,
+            instante: self.tiempo,
+        };
+        self.nave().map(|nave| {
+            let forma = nave
+                * Mat4::from_translation(ASIENTO)
+                * Mat4::from_rotation_y(GIRO_DEL_PILOTO)
+                * Mat4::from_scale(Vec3::splat(TAMANIO_DEL_PILOTO));
+            (forma, Actuacion::de(reposo))
         })
     }
 

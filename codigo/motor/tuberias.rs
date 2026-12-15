@@ -31,7 +31,7 @@ const SOMBREADOR_DE_INTERFAZ: &str = concat!(
 );
 const SOMBREADOR_DE_TEXTO: &str = include_str!("../../sombreadores/texto.wgsl");
 const SOMBREADOR_DE_RESPLANDOR: &str = include_str!("../../sombreadores/resplandor.wgsl");
-const SOMBREADOR_DE_REESCALADO: &str = include_str!("../../sombreadores/reescalado.wgsl");
+pub const SOMBREADOR_DE_REESCALADO: &str = include_str!("../../sombreadores/reescalado.wgsl");
 const SOMBREADOR_DE_ILUSTRACIONES: &str = concat!(
     include_str!("../../sombreadores/ilustracion_comun.wgsl"),
     include_str!("../../sombreadores/ilustracion.wgsl"),
@@ -41,6 +41,15 @@ const SOMBREADOR_DEL_ASTRO: &str = concat!(
     include_str!("../../sombreadores/ilustracion_comun.wgsl"),
     include_str!("../../sombreadores/cielo_comun.wgsl"),
 );
+
+const MEZCLA_SIN_BRILLO: wgpu::BlendState = wgpu::BlendState {
+    color: wgpu::BlendComponent::OVER,
+    alpha: wgpu::BlendComponent {
+        src_factor: wgpu::BlendFactor::Zero,
+        dst_factor: wgpu::BlendFactor::One,
+        operation: wgpu::BlendOperation::Add,
+    },
+};
 
 pub fn crear_disposicion_de_uniforme(
     dispositivo: &wgpu::Device,
@@ -242,7 +251,7 @@ pub fn crear_tuberia_de_ilustraciones(
         caras_ocultas: None,
         escribe_profundidad: false,
         comparacion: wgpu::CompareFunction::Always,
-        mezcla: Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING),
+        mezcla: Some(MEZCLA_SIN_BRILLO),
     };
     plano.construir(dispositivo)
 }
