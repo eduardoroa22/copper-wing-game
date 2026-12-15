@@ -81,6 +81,16 @@ impl Cazadores {
         Some(self.lista.swap_remove(indice).lugar)
     }
 
+    pub fn apartar(&mut self, salida: impl Fn(Vec3) -> Option<Vec3>) {
+        for cazador in &mut self.lista {
+            if let Some(empuje) = salida(cazador.lugar) {
+                cazador.lugar += empuje;
+                cazador.rumbo = (cazador.rumbo + empuje.normalize_or(Vec3::Y) * 0.2)
+                    .normalize_or(cazador.rumbo);
+            }
+        }
+    }
+
     pub fn cuantos(&self) -> usize {
         self.lista.len()
     }

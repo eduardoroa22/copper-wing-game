@@ -53,7 +53,7 @@ fn jugar(inicio: InicioDeArena, mut piloto: PilotoDeLaArena) -> Balance {
         balance.de_embestida += ahora
             .golpes_de_embestida
             .saturating_sub(antes.golpes_de_embestida);
-        if simulacion.nivel.sector() == Sector::Silos {
+        if matches!(simulacion.nivel.sector(), Sector::Silos | Sector::Incursion) {
             balance.despejo = true;
             break;
         }
@@ -74,9 +74,14 @@ fn ensayo_de_la_arena() {
         ("Novato", PilotoDeLaArena::novato),
         ("Habil", PilotoDeLaArena::habil),
     ];
-    for (nombre, crear) in pilotos {
+    let casos = [InicioDeArena::Riel, InicioDeArena::Nodriza];
+    for (inicio, (nombre, crear)) in casos
+        .into_iter()
+        .flat_map(|caso| pilotos.map(|uno| (caso, uno)))
+    {
+        println!("{inicio:?}");
         let balances: Vec<Balance> = (0..PARTIDAS)
-            .map(|semilla| jugar(InicioDeArena::Riel, crear(semilla * 31 + 5)))
+            .map(|semilla| jugar(inicio, crear(semilla * 31 + 5)))
             .collect();
         let media = |valor: fn(&Balance) -> f32| {
             balances.iter().map(valor).sum::<f32>() / balances.len() as f32

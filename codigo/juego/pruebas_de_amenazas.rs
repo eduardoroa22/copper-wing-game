@@ -2,7 +2,7 @@ use super::amenazas::Amenazas;
 use super::enjambre::Acoso;
 use super::proyectiles::Proyectiles;
 use super::sucesos::Suceso;
-use glam::{Vec2, Vec3};
+use glam::Vec2;
 
 fn avanzar(amenazas: &mut Amenazas, segundos: f32) -> Vec<Suceso> {
     let mut disparos = Proyectiles::nuevos(0.3, 2.0, 5.0);
@@ -26,17 +26,5 @@ fn sin_ordenes_no_aparece_ningun_jefe() {
     let sucesos = avanzar(&mut amenazas, 120.0);
     assert!(!sucesos.contains(&Suceso::JefeAparece));
     assert!(!sucesos.contains(&Suceso::CosechadoraLlega));
-    assert_eq!(amenazas.vida_del_jefe(), 0.0);
-}
-
-#[test]
-fn la_cosechadora_convocada_llega_con_sus_puntos_debiles() {
-    let mut amenazas = Amenazas::nuevas();
-    let mut sucesos = Vec::new();
-    amenazas.convocar_cosechadora(&mut sucesos);
-    assert_eq!(sucesos, vec![Suceso::CosechadoraLlega]);
-    avanzar(&mut amenazas, 6.0);
-    assert_eq!(amenazas.vida_del_jefe(), 1.0);
-    assert_eq!(amenazas.seniales_de_puntos_debiles().count(), 2);
-    assert!(amenazas.recibir_disparo(Vec3::Y * 900.0, 0.5).is_none());
+    assert!(amenazas.se_ve_la_cosechadora());
 }

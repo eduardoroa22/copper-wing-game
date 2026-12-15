@@ -2,6 +2,7 @@ use super::Nivel;
 use super::guion::{Frase, GRAN_COSECHA};
 use super::guion_de_la_arena::PERIMETRO;
 use super::guion_de_los_ataques::{CONTACTO_A_LAS_SEIS, EMPACADORA, TOLVA, TOLVA_DERRIBADA};
+use super::guion_del_asedio::{HAZ, TAMBOR, TAMBOR_FRENADO};
 use super::guion_del_trillador::{NUCLEO_ABIERTO, PUAS};
 use crate::juego::sucesos::Suceso;
 
@@ -11,6 +12,9 @@ fn bloque_para(suceso: Suceso) -> Option<&'static [Frase]> {
         Suceso::TolvaLlega => Some(&TOLVA),
         Suceso::EmpacadoraLlega => Some(&EMPACADORA),
         Suceso::TolvaDerribada => Some(&TOLVA_DERRIBADA),
+        Suceso::OjoApunta => Some(&HAZ),
+        Suceso::TamborAlDescubierto => Some(&TAMBOR),
+        Suceso::TamborFrenado => Some(&TAMBOR_FRENADO),
         Suceso::JefePreparaPuas => Some(&PUAS),
         Suceso::JefeSobrecalentado => Some(&NUCLEO_ABIERTO),
         Suceso::PerimetroAvisa => Some(&PERIMETRO),

@@ -81,7 +81,7 @@ mod simulacion;
 mod sonidos;
 mod sonidos_de_la_arena;
 mod sonidos_de_la_carga;
-mod sonidos_del_trillador;
+mod sonidos_de_los_jefes;
 mod sucesos;
 mod tablero;
 mod tolvas;

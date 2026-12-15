@@ -4,6 +4,8 @@ use super::direccion::Arena;
 use crate::juego::amenazas::Baja;
 use crate::juego::sucesos::Suceso;
 
+const FONDO_DEL_CHOQUE: f32 = 10.0;
+
 impl Arena {
     pub fn recibir_disparo(&mut self, punto: Vec3, radio: f32) -> Option<Baja> {
         let marco = *self.pilotaje.marco();
@@ -17,6 +19,7 @@ impl Arena {
             })
             .or_else(|| self.golpear_al_jefe(en_el_mundo, radio))
             .or_else(|| self.vigias.recibir_disparo(en_el_mundo, radio))
+            .or_else(|| self.golpear_a_la_nodriza(en_el_mundo, radio))
             .or_else(|| {
                 let impacto = self.terreno.recibir_disparo(en_el_mundo, radio)?;
                 let suceso = if impacto.fue_destruido {
@@ -28,7 +31,8 @@ impl Arena {
                     lugar: impacto.lugar,
                     suceso,
                 })
-            })?;
+            })
+            .or_else(|| self.detener_en_la_tierra(en_el_mundo))?;
         Some(Baja {
             lugar: marco.a_la_nave(baja.lugar),
             suceso: baja.suceso,
@@ -58,6 +62,10 @@ impl Arena {
                 jefe.toca(en_el_mundo, radio).then(|| jefe.lugar())
             })
             .or_else(|| self.vigias.choca_con(en_el_mundo, radio))
+            .or_else(|| {
+                let choca = self.nodriza.as_ref()?.choca(en_el_mundo, radio);
+                choca.then_some(en_el_mundo + Vec3::NEG_Z * FONDO_DEL_CHOQUE)
+            })
             .map(|lugar| marco.a_la_nave(lugar))
     }
 

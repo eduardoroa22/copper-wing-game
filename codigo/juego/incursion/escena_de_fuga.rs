@@ -3,6 +3,7 @@ use std::f32::consts::TAU;
 use glam::{Vec2, Vec3};
 
 use super::contrato::ActoInterior;
+use super::derrumbe::estallidos_del_pasillo;
 use super::fuga::{FugaInterior, Viga};
 use crate::juego::cosechadora::{BOCA_DEL_MODELO, Etapa};
 use crate::juego::luces_de_la_cosechadora::{brasas_de_la_boca, humo_de_la_retirada};
@@ -60,7 +61,11 @@ pub fn resplandores_de_la_fuga(simulacion: &Simulacion) -> impl Iterator<Item = 
     let salida = fuga
         .into_iter()
         .flat_map(|fuga| luz_de_salida(fuga.apertura_de_salida()));
+    let derrumbe = fuga
+        .into_iter()
+        .flat_map(|fuga| estallidos_del_pasillo(fuga.tiempo()));
     torrente
+        .chain(derrumbe)
         .chain(chispas)
         .chain(salida)
         .chain(retirada(simulacion, tiempo))

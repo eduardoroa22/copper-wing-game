@@ -3,6 +3,7 @@ use std::f32::consts::TAU;
 use glam::{Mat4, Quat, Vec3};
 
 use super::camara_de_carga::CamaraDeCarga;
+use super::esfera_de_contencion::componer_la_esfera;
 use super::modelos_del_interior::{Lienzo, Parte};
 use super::regulador::{Regulador, TAMANIO_DEL_REGULADOR};
 use crate::juego::resaltes::{RESALTE_ENEMIGO, resalte_con_impacto};
@@ -29,7 +30,9 @@ pub fn componer_la_camara(camara: &CamaraDeCarga, tiempo: f32, lienzo: &mut impl
         .iter()
         .filter(|regulador| !regulador.esta_roto())
         .count();
-    let brillo_de_la_cosecha = 0.35 + 0.65 * vivos as f32 / camara.reguladores.len() as f32;
+    let firmeza = vivos as f32 / camara.reguladores.len() as f32;
+    let brillo_de_la_cosecha = 0.35 + 0.65 * firmeza;
+    componer_la_esfera(NUCLEO_DE_LA_COSECHA, firmeza, tiempo, lienzo);
     lienzo.brillar(
         Resplandor::redondo(NUCLEO_DE_LA_COSECHA, 26.0, COLOR_DE_LA_COSECHA)
             .con_nucleo([1.0, 0.92, 0.6], 0.25)

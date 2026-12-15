@@ -1,4 +1,4 @@
-use glam::Vec3;
+use glam::{Vec2, Vec3};
 
 use super::Simulacion;
 use crate::juego::arena::InicioDeArena;
@@ -129,4 +129,43 @@ fn el_nivel_normal_pasa_por_el_campo_abierto_y_el_trillador_antes_de_los_silos()
         .collect();
     assert!(momentos.iter().all(Option::is_some), "{momentos:?}");
     assert!(momentos.is_sorted(), "{momentos:?}");
+}
+
+#[test]
+fn al_entrar_al_pelear_y_al_salir_la_nave_no_atraviesa_ninguna_terraza() {
+    let inicios = [
+        InicioDeArena::Riel,
+        InicioDeArena::Nodriza,
+        InicioDeArena::Salida,
+    ];
+    for (inicio, vuelo) in inicios
+        .into_iter()
+        .flat_map(|inicio| (0..8).map(move |vuelo| (inicio, vuelo)))
+    {
+        let mut simulacion = Simulacion::desde_la_arena(inicio);
+        for cuadro in 0..(45.0 / CUADRO) as u32 {
+            let momento = cuadro as f32 * CUADRO * 0.16 + vuelo as f32 * 1.7;
+            let baja_en_picado = vuelo % 2 == 0;
+            let subida = if baja_en_picado { -1.0 } else { momento.cos() };
+            let giro = if vuelo % 3 == 0 {
+                0.0
+            } else {
+                momento.sin() * 0.5
+            };
+            let mut entrada = Entrada::default();
+            entrada.fijar_palanca(Vec2::new(giro, subida));
+            if vuelo % 4 < 2 {
+                entrada.pulsar(Tecla::ShiftLeft);
+            }
+            simulacion.avanzar(&entrada, CUADRO);
+            let nave = simulacion.nave.posicion().extend(0.0);
+            let Some(arena) = &simulacion.arena else {
+                break;
+            };
+            assert!(
+                !arena.es_tierra(nave),
+                "{inicio:?}, vuelo {vuelo}, cuadro {cuadro}: dentro de una terraza"
+            );
+        }
+    }
 }

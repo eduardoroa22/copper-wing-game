@@ -8,13 +8,13 @@ import bpy
 sys.path.append(str(Path(__file__).resolve().parent))
 
 from horneado import configurar_cycles, crear_imagen, montar_material_final, seleccionar_solo
+from piezas_sueltas import exportar, importar, partes_sueltas
 
 EJE_DEL_RODILLO = (-0.351, 0.126)
 ALCANCE_DEL_RODILLO = 0.155
 MITAD_DEL_RODILLO = 0.318
 LADO_DE_LA_TEXTURA_PEQUENIA = 1024
 LADO_DE_LA_TEXTURA_DEL_NUCLEO = 256
-CALIDAD_JPEG = 90
 NARANJA = (1.0, 0.27, 0.02, 1.0)
 NEGRO = (0.012, 0.012, 0.014, 1.0)
 ACERO = (0.06, 0.065, 0.08, 1.0)
@@ -28,49 +28,9 @@ def leer_argumentos():
     return Path(argumentos[0]), Path(argumentos[1])
 
 
-def importar(ruta):
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.gltf(filepath=str(ruta))
-    malla = next(objeto for objeto in bpy.context.scene.objects if objeto.type == "MESH")
-    seleccionar_solo([malla], malla)
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    return malla
-
-
 def es_del_rodillo(vertice):
     lejos = hypot(vertice.co.y - EJE_DEL_RODILLO[0], vertice.co.z - EJE_DEL_RODILLO[1])
     return lejos <= ALCANCE_DEL_RODILLO and abs(vertice.co.x) <= MITAD_DEL_RODILLO
-
-
-def agrupar_por_lugar(malla):
-    grupos = {}
-    for vertice in malla.verts:
-        clave = tuple(round(valor, 4) for valor in vertice.co)
-        grupos.setdefault(clave, []).append(vertice)
-    return grupos
-
-
-def partes_sueltas(malla):
-    grupos = agrupar_por_lugar(malla)
-    vecinos = {}
-    for juntos in grupos.values():
-        for vertice in juntos:
-            vecinos[vertice] = juntos
-    vistos = set()
-    for semilla in malla.verts:
-        if semilla in vistos:
-            continue
-        vistos.add(semilla)
-        pendientes, parte = [semilla], []
-        while pendientes:
-            vertice = pendientes.pop()
-            parte.append(vertice)
-            cercanos = [arista.other_vert(vertice) for arista in vertice.link_edges]
-            for otro in cercanos + vecinos[vertice]:
-                if otro not in vistos:
-                    vistos.add(otro)
-                    pendientes.append(otro)
-        yield parte
 
 
 def separar_el_rodillo(cuerpo):
@@ -248,20 +208,6 @@ def crear_el_nucleo():
     montar_material_final(nucleo, imagen)
     nucleo.data.polygons.foreach_set("material_index", indices)
     return nucleo
-
-
-def exportar(objeto, ruta):
-    seleccionar_solo([objeto], objeto)
-    bpy.ops.export_scene.gltf(
-        filepath=str(ruta),
-        export_format="GLB",
-        export_image_format="JPEG",
-        export_jpeg_quality=CALIDAD_JPEG,
-        use_selection=True,
-        export_animations=False,
-    )
-    triangulos = sum(len(poligono.vertices) - 2 for poligono in objeto.data.polygons)
-    print(f"RESULTADO {ruta.name}: {triangulos} triangulos, {ruta.stat().st_size / 1e6:.1f} MB")
 
 
 def principal():

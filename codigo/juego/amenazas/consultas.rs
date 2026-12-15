@@ -38,22 +38,11 @@ impl Amenazas {
     }
 
     pub fn blancos(&self) -> Vec<Blanco> {
-        let quieto = Vec3::ZERO;
-        let debiles = self
-            .cosechadora
-            .puntos_debiles()
-            .into_iter()
-            .map(|debil| Blanco {
-                centro: debil.lugar,
-                velocidad: quieto,
-                radio: debil.radio,
-            });
         self.enjambre
             .blancos()
             .chain(self.cultivos.blancos(self.avance))
             .chain(self.fumigadores.blancos())
             .chain(self.flota.blancos())
-            .chain(debiles)
             .collect()
     }
 
@@ -83,8 +72,8 @@ impl Amenazas {
         self.flota.blancos().map(|blanco| blanco.centro)
     }
 
-    pub fn vida_del_jefe(&self) -> f32 {
-        self.cosechadora.vida_restante()
+    pub fn se_ve_la_cosechadora(&self) -> bool {
+        self.cosechadora.esta_a_la_vista()
     }
 
     pub fn aviso_de_fumigador(&self) -> Option<(f32, f32)> {
@@ -105,13 +94,7 @@ impl Amenazas {
 
     pub fn seniales_de_puntos_debiles(&self) -> impl Iterator<Item = Mat4> {
         let giro = self.cosechadora.tiempo_en_etapa() * GIRO_DE_LA_SENIAL;
-        let debiles: Vec<(Vec3, f32)> = self
-            .cosechadora
-            .puntos_debiles()
-            .into_iter()
-            .map(|debil| (debil.lugar, debil.radio))
-            .chain(self.flota.puntos_debiles())
-            .collect();
+        let debiles: Vec<(Vec3, f32)> = self.flota.puntos_debiles().collect();
         debiles.into_iter().map(move |(lugar, radio)| {
             let lado = radio * TAMANIO_DE_LA_SENIAL * (1.0 + 0.15 * (giro * 2.0).sin());
             Mat4::from_translation(lugar + Vec3::Z * 2.0)

@@ -152,3 +152,36 @@ fn el_perimetro_avisa_una_vez_por_salida() {
         .count();
     assert_eq!(avisos, 1);
 }
+
+#[test]
+fn estrellarse_contra_una_terraza_desvia_la_nave_y_da_un_solo_golpe() {
+    let mut campo = Campo::nuevo();
+    campo.volar(2.0, Vec2::ZERO);
+    let delante = campo.arena.pilotaje.marco().lugar + Vec3::NEG_Z * 60.0;
+    campo
+        .arena
+        .terreno
+        .poner_una_isla(delante + Vec3::Y * 12.0, 60.0);
+    let mut golpes = 0;
+    for _ in 0..(5.0 / CUADRO) as u32 {
+        campo.avanzar(Vec2::ZERO);
+        golpes += usize::from(campo.arena.tomar_el_choque().is_some());
+        let nave = campo.arena.pilotaje.marco().lugar;
+        assert!(campo.arena.terreno.salida_de_la_tierra(nave, 2.0).is_none());
+    }
+    assert_eq!(golpes, 1);
+    let nave = campo.arena.pilotaje.marco().lugar;
+    assert!(nave.distance(delante) > 60.0, "{}", nave.distance(delante));
+}
+
+#[test]
+fn los_tiros_se_detienen_en_las_terrazas() {
+    let mut campo = Campo::nuevo();
+    let nave = campo.arena.pilotaje.marco().lugar;
+    let delante = nave + Vec3::new(0.0, 10.0, -80.0);
+    campo.arena.terreno.poner_una_isla(delante, 60.0);
+    let dentro = Vec3::new(0.0, -4.0, -80.0);
+    assert!(campo.arena.es_tierra(dentro));
+    let baja = campo.arena.recibir_disparo(dentro, 0.5);
+    assert_eq!(baja.map(|baja| baja.suceso), Some(Suceso::TiroEnTierra));
+}

@@ -24,6 +24,7 @@ pub fn componer_la_arena(simulacion: &Simulacion, modelos: &Modelos, escena: &mu
     escena.agregar_varios_resaltados(modelos.silo, arena.silos(), RESALTE_DE_SILO);
     escena.agregar_varios_resaltados(modelos.segador, arena.segadores(), RESALTE_ENEMIGO);
     componer_el_trillador(arena, modelos, escena);
+    componer_la_nodriza(arena, modelos, escena);
     escena.agregar_resplandores(arena.balizas());
     escena.agregar_resplandores(arena.polen());
 }
@@ -44,4 +45,17 @@ fn componer_el_trillador(arena: &Arena, modelos: &Modelos, escena: &mut Escena) 
     escena.agregar_resaltado(piezas.nucleo, formas.nucleo, resalte);
     escena.agregar_varios(modelos.punto_debil, arena.senial_del_nucleo().into_iter());
     escena.agregar_resplandores(arena.brillos_del_trillador());
+}
+
+fn componer_la_nodriza(arena: &Arena, modelos: &Modelos, escena: &mut Escena) {
+    let Some(formas) = arena.formas_de_la_nodriza() else {
+        return;
+    };
+    escena.agregar_resaltado(modelos.cosechadora, formas.casco, RESALTE_ENEMIGO);
+    escena.agregar_resaltado(modelos.tambor, formas.tambor, RESALTE_ENEMIGO);
+    escena.agregar_varios(
+        modelos.punto_debil,
+        arena.seniales_de_la_nodriza().into_iter(),
+    );
+    escena.agregar_resplandores(arena.brillos_de_la_nodriza().into_iter());
 }

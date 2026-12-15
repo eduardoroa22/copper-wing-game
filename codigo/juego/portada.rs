@@ -7,7 +7,7 @@ use super::campo_de_silos::CampoDeSilos;
 use super::cosechadora::Cosechadora;
 use super::modelos::Modelos;
 use super::propulsor::{Empuje, Tobera, componer_tobera, muestras_para};
-use crate::motor::{Camara, Entrada, Escena, Interfaz, Panel, Presupuesto, Tecla, Texto};
+use crate::motor::{Camara, Entrada, Escena, Interfaz, Panel, Presupuesto, Resalte, Tecla, Texto};
 
 const VELOCIDAD_DEL_FONDO: f32 = 22.0;
 const TAMANIO_DE_COBRE: f32 = 2.8;
@@ -128,9 +128,10 @@ impl Portada {
             muestras: muestras_para(1.0),
         };
         componer_tobera(escena, &Tobera::de_la_nave(cobre), &empuje);
-        escena.agregar(
-            modelos.cosechadora,
+        modelos.poner_la_cosechadora(
+            escena,
             self.cosechadora.transformacion(Vec2::ZERO),
+            Resalte::NEUTRO,
         );
         escena.agregar_varios(modelos.silo, self.silos.transformaciones());
         if con_menu {

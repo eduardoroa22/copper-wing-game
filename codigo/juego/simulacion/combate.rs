@@ -56,7 +56,9 @@ impl Simulacion {
                 return false;
             };
             repartir_la_baja(suceso, lugar, recolectables, efectos);
-            estadisticas.acertar();
+            if suceso != Suceso::TiroEnTierra {
+                estadisticas.acertar();
+            }
             sucesos.push(suceso);
             true
         });
@@ -80,6 +82,9 @@ impl Simulacion {
         }
         if let Some(arena) = &mut self.arena {
             if let Some(alejamiento) = arena.chocar_con_un_silo(lugar, RADIO_DE_CHOQUE) {
+                golpes.push((alejamiento, Origen::Silo));
+            }
+            if let Some(alejamiento) = arena.tomar_el_choque() {
                 golpes.push((alejamiento, Origen::Silo));
             }
             if let Some(origen) = arena.embestir(lugar, RADIO_DE_CHOQUE) {

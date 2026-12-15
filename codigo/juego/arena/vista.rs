@@ -1,7 +1,7 @@
 use glam::{Mat4, Quat, Vec2, Vec3};
 
 use super::direccion::Arena;
-use super::pilotaje::RADIO_DEL_CERCO;
+use super::nodriza::Nodriza;
 use super::trillador::Trillador;
 use super::vigias::RADIO_DEL_VIGIA;
 use crate::juego::amenazas::Blanco;
@@ -26,9 +26,15 @@ impl Arena {
             .cabezas()
             .map(|cabeza| (cabeza, Vec3::ZERO, RADIO_DEL_VIGIA));
         let jefe = self.jefe.iter().map(Trillador::blanco);
+        let debiles = self
+            .nodriza
+            .iter()
+            .flat_map(Nodriza::puntos_debiles)
+            .map(|debil| (debil.lugar, Vec3::ZERO, debil.radio));
         cazadores
             .chain(jefe)
             .chain(vigias)
+            .chain(debiles)
             .map(|(lugar, velocidad, radio)| Blanco {
                 centro: marco.a_la_nave(lugar),
                 velocidad: marco.girar_a_la_nave(velocidad - propia),
@@ -149,11 +155,17 @@ impl Arena {
                     .map(|jefe| contacto(jefe.blanco().0, false)),
             )
             .chain(self.vigias.cabezas().map(|lugar| contacto(lugar, true)))
+            .chain(
+                self.nodriza
+                    .iter()
+                    .flat_map(Nodriza::puntos_debiles)
+                    .map(|debil| contacto(debil.lugar, true)),
+            )
             .collect();
         Some(Radar {
             contactos,
-            centro_del_cerco: en_el_disco(Vec3::ZERO),
-            radio_del_cerco: RADIO_DEL_CERCO / ALCANCE_DEL_RADAR,
+            centro_del_cerco: en_el_disco(self.pilotaje.centro_del_cerco()),
+            radio_del_cerco: self.pilotaje.radio_del_cerco() / ALCANCE_DEL_RADAR,
             alerta: self.pilotaje.fuerza_del_cerco(),
             opacidad,
             tiempo: self.tiempo,

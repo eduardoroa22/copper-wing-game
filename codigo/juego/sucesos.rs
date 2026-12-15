@@ -66,6 +66,10 @@ pub enum Suceso {
     JefePreparaPuas,
     JefeLanzaPuas,
     JefeSobrecalentado,
+    OjoApunta,
+    TiroEnTierra,
+    TamborAlDescubierto,
+    TamborFrenado,
 }
 
 impl Suceso {

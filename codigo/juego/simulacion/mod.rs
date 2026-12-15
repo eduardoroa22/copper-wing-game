@@ -110,6 +110,7 @@ impl Simulacion {
         match simulacion.nivel.sector() {
             Sector::Incursion => simulacion.preparar_la_boca(),
             Sector::Arena => simulacion.preparar_la_arena(),
+            Sector::Cosechadora => simulacion.preparar_el_asedio(),
             _ => {}
         }
         simulacion
@@ -204,7 +205,7 @@ impl Simulacion {
         let velocidad_de_avance = self.velocidad_de_avance();
         let en_la_arena = self.vuela_en_la_arena();
         let trampa = self.arsenal.trampa();
-        if !self.incursion.en_interior() && !en_la_arena {
+        if !self.incursion.en_interior() && !en_la_arena && !self.hay_asedio() {
             self.silos.actualizar(velocidad_de_avance, delta);
         }
         self.tunel.actualizar(velocidad_de_avance, delta);
@@ -268,6 +269,9 @@ impl Simulacion {
         }
         if sucesos.contains(&Suceso::JefeDerribado) {
             (0..REPARACION_POR_TRILLADOR).for_each(|_| self.nave.curar());
+        }
+        if sucesos.contains(&Suceso::TamborAlDescubierto) {
+            self.nave.curar();
         }
         for _ in sucesos
             .iter()

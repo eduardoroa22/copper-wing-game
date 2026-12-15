@@ -75,9 +75,8 @@ fn el_nivel_recorre_los_tres_sectores_hasta_el_final() {
     assert!(mundo.tunel.luces().count() > 0);
     mundo.avanzar(&mut nivel, 67.0);
     assert_eq!(nivel.sector(), Sector::Cosechadora);
-    assert!(!mundo.sucesos.contains(&Suceso::CosechadoraLlega));
+    assert!(!nivel.hay_oleadas());
     mundo.avanzar(&mut nivel, 12.0);
-    assert!(mundo.sucesos.contains(&Suceso::CosechadoraLlega));
     assert_eq!(mundo.tunel.luces().count(), 0);
     nivel.anotar(&[Suceso::CosechadoraVencida]);
     assert!(nivel.esta_terminado());

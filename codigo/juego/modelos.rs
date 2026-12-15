@@ -1,3 +1,4 @@
+use super::cosechadora::forma_del_tambor;
 use super::enredaderas::ModelosDeEnredadera;
 use super::escenario::ModelosDelEscenario;
 use super::incursion::ModelosDelInterior;
@@ -6,7 +7,7 @@ use super::modelos_de_enemigos::ModelosDeEnemigos;
 use super::piezas::Pieza;
 use glam::Mat4;
 
-use crate::motor::{Almacen, IdModelo};
+use crate::motor::{Almacen, Escena, IdModelo, Resalte};
 use crate::utilidades::Resultado;
 
 const COLOR_DE_CHISPA: [u8; 3] = [255, 175, 60];
@@ -34,6 +35,7 @@ pub struct Modelos {
     pub brujula: IdModelo,
     pub silo: IdModelo,
     pub cosechadora: IdModelo,
+    pub tambor: IdModelo,
     pub segador: IdModelo,
     pub trillador: ModelosDelTrillador,
     pub bidon: IdModelo,
@@ -63,6 +65,7 @@ impl Modelos {
             brujula: almacen.cargar_modelo("brujula.glb")?,
             silo: almacen.cargar_modelo("silo_flotante.glb")?,
             cosechadora: almacen.cargar_modelo("cosechadora.glb")?,
+            tambor: almacen.cargar_modelo("cosechadora_tambor.glb")?,
             segador: almacen.cargar_modelo("segador.glb")?,
             trillador: ModelosDelTrillador {
                 cuerpo: almacen.cargar_modelo("trillador.glb")?,
@@ -87,6 +90,11 @@ impl Modelos {
             enemigos: ModelosDeEnemigos::cargar(almacen)?,
             laminas: Laminas::cargar(almacen),
         })
+    }
+
+    pub fn poner_la_cosechadora(&self, escena: &mut Escena, casco: Mat4, resalte: Resalte) {
+        escena.agregar_resaltado(self.cosechadora, casco, resalte);
+        escena.agregar_resaltado(self.tambor, forma_del_tambor(casco, 0.0), resalte);
     }
 
     pub fn de_pieza(&self, pieza: Pieza) -> IdModelo {

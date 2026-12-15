@@ -1,6 +1,7 @@
 use super::guion_de_la_arena::{CAMPO_DESPEJADO, LLEGADA, PERIMETRO, RUMBO_LIBRE};
 use super::guion_de_la_incursion::{CAMARA, DIENTE_TRABADO, FUGA, INCURSION, SUCCION};
 use super::guion_de_los_ataques::{CONTACTO_A_LAS_SEIS, EMPACADORA, TOLVA, TOLVA_DERRIBADA};
+use super::guion_del_asedio::{HAZ, TAMBOR, TAMBOR_FRENADO};
 use super::guion_del_trillador::{NUCLEO_ABIERTO, PUAS, TRILLADOR};
 use crate::juego::gestos::Gesto;
 use crate::juego::gestos::GestoDeBrujula::{self, Azul, Roja, Verde};
@@ -138,7 +139,7 @@ pub const AVISO_FINAL: &str = "AVISO 7-C · CORPORACIÓN LA COSECHADORA\n\nVERDE
 pub const COBRE_DERRIBADA: &str = "COBRE DERRIBADA";
 
 pub fn todas_las_frases() -> impl Iterator<Item = &'static Frase> {
-    let bloques: [&'static [Frase]; 24] = [
+    let bloques: [&'static [Frase]; 27] = [
         &LLEGADA,
         &RUMBO_LIBRE,
         &PERIMETRO,
@@ -151,6 +152,9 @@ pub fn todas_las_frases() -> impl Iterator<Item = &'static Frase> {
         &TRILLADOR,
         &PUAS,
         &NUCLEO_ABIERTO,
+        &HAZ,
+        &TAMBOR,
+        &TAMBOR_FRENADO,
         &SILOS,
         &COSECHADORA,
         &SUCCION,
@@ -175,10 +179,11 @@ mod pruebas {
     use crate::juego::nivel::guion_de_los_ataques::{
         CONTACTO_A_LAS_SEIS, EMPACADORA, TOLVA, TOLVA_DERRIBADA,
     };
+    use crate::juego::nivel::guion_del_asedio::{HAZ, TAMBOR, TAMBOR_FRENADO};
     use crate::juego::nivel::guion_del_trillador::{NUCLEO_ABIERTO, PUAS, TRILLADOR};
     use crate::juego::transmisiones::Hablante;
 
-    fn bloques() -> [&'static [Frase]; 21] {
+    fn bloques() -> [&'static [Frase]; 24] {
         [
             &LLEGADA,
             &RUMBO_LIBRE,
@@ -194,6 +199,9 @@ mod pruebas {
             &TRILLADOR,
             &PUAS,
             &NUCLEO_ABIERTO,
+            &HAZ,
+            &TAMBOR,
+            &TAMBOR_FRENADO,
             &SILOS,
             &COSECHADORA,
             &SUCCION,

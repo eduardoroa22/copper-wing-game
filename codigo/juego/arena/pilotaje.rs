@@ -15,6 +15,7 @@ const AVANCE_EN_LIBERTAD: f32 = 0.7;
 const GIRO_POR_SEGUNDO: f32 = 78.0 * PI / 180.0;
 const GIRO_DEL_CERCO: f32 = 100.0 * PI / 180.0;
 const GIRO_AL_ALINEARSE: f32 = 85.0 * PI / 180.0;
+const GIRO_AL_ROZAR: f32 = 150.0 * PI / 180.0;
 const CABECEO_MAXIMO: f32 = 36.0 * PI / 180.0;
 const CABECEO_AL_ALINEARSE: f32 = 18.0 * PI / 180.0;
 const RAPIDEZ_DEL_GIRO: f32 = 5.0;
@@ -57,6 +58,8 @@ pub struct Pilotaje {
     vuelta: Option<VueltaEnU>,
     cerco: f32,
     sentido_del_cerco: f32,
+    centro: Vec3,
+    radio: f32,
 }
 
 impl Pilotaje {
@@ -74,7 +77,22 @@ impl Pilotaje {
             vuelta: None,
             cerco: 0.0,
             sentido_del_cerco: 1.0,
+            centro: Vec3::ZERO,
+            radio: RADIO_DEL_CERCO,
         }
+    }
+
+    pub fn acotar(&mut self, centro: Vec3, radio: f32) {
+        self.centro = centro;
+        self.radio = radio;
+    }
+
+    pub fn radio_del_cerco(&self) -> f32 {
+        self.radio
+    }
+
+    pub fn centro_del_cerco(&self) -> Vec3 {
+        self.centro
     }
 
     pub fn gobernar(&mut self, gobierno: Gobierno) {
@@ -112,13 +130,31 @@ impl Pilotaje {
         self.marco.traslado_desde(&antes, recentrado)
     }
 
+    pub fn apartar(&mut self, empuje: Vec3, delta: f32) {
+        self.marco.lugar += empuje;
+        let normal = empuje.normalize_or(Vec3::Y);
+        if normal.y > 0.5 {
+            self.marco.cabeceo = self.marco.cabeceo.max(0.0);
+            return;
+        }
+        let rumbo = self.marco.rumbo().with_y(0.0).normalize_or(Vec3::NEG_Z);
+        let contra = -rumbo.dot(normal);
+        if contra <= 0.0 {
+            return;
+        }
+        let a_lo_largo = (rumbo + normal * contra).normalize_or(normal.cross(Vec3::Y));
+        let paso = GIRO_AL_ROZAR * delta;
+        let error = self.error_hacia(a_lo_largo).clamp(-paso, paso);
+        self.marco.guiniada = envolver(self.marco.guiniada + error);
+    }
+
     pub fn dar_la_vuelta(&mut self, sentido: f32) -> bool {
         let puede = self.gobierno == Gobierno::Libre && self.vuelta.is_none();
         if puede {
             let sentido = if sentido.abs() > 0.1 {
                 sentido
             } else {
-                -self.error_hacia(-self.marco.lugar)
+                -self.error_hacia(self.centro - self.marco.lugar)
             };
             self.vuelta = Some(VueltaEnU::hacia(sentido));
         }
@@ -208,14 +244,18 @@ impl Pilotaje {
         if self.vuelta.is_some() {
             return 0.0;
         }
-        let distancia = self.marco.lugar.with_y(0.0).length();
-        let lejania = avance_entre(distancia, INICIO_DEL_VIRAJE, RADIO_DEL_CERCO);
-        let error = self.error_hacia(-self.marco.lugar).abs();
+        let distancia = (self.marco.lugar - self.centro).with_y(0.0).length();
+        let lejania = avance_entre(
+            distancia,
+            self.radio * INICIO_DEL_VIRAJE / RADIO_DEL_CERCO,
+            self.radio,
+        );
+        let error = self.error_hacia(self.centro - self.marco.lugar).abs();
         lejania * avance_entre(error, PI * 0.2, PI * 0.45)
     }
 
     fn giro_hacia_el_centro(&mut self) -> f32 {
-        let error = self.error_hacia(-self.marco.lugar);
+        let error = self.error_hacia(self.centro - self.marco.lugar);
         if self.cerco <= 0.0 {
             self.sentido_del_cerco = if error < 0.0 { -1.0 } else { 1.0 };
         }
