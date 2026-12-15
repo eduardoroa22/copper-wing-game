@@ -1,7 +1,7 @@
 use super::incursion::SonidosDelInterior;
 use super::sucesos::Suceso;
 use crate::motor::{Altavoz, IdBucle, IdSonido};
-use crate::utilidades::{Azar, barrido, estallido, mezclar, ronroneo, zumbido};
+use crate::utilidades::{Azar, Pasada, barrido, estallido, mezclar, pasada, ronroneo, zumbido};
 
 const SEMILLA: u32 = 404;
 const TEMA_DE_VUELO: &str = "tema_de_vuelo.ogg";
@@ -10,6 +10,22 @@ const MOTOR_EN_REPOSO: f32 = -15.0;
 const MOTOR_A_FONDO: f32 = -7.0;
 const RITMO_EN_REPOSO: f64 = 0.8;
 const RITMO_A_FONDO: f64 = 1.4;
+pub const PASADA_DE_SEGADORES: Pasada = Pasada {
+    frecuencia: 330.0,
+    caida: 0.4,
+    duracion: 2.4,
+    cumbre: 0.65,
+    soplo: 0.35,
+    volumen: 0.3,
+};
+pub const PASADA_DE_LA_TOLVA: Pasada = Pasada {
+    frecuencia: 140.0,
+    caida: 0.25,
+    duracion: 4.2,
+    cumbre: 0.7,
+    soplo: 0.5,
+    volumen: 0.4,
+};
 
 pub struct Sonidos {
     motor: Option<IdBucle>,
@@ -36,6 +52,8 @@ pub struct Sonidos {
     teletipo: IdSonido,
     llave: IdSonido,
     impacto_en_enemigo: IdSonido,
+    pasada: IdSonido,
+    pasada_de_la_tolva: IdSonido,
     interior: SonidosDelInterior,
     dentro: bool,
 }
@@ -141,6 +159,8 @@ impl Sonidos {
             teletipo: altavoz.registrar(&teletipo),
             llave: altavoz.registrar(&super::cinematica::sonido_de_la_llave()),
             impacto_en_enemigo: altavoz.registrar(&impacto_en_enemigo),
+            pasada: altavoz.registrar(&pasada(&PASADA_DE_SEGADORES, &mut azar)),
+            pasada_de_la_tolva: altavoz.registrar(&pasada(&PASADA_DE_LA_TOLVA, &mut azar)),
             interior,
             dentro: false,
         }
@@ -223,6 +243,12 @@ impl Sonidos {
             Suceso::IncursionIniciada => self.golpe,
             Suceso::AvisoAnexoTres => self.alarma,
             Suceso::CompuertaDeFuga => self.silo_roto,
+            Suceso::AtaqueDesdeAtras => self.pasada,
+            Suceso::TolvaLlega => self.pasada_de_la_tolva,
+            Suceso::DesgranadoraDerribada | Suceso::TolvaEstrellada => self.explosion,
+            Suceso::EmpacadoraDerribada | Suceso::EscotillaRota => self.silo_roto,
+            Suceso::TolvaDerribada => self.jefe_derribado,
+            Suceso::PacaDeshecha => self.impacto,
             _ => return None,
         };
         Some(sonido)

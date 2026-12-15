@@ -1,7 +1,10 @@
 use super::escenario::ModelosDelEscenario;
 use super::incursion::ModelosDelInterior;
 use super::laminas::Laminas;
+use super::modelos_de_enemigos::ModelosDeEnemigos;
 use super::piezas::Pieza;
+use glam::Mat4;
+
 use crate::motor::{Almacen, IdModelo};
 use crate::utilidades::Resultado;
 
@@ -43,6 +46,7 @@ pub struct Modelos {
     pub chatarra: IdModelo,
     pub escenario: ModelosDelEscenario,
     pub interior: ModelosDelInterior,
+    pub enemigos: ModelosDeEnemigos,
     pub laminas: Laminas,
 }
 
@@ -72,6 +76,7 @@ impl Modelos {
             chatarra: almacen.crear_caja(COLOR_DE_LA_CHATARRA),
             escenario: ModelosDelEscenario::cargar(almacen)?,
             interior: ModelosDelInterior::cargar(almacen)?,
+            enemigos: ModelosDeEnemigos::cargar(almacen)?,
             laminas: Laminas::cargar(almacen),
         })
     }
@@ -81,6 +86,19 @@ impl Modelos {
             Pieza::TerrazaFlotante => self.escenario.terraza_flotante,
             Pieza::Espantapajaros => self.escenario.espantapajaros,
             Pieza::Fumigador => self.escenario.fumigador,
+            Pieza::Desgranadora => self.enemigos.desgranadora.id,
+            Pieza::Empacadora => self.enemigos.empacadora.id,
+            Pieza::Tolva => self.enemigos.tolva.id,
+            Pieza::Paca => self.enemigos.paca,
+        }
+    }
+
+    pub fn ajuste_de_pieza(&self, pieza: Pieza) -> Mat4 {
+        match pieza {
+            Pieza::Desgranadora => self.enemigos.desgranadora.ajuste,
+            Pieza::Empacadora => self.enemigos.empacadora.ajuste,
+            Pieza::Tolva => self.enemigos.tolva.ajuste,
+            _ => Mat4::IDENTITY,
         }
     }
 }

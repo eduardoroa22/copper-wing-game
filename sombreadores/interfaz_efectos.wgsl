@@ -6,6 +6,7 @@ const GROSOR_DEL_CHEVRON: f32 = 0.0056;
 const MARGEN_DEL_CHEVRON: f32 = 0.044;
 const SEPARACION_DE_CHEVRONES: f32 = 0.6;
 const CONTORNO_DEL_CHEVRON: f32 = 0.0045;
+const ALCANCE_DE_LA_RETAGUARDIA: f32 = 0.82;
 const COLOR_DE_LAS_LINEAS: vec3<f32> = vec3<f32>(1.0, 0.88, 0.7);
 const SECTORES_DE_LINEAS: f32 = 44.0;
 const RADIO_LIBRE_DE_LINEAS: f32 = 0.56;
@@ -56,6 +57,27 @@ fn color_del_flanco(plano: vec2<f32>, pixel: f32) -> vec4<f32> {
     return vec4<f32>(capa.rgb, capa.a * abs(flanco));
 }
 
+fn color_de_la_retaguardia(plano: vec2<f32>, pixel: f32) -> vec4<f32> {
+    let fuerza = interfaz.retaguardia.x;
+    if (fuerza <= 0.0) {
+        return vec4<f32>(0.0);
+    }
+    let tamanio = TAMANIO_DEL_CHEVRON * escala();
+    let suelo = -1.0 + MARGEN_DEL_CHEVRON * escala() + tamanio * 0.5;
+    let centro = vec2<f32>(interfaz.retaguardia.y * aspecto() * ALCANCE_DE_LA_RETAGUARDIA, suelo);
+    let local = vec2<f32>(plano.y - centro.y, plano.x - centro.x);
+    if (local.x < -tamanio || local.x > tamanio * 2.0 || abs(local.y) > tamanio) {
+        return vec4<f32>(0.0);
+    }
+    let paso = vec2<f32>(tamanio * SEPARACION_DE_CHEVRONES, 0.0);
+    let distancia = min(distancia_al_chevron(local, tamanio), distancia_al_chevron(local - paso, tamanio));
+    let medio_grosor = GROSOR_DEL_CHEVRON * escala() * 0.5;
+    let contorno = vec4<f32>(COLOR_DE_CONTORNO, 0.7 * cobertura(distancia - medio_grosor - CONTORNO_DEL_CHEVRON * escala(), pixel));
+    let trazo = vec4<f32>(COLOR_DEL_FLANCO, cobertura(distancia - medio_grosor, pixel));
+    let capa = encimar(contorno, trazo);
+    return vec4<f32>(capa.rgb, capa.a * fuerza);
+}
+
 fn azar_de_sector(sector: f32) -> f32 {
     return fract(sin(sector * 12.9898) * 43758.547);
 }
@@ -93,5 +115,6 @@ fn color_del_calor_ambiental(pantalla: vec2<f32>) -> vec4<f32> {
 fn color_de_los_efectos(pantalla: vec2<f32>, plano: vec2<f32>, pixel: f32) -> vec4<f32> {
     var capa = encimar(color_del_calor_ambiental(pantalla), color_de_las_lineas(pantalla));
     capa = encimar(capa, color_de_la_bruma(pantalla));
+    capa = encimar(capa, color_de_la_retaguardia(plano, pixel));
     return encimar(capa, color_del_flanco(plano, pixel));
 }

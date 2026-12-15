@@ -64,9 +64,13 @@ impl Efectos {
             Suceso::CascoBlindado => (2, 6.0, 2.0),
             Suceso::ImpactoEnSilo | Suceso::ImpactoEnEnemigo => (5, 9.0, 2.6),
             Suceso::ImpactoEnJefe => (5, 12.0, 3.2),
-            Suceso::SiloRoto | Suceso::FumigadorDerribado | Suceso::FumigadorDerribadoATiempo => {
-                (40, 28.0, 8.0)
-            }
+            Suceso::SiloRoto
+            | Suceso::FumigadorDerribado
+            | Suceso::FumigadorDerribadoATiempo
+            | Suceso::EmpacadoraDerribada
+            | Suceso::EscotillaRota => (40, 28.0, 8.0),
+            Suceso::PacaDeshecha => (14, 14.0, 4.0),
+            Suceso::TolvaDerribada => (140, 45.0, 20.0),
             Suceso::PuntoDebilRoto | Suceso::BocaAbierta => (140, 45.0, 20.0),
             Suceso::JefeDerribado => (220, 45.0, 24.0),
             Suceso::CosechadoraVencida => (300, 65.0, 45.0),

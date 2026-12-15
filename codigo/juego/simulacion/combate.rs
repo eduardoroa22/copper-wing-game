@@ -7,6 +7,9 @@ use crate::juego::nave::RADIO_DE_CHOQUE;
 use crate::juego::sucesos::Suceso;
 
 const SEMILLAS_POR_FUMIGADOR: usize = 2;
+const SEMILLAS_POR_TOLVA: usize = 6;
+const SEMILLAS_POR_EMPACADORA: usize = 2;
+const ALTURA_DE_LAS_SEMILLAS: f32 = 12.0;
 
 impl Simulacion {
     pub(super) fn resolver_laseres(&mut self) {
@@ -41,6 +44,11 @@ impl Simulacion {
                 Suceso::SiloRoto => recolectables.soltar_semillas(lugar),
                 Suceso::FumigadorDerribadoATiempo => {
                     recolectables.soltar(lugar, SEMILLAS_POR_FUMIGADOR)
+                }
+                Suceso::EmpacadoraDerribada => recolectables.soltar(lugar, SEMILLAS_POR_EMPACADORA),
+                Suceso::TolvaDerribada => {
+                    let lugar = lugar.with_y(lugar.y.min(ALTURA_DE_LAS_SEMILLAS));
+                    recolectables.soltar(lugar, SEMILLAS_POR_TOLVA)
                 }
                 _ => {}
             }

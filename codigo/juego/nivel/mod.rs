@@ -1,5 +1,8 @@
+mod avisos;
 mod guion;
 mod guion_de_la_incursion;
+mod guion_de_los_ataques;
+mod programa;
 #[cfg(test)]
 mod pruebas;
 #[cfg(test)]
@@ -14,6 +17,7 @@ use self::guion::{
     COSECHADORA, CULTIVOS, ENJAMBRE, FINAL, FUMIGADORES, Frase, SILOS, TRILLADOR, TUTORIAL,
 };
 use self::guion_de_la_incursion::{CAMARA, DIENTE_TRABADO, FUGA, INCURSION, SUCCION};
+use self::programa::Programa;
 use super::amenazas::Amenazas;
 use super::sucesos::Suceso;
 use super::transmisiones::Transmisiones;
@@ -66,6 +70,8 @@ pub struct Nivel {
     trillador_convocado: bool,
     espera_tras_el_trillador: Option<f32>,
     cosechadora_convocada: bool,
+    programa: Programa,
+    avisados: Vec<Suceso>,
 }
 
 impl Nivel {
@@ -91,12 +97,16 @@ impl Nivel {
             trillador_convocado: false,
             espera_tras_el_trillador: None,
             cosechadora_convocada: false,
+            programa: Programa::default(),
+            avisados: Vec::new(),
         }
     }
 
     pub fn actualizar(&mut self, delta: f32, mando: Mando) {
         self.tiempo += delta;
         self.decir_frases_pendientes(mando.transmisiones);
+        self.programa
+            .lanzar_pendientes(self.tiempo, mando.amenazas, mando.objetivo, mando.sucesos);
         match self.sector {
             Sector::Silos => mando.tunel.abrir(),
             Sector::Incursion => {}
@@ -130,7 +140,7 @@ impl Nivel {
                 Suceso::CompuertaDeFuga => self.interrumpir_con(&FUGA),
                 Suceso::EngranajeAtascado => self.intercalar(&DIENTE_TRABADO),
                 Suceso::CosechadoraVencida => self.entrar(Sector::Final),
-                _ => {}
+                _ => self.avisar_la_primera_vez(*suceso),
             }
         }
     }
@@ -205,6 +215,7 @@ impl Nivel {
         self.tiempo = 0.0;
         self.frases.clear();
         self.dichas = 0;
+        self.programa = Programa::para(sector, self.con_tutorial);
         match sector {
             Sector::Campos => {
                 if self.con_tutorial {
