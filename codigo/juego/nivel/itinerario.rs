@@ -1,0 +1,27 @@
+use super::Sector;
+use super::guion::Frase;
+use crate::juego::amenazas::Numero;
+use crate::juego::medallas::Umbrales;
+use crate::motor::Ambiente;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub struct Presencias {
+    pub oleadas: bool,
+    pub siembra: bool,
+    pub minas: bool,
+    pub fumigadores: bool,
+}
+
+pub trait Itinerario: Sync {
+    fn primer_sector(&self) -> Sector;
+    fn sector_tras_la_arena(&self) -> Sector;
+    fn relevo(&self, sector: Sector, tiempo: f32, con_tutorial: bool) -> Option<Sector>;
+    fn presencias(&self, sector: Sector, tiempo: f32, con_tutorial: bool) -> Presencias;
+    fn factor_de_velocidad(&self, sector: Sector, tiempo: f32) -> f32;
+    fn dialogos(&self, sector: Sector, con_tutorial: bool) -> Vec<(f32, &'static [Frase])>;
+    fn programa(&self, sector: Sector, con_tutorial: bool) -> Vec<(f32, Numero)>;
+    fn titulo(&self, sector: Sector) -> Option<&'static str>;
+    fn aviso_final(&self) -> &'static str;
+    fn umbrales(&self) -> Umbrales;
+    fn ambiente(&self) -> Ambiente;
+}

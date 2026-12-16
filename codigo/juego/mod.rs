@@ -39,6 +39,7 @@ mod laminas;
 mod linea_de_aviso;
 mod lluvia_de_semillas;
 mod luces_de_la_cosechadora;
+mod lunas;
 mod mallas_de_enemigos;
 mod maniobra;
 mod medallas;

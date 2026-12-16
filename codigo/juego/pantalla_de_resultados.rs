@@ -1,7 +1,7 @@
 use glam::Vec2;
 
 use super::estadisticas::Estadisticas;
-use super::medallas::{Medalla, Palmares};
+use super::medallas::Medalla;
 use crate::motor::{Alineacion, Escena, Panel, Texto};
 
 const PANEL_DE_RESULTADOS: Panel = Panel {
@@ -20,14 +20,15 @@ const COLUMNA_DEL_VALOR: f32 = 0.12;
 const ANCHO_DE_COLUMNA: f32 = 0.6;
 const PRIMERA_FILA: f32 = 0.3;
 const SEPARACION: f32 = 0.068;
-const TITULO: &str = "NIVEL 1 COMPLETADO";
-const AYUDA: &str = "ENTER: VOLVER A VOLAR";
+const AYUDA: &str = "ENTER: MAPA DE LUNAS";
 
 pub struct Balance<'a> {
     pub puntos: u32,
     pub estadisticas: &'a Estadisticas,
     pub medalla: Medalla,
-    pub palmares: &'a Palmares,
+    pub mejor: Option<Medalla>,
+    pub es_nueva: bool,
+    pub luna: &'static str,
 }
 
 pub fn componer_resultados(escena: &mut Escena, resultado: &Balance) {
@@ -37,7 +38,7 @@ pub fn componer_resultados(escena: &mut Escena, resultado: &Balance) {
     escena.retrato = None;
     escribir(
         escena,
-        TITULO,
+        &format!("{} COMPLETADA", resultado.luna),
         Vec2::new(0.0, 0.44),
         0.075,
         COLOR_DEL_TITULO,
@@ -79,9 +80,8 @@ pub fn componer_resultados(escena: &mut Escena, resultado: &Balance) {
         0.085,
         medalla.color(),
     );
-    let palmares = resultado.palmares;
-    let (nota, color) = match palmares.mejor() {
-        _ if palmares.es_nueva() => ("¡NUEVA MEJOR MEDALLA!".to_string(), COLOR_DE_LA_NOVEDAD),
+    let (nota, color) = match resultado.mejor {
+        _ if resultado.es_nueva => ("¡NUEVA MEJOR MEDALLA!".to_string(), COLOR_DE_LA_NOVEDAD),
         Some(mejor) => (format!("TU MEJOR: {}", mejor.nombre()), COLOR_DE_LA_AYUDA),
         None => (String::new(), COLOR_DE_LA_AYUDA),
     };

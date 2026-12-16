@@ -1,6 +1,6 @@
 use glam::Vec2;
 
-use super::{Mando, Nivel, Sector};
+use super::{Mando, Nivel, Sector, Verdeluz};
 use crate::juego::amenazas::Amenazas;
 use crate::juego::sucesos::Suceso;
 use crate::juego::transmisiones::Transmisiones;
@@ -43,14 +43,14 @@ impl Mundo {
 #[test]
 fn el_tutorial_retrasa_las_oleadas_y_el_campo_abierto() {
     let mut mundo = Mundo::nuevo();
-    let mut con_tutorial = Nivel::nuevo(true);
+    let mut con_tutorial = Nivel::de(&Verdeluz, true);
     mundo.avanzar(&mut con_tutorial, 5.0);
     assert!(!con_tutorial.hay_oleadas());
     mundo.avanzar(&mut con_tutorial, 6.0);
     assert!(con_tutorial.hay_oleadas());
     mundo.avanzar(&mut con_tutorial, 50.0);
     assert_eq!(con_tutorial.sector(), Sector::Campos);
-    let mut sin_tutorial = Nivel::nuevo(false);
+    let mut sin_tutorial = Nivel::de(&Verdeluz, false);
     let mut otro_mundo = Mundo::nuevo();
     otro_mundo.avanzar(&mut sin_tutorial, 61.0);
     assert_eq!(sin_tutorial.sector(), Sector::Arena);
@@ -59,7 +59,7 @@ fn el_tutorial_retrasa_las_oleadas_y_el_campo_abierto() {
 #[test]
 fn el_nivel_recorre_los_tres_sectores_hasta_el_final() {
     let mut mundo = Mundo::nuevo();
-    let mut nivel = Nivel::nuevo(false);
+    let mut nivel = Nivel::de(&Verdeluz, false);
     mundo.avanzar(&mut nivel, 45.0);
     assert_eq!(nivel.sector(), Sector::Campos);
     mundo.avanzar(&mut nivel, 20.0);

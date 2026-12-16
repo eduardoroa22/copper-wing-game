@@ -47,6 +47,16 @@ impl Laminas {
         });
     }
 
+    pub fn poner_gigante_en(&self, escena: &mut Escena, centro: Vec2, radio: f32) {
+        escena.astro = Some(Astro {
+            id: self.gigante_gaseoso,
+            centro,
+            radio,
+            paralaje: 0.0,
+            visibilidad: 1.0,
+        });
+    }
+
     pub fn poner_gigante_en_el_horizonte(&self, escena: &mut Escena) {
         let cielo = escena.ambiente.cielo;
         let (centro, visibilidad) = cielo.proyectar(CENTRO_DEL_GIGANTE, escena.camara.campo_visual);

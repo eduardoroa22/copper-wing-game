@@ -3,7 +3,8 @@ use super::brillos;
 use super::carga::ModoDeDisparo;
 use super::depuracion_de_retratos::{forzar_gesto, gesto_de_depuracion};
 use super::incursion::{componer_incursion, inicio_de_depuracion};
-use super::medallas::{Medalla, Palmares};
+use super::lunas::{Cuaderno, Luna, cuaderno_de_depuracion};
+use super::medallas::Medalla;
 use super::mira::EstadoDeLaMira;
 use super::modelos::Modelos;
 use super::nave::CASCO_COMPLETO;
@@ -21,21 +22,18 @@ use super::vista_de_la_arena::{componer_la_arena, horizonte_de};
 use super::vista_de_la_carga::componer_la_carga;
 use super::vista_de_las_amenazas::{componer_el_rescate, componer_la_cosechadora, componer_piezas};
 use super::vista_de_los_silos::componer_los_silos;
-use crate::motor::{
-    Almacen, Altavoz, Entrada, Escena, Interfaz, Presupuesto, guardar_numero, leer_numero,
-};
+use crate::motor::{Almacen, Altavoz, Entrada, Escena, Interfaz, Presupuesto};
 use crate::utilidades::Resultado;
 
-const ARCHIVO_DEL_RECORD: &str = "mejor_puntaje.txt";
 const PESO_DEL_MOVIMIENTO: f32 = 0.5;
 
 pub struct Partida {
     simulacion: Simulacion,
     sonidos: Sonidos,
     modelos: Modelos,
-    mejor_guardado: u32,
+    luna: Luna,
+    cuaderno: Cuaderno,
     mira: EstadoDeLaMira,
-    palmares: Palmares,
     quieta: bool,
 }
 
@@ -59,8 +57,16 @@ impl Partida {
         })
     }
 
-    pub fn mejor_puntaje(&self) -> u32 {
-        self.simulacion.puntaje.mejor()
+    pub fn cuaderno(&self) -> &Cuaderno {
+        &self.cuaderno
+    }
+
+    pub fn tomar_la_luna_recien_abierta(&mut self) -> Option<Luna> {
+        self.cuaderno.tomar_la_recien_abierta()
+    }
+
+    pub fn pide_el_mapa(&self, entrada: &Entrada) -> bool {
+        self.simulacion.nivel.pide_el_mapa(entrada)
     }
 
     pub fn aplicar_presupuesto(&mut self, presupuesto: Presupuesto) {
@@ -94,10 +100,21 @@ impl Partida {
         self.sonidos.seguir_el_interior(false);
     }
 
+    pub fn viajar_a(&mut self, luna: Luna) {
+        let Some(itinerario) = luna.itinerario() else {
+            return;
+        };
+        self.guardar_el_record();
+        self.luna = luna;
+        self.simulacion
+            .empezar_en(itinerario, self.cuaderno.marca(luna).puntaje);
+        self.sonidos.seguir_el_interior(false);
+    }
+
     fn guardar_el_record(&mut self) {
-        let mejor = self.mejor_puntaje();
-        if mejor > self.mejor_guardado && guardar_numero(ARCHIVO_DEL_RECORD, mejor).is_ok() {
-            self.mejor_guardado = mejor;
+        let mejor = self.simulacion.puntaje.mejor();
+        if self.cuaderno.anotar_puntaje(self.luna, mejor) {
+            self.cuaderno.guardar_puntaje(self.luna);
         }
     }
 
@@ -122,24 +139,25 @@ impl Partida {
 
 impl Partida {
     pub fn crear(almacen: &mut Almacen) -> Resultado<Self> {
-        let mejor_guardado = leer_numero(ARCHIVO_DEL_RECORD).unwrap_or(0);
+        let luna = Luna::Verdeluz;
+        let cuaderno = cuaderno_de_depuracion().unwrap_or_else(Cuaderno::cargar);
         let inicio = inicio_de_depuracion();
         let mut simulacion = match (inicio, inicio_en_la_arena()) {
             (Some(inicio), _) => Simulacion::desde_la_incursion(inicio.acto, inicio.segundos),
             (None, Some(inicio)) => Simulacion::desde_la_arena(inicio),
             (None, None) => Simulacion::nueva(),
         };
-        simulacion.puntaje = Puntaje::con_mejor(mejor_guardado);
+        simulacion.puntaje = Puntaje::con_mejor(cuaderno.marca(luna).puntaje);
         if let Some(forzado) = gesto_de_depuracion() {
             forzar_gesto(&mut simulacion.transmisiones, forzado);
         }
         Ok(Self {
             simulacion,
-            mejor_guardado,
+            luna,
+            cuaderno,
             sonidos: Sonidos::crear(almacen.altavoz),
             modelos: Modelos::cargar(almacen)?,
             mira: EstadoDeLaMira::default(),
-            palmares: Palmares::cargar(),
             quieta: inicio.is_some_and(|inicio| inicio.quieta),
         })
     }
@@ -160,15 +178,20 @@ impl Partida {
             self.guardar_el_record();
         }
         let lograda = self.medalla_lograda();
-        self.palmares.anotar(lograda);
+        if self.cuaderno.anotar_medalla(self.luna, lograda) {
+            self.cuaderno.guardar_medalla(self.luna);
+        }
     }
 
     fn medalla_lograda(&self) -> Option<Medalla> {
         let simulacion = &self.simulacion;
-        simulacion
-            .nivel
-            .muestra_los_resultados()
-            .then(|| Medalla::para(simulacion.puntaje.actual(), &simulacion.estadisticas))
+        simulacion.nivel.muestra_los_resultados().then(|| {
+            Medalla::para(
+                simulacion.puntaje.actual(),
+                &simulacion.estadisticas,
+                simulacion.nivel.itinerario().umbrales(),
+            )
+        })
     }
 
     pub fn componer(&self, escena: &mut Escena) {
@@ -238,7 +261,9 @@ impl Partida {
                 puntos: simulacion.puntaje.actual(),
                 estadisticas: &simulacion.estadisticas,
                 medalla,
-                palmares: &self.palmares,
+                mejor: self.cuaderno.marca(self.luna).medalla,
+                es_nueva: self.cuaderno.estrena_medalla(),
+                luna: self.luna.nombre(),
             };
             componer_resultados(escena, &balance);
         }

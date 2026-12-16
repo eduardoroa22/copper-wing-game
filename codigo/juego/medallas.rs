@@ -1,12 +1,14 @@
 use super::estadisticas::Estadisticas;
-use crate::motor::{guardar_numero, leer_numero};
 
-const ARCHIVO_DE_LA_MEDALLA: &str = "mejor_medalla.txt";
-const PUNTOS_PARA_PLATA: u32 = 34_000;
-const PUNTOS_PARA_ORO: u32 = 43_000;
-const PUNTOS_PARA_COBRE_S: u32 = 51_000;
 const PRECISION_PARA_COBRE_S: f32 = 0.55;
 const COMBO_PARA_COBRE_S: u32 = 4;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Umbrales {
+    pub plata: u32,
+    pub oro: u32,
+    pub cobre_s: u32,
+}
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub enum Medalla {
@@ -17,14 +19,14 @@ pub enum Medalla {
 }
 
 impl Medalla {
-    pub fn para(puntos: u32, estadisticas: &Estadisticas) -> Self {
+    pub fn para(puntos: u32, estadisticas: &Estadisticas, umbrales: Umbrales) -> Self {
         let maestria = estadisticas.precision() >= PRECISION_PARA_COBRE_S
             && estadisticas.combo_maximo >= COMBO_PARA_COBRE_S;
-        if puntos >= PUNTOS_PARA_COBRE_S && maestria {
+        if puntos >= umbrales.cobre_s && maestria {
             Medalla::CobreS
-        } else if puntos >= PUNTOS_PARA_ORO {
+        } else if puntos >= umbrales.oro {
             Medalla::Oro
-        } else if puntos >= PUNTOS_PARA_PLATA {
+        } else if puntos >= umbrales.plata {
             Medalla::Plata
         } else {
             Medalla::Bronce
@@ -61,56 +63,36 @@ impl Medalla {
     }
 }
 
-#[derive(Default)]
-pub struct Palmares {
-    mejor: Option<Medalla>,
-    nueva: bool,
-}
-
-impl Palmares {
-    pub fn cargar() -> Self {
-        Self {
-            mejor: leer_numero(ARCHIVO_DE_LA_MEDALLA).and_then(Medalla::desde_clave),
-            nueva: false,
-        }
-    }
-
-    pub fn anotar(&mut self, lograda: Option<Medalla>) {
-        let Some(lograda) = lograda else {
-            self.nueva = false;
-            return;
-        };
-        if self.mejor.is_none_or(|mejor| lograda > mejor) {
-            self.mejor = Some(lograda);
-            self.nueva = true;
-            let _ = guardar_numero(ARCHIVO_DE_LA_MEDALLA, lograda as u32);
-        }
-    }
-
-    pub fn mejor(&self) -> Option<Medalla> {
-        self.mejor
-    }
-
-    pub fn es_nueva(&self) -> bool {
-        self.nueva
-    }
-}
-
 #[cfg(test)]
 mod pruebas {
-    use super::Medalla;
+    use super::{Medalla, Umbrales};
     use crate::juego::estadisticas::Estadisticas;
+
+    const UMBRALES: Umbrales = Umbrales {
+        plata: 34_000,
+        oro: 43_000,
+        cobre_s: 51_000,
+    };
 
     #[test]
     fn la_medalla_sube_con_los_puntos_y_cobre_s_pide_punteria_y_combo() {
         let mut estadisticas = Estadisticas::default();
-        assert_eq!(Medalla::para(10_000, &estadisticas), Medalla::Bronce);
-        assert_eq!(Medalla::para(35_000, &estadisticas), Medalla::Plata);
-        assert_eq!(Medalla::para(60_000, &estadisticas), Medalla::Oro);
+        assert_eq!(
+            Medalla::para(10_000, &estadisticas, UMBRALES),
+            Medalla::Bronce
+        );
+        assert_eq!(
+            Medalla::para(35_000, &estadisticas, UMBRALES),
+            Medalla::Plata
+        );
+        assert_eq!(Medalla::para(60_000, &estadisticas, UMBRALES), Medalla::Oro);
         estadisticas.disparos = 10;
         estadisticas.aciertos = 7;
         estadisticas.combo_maximo = 4;
-        assert_eq!(Medalla::para(60_000, &estadisticas), Medalla::CobreS);
+        assert_eq!(
+            Medalla::para(60_000, &estadisticas, UMBRALES),
+            Medalla::CobreS
+        );
         assert!(Medalla::CobreS > Medalla::Oro);
         assert_eq!(Medalla::desde_clave(3), Some(Medalla::Oro));
         assert_eq!(Medalla::desde_clave(9), None);

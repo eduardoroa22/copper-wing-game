@@ -3,6 +3,7 @@ use super::enredaderas::ModelosDeEnredadera;
 use super::escenario::ModelosDelEscenario;
 use super::incursion::ModelosDelInterior;
 use super::laminas::Laminas;
+use super::lunas::ModelosDeLasLunas;
 use super::modelos_de_enemigos::ModelosDeEnemigos;
 use super::piezas::Pieza;
 use glam::Mat4;
@@ -55,6 +56,7 @@ pub struct Modelos {
     pub interior: ModelosDelInterior,
     pub enemigos: ModelosDeEnemigos,
     pub laminas: Laminas,
+    pub lunas: ModelosDeLasLunas,
 }
 
 impl Modelos {
@@ -90,6 +92,7 @@ impl Modelos {
             interior: ModelosDelInterior::cargar(almacen)?,
             enemigos: ModelosDeEnemigos::cargar(almacen)?,
             laminas: Laminas::cargar(almacen),
+            lunas: ModelosDeLasLunas::cargar(almacen),
         })
     }
 
