@@ -158,6 +158,10 @@ impl Nivel {
         self.itinerario
     }
 
+    pub fn tema(&self) -> &'static str {
+        self.itinerario.tema(self.sector)
+    }
+
     pub fn hay_oleadas(&self) -> bool {
         self.presencias().oleadas
     }

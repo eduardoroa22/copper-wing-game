@@ -6,6 +6,7 @@ use crate::motor::{Altavoz, IdBucle, IdSonido};
 
 pub const TEMA_DE_VUELO: &str = "tema_de_vuelo.ogg";
 pub const TEMA_DE_AGUAMANSA: &str = "tema_de_aguamansa.ogg";
+pub const TEMA_DE_LA_DRENADORA: &str = "tema_de_la_drenadora.ogg";
 const SILENCIO_EN_DECIBELIOS: f32 = -60.0;
 const MOTOR_EN_REPOSO: f32 = -15.0;
 const MOTOR_A_FONDO: f32 = -7.0;
@@ -32,7 +33,7 @@ pub struct Sonidos {
 
 impl Sonidos {
     pub fn crear(altavoz: &mut Altavoz) -> Self {
-        for tema in [TEMA_DE_VUELO, TEMA_DE_AGUAMANSA] {
+        for tema in [TEMA_DE_VUELO, TEMA_DE_AGUAMANSA, TEMA_DE_LA_DRENADORA] {
             altavoz.cargar_tema(tema);
         }
         let mut encender = |nombre: &str| {

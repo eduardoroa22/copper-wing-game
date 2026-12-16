@@ -1,6 +1,8 @@
 use super::{Cuaderno, Destino, Luna, Mapa};
 use crate::juego::medallas::Medalla;
-use crate::juego::sonidos::{TEMA_DE_AGUAMANSA, TEMA_DE_VUELO};
+use crate::juego::nivel::{Nivel, Sector};
+use crate::juego::sonidos::{TEMA_DE_AGUAMANSA, TEMA_DE_LA_DRENADORA, TEMA_DE_VUELO};
+use crate::juego::sucesos::Suceso;
 use crate::motor::{Entrada, Tecla};
 
 const CUADRO: f32 = 1.0 / 60.0;
@@ -87,8 +89,20 @@ fn cobre_viaja_sin_saltos_entre_lunas() {
 
 #[test]
 fn cada_luna_abierta_tiene_su_tema() {
-    let tema = |luna: Luna| luna.itinerario().map(|itinerario| itinerario.tema());
+    let tema = |luna: Luna| {
+        luna.itinerario()
+            .map(|itinerario| Nivel::de(itinerario, false).tema())
+    };
     assert_eq!(tema(Luna::Verdeluz), Some(TEMA_DE_VUELO));
     assert_eq!(tema(Luna::Vecina), Some(TEMA_DE_AGUAMANSA));
     assert_eq!(tema(Luna::Seca), None);
+}
+
+#[test]
+fn la_drenadora_cambia_la_musica_y_al_vencerla_vuelve_la_de_la_luna() {
+    let nivel = Nivel::de(Luna::Vecina.itinerario().unwrap(), false);
+    let mut pelea = nivel.repetir_desde(Sector::Laguna);
+    assert_eq!(pelea.tema(), TEMA_DE_LA_DRENADORA);
+    pelea.anotar(&[Suceso::DrenadoraVencida]);
+    assert_eq!(pelea.tema(), TEMA_DE_AGUAMANSA);
 }

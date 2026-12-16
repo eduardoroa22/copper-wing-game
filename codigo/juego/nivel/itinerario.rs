@@ -27,7 +27,7 @@ pub trait Itinerario: Sync {
     fn umbrales(&self) -> Umbrales;
     fn ambiente(&self) -> Ambiente;
 
-    fn tema(&self) -> &'static str {
+    fn tema(&self, _sector: Sector) -> &'static str {
         TEMA_DE_VUELO
     }
 

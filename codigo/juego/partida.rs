@@ -103,7 +103,7 @@ impl Partida {
     }
 
     pub fn tema(&self) -> &'static str {
-        self.simulacion.nivel.itinerario().tema()
+        self.simulacion.nivel.tema()
     }
 
     fn guardar_el_record(&mut self) {
