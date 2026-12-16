@@ -9,6 +9,7 @@ use super::arena::Traslado;
 use super::morro::LineaDeTiro;
 use super::sucesos::Suceso;
 
+pub use fijacion::seguir;
 pub use gatillo::{Gatillo, ModoDeDisparo};
 pub use tiros::TirosCargados;
 

@@ -48,8 +48,12 @@ impl EstadoDeLaMira {
         if let Some(acierto) = sucesos.iter().filter_map(acierto_de).max() {
             self.marcar(acierto);
         }
-        self.retroceder(sucesos.contains(&Suceso::Disparo), delta);
+        self.retroceder(sucesos.iter().any(Suceso::es_disparo), delta);
         self.contar_el_sobrecalentamiento(simulacion.arsenal.esta_sobrecalentado(), delta);
+    }
+
+    pub fn retroceso(&self) -> f32 {
+        self.desde_el_disparo.map_or(0.0, retroceso_amortiguado)
     }
 
     pub fn anotar_en(&self, interfaz: &mut Interfaz, simulacion: &Simulacion) {
@@ -64,7 +68,7 @@ impl EstadoDeLaMira {
                 .desde_el_sobrecalentamiento
                 .map_or(self.alerta, pulso_del_sobrecalentamiento),
             acierto: self.acierto,
-            retroceso: self.desde_el_disparo.map_or(0.0, retroceso_amortiguado),
+            retroceso: self.retroceso(),
             derribo: f32::from(self.hay_derribo),
         });
     }

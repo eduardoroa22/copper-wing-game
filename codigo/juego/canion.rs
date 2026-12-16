@@ -6,7 +6,23 @@ const ENFRIAMIENTO_DEL_RIEGO: f32 = 0.30;
 const TEMPLADO_POR_SEGUNDO: f32 = 0.25;
 pub const CALOR_DE_LA_CARGA: f32 = 0.35;
 
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Cadencia {
+    pub por_segundo: f32,
+    pub calor: f32,
+}
+
+impl Default for Cadencia {
+    fn default() -> Self {
+        Self {
+            por_segundo: DISPAROS_POR_SEGUNDO,
+            calor: CALOR_POR_DISPARO,
+        }
+    }
+}
+
 pub struct Canion {
+    cadencia: Cadencia,
     calor: f32,
     esta_sobrecalentado: bool,
     espera: f32,
@@ -18,6 +34,7 @@ pub struct Canion {
 impl Default for Canion {
     fn default() -> Self {
         Self {
+            cadencia: Cadencia::default(),
             calor: 0.0,
             esta_sobrecalentado: false,
             espera: 0.0,
@@ -29,6 +46,13 @@ impl Default for Canion {
 }
 
 impl Canion {
+    pub fn con(cadencia: Cadencia) -> Self {
+        Self {
+            cadencia,
+            ..Self::default()
+        }
+    }
+
     pub fn actualizar(&mut self, gatillo: bool, delta: f32) -> Option<f32> {
         self.espera = (self.espera - delta).max(0.0);
         self.calor = if self.calor < self.calor_minimo {
@@ -43,8 +67,8 @@ impl Canion {
         if !gatillo || self.esta_sobrecalentado || self.espera > 0.0 {
             return None;
         }
-        self.espera = 1.0 / DISPAROS_POR_SEGUNDO;
-        self.calor = (self.calor + CALOR_POR_DISPARO).min(1.0);
+        self.espera = 1.0 / self.cadencia.por_segundo;
+        self.calor = (self.calor + self.cadencia.calor).min(1.0);
         self.esta_sobrecalentado = self.calor >= 1.0;
         self.lado = -self.lado;
         Some(self.lado)

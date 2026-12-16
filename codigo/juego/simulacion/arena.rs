@@ -175,8 +175,11 @@ impl Simulacion {
     pub(super) fn rozar_el_aire(&mut self, delta: f32) {
         let en_sacacorchos = matches!(self.nave.maniobra(), Some(Maniobra::Sacacorchos { .. }));
         if en_sacacorchos {
-            self.efectos
-                .trazar_el_sacacorchos(self.nave.transformacion(), delta);
+            self.efectos.trazar_el_sacacorchos(
+                self.nave.transformacion(),
+                self.aeronave.ficha().planta.puntas,
+                delta,
+            );
         } else if self.nave.esta_derrapando() {
             self.efectos.chispear(self.nave.posicion().extend(0.0));
         }

@@ -225,7 +225,13 @@ impl Sonidos {
 
     fn sonido_de(&self, suceso: Suceso) -> Option<IdSonido> {
         let sonido = match suceso {
-            Suceso::Disparo => self.laser,
+            Suceso::Disparo | Suceso::PulsoDelRayo | Suceso::DisparoDeDron => self.laser,
+            Suceso::DisparoDeBala => self.impacto_en_enemigo,
+            Suceso::DisparoDeRemache => self.bomba_lanzada,
+            Suceso::MisilLanzado => self.pasada,
+            Suceso::MisilEstalla | Suceso::ChasquidoEstalla => self.explosion,
+            Suceso::TruenoEstalla => self.jefe_derribado,
+            Suceso::DronesFuera | Suceso::DronesVuelven => self.zumbido,
             Suceso::Sobrecalentamiento => self.sobrecalentamiento,
             Suceso::ImpactoEnSilo => self.impacto,
             Suceso::SiloRoto | Suceso::MinaEstalla => self.silo_roto,

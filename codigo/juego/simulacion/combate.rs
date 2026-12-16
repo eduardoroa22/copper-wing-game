@@ -26,6 +26,8 @@ impl Simulacion {
     }
 
     pub(super) fn resolver_laseres(&mut self) {
+        let revienta = self.arsenal.equipo().canion().revienta();
+        let mut remaches: Vec<Vec3> = Vec::new();
         let Self {
             arsenal,
             amenazas,
@@ -63,8 +65,12 @@ impl Simulacion {
                 estadisticas.acertar();
             }
             sucesos.push(suceso);
+            if revienta {
+                remaches.push(lugar);
+            }
             true
         });
+        self.reventar_remaches(remaches);
     }
 
     pub(super) fn resolver_golpes_a_la_nave(&mut self) {

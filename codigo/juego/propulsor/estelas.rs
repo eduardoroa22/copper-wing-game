@@ -11,10 +11,6 @@ const FONDO_MAXIMO: f32 = 4.0;
 const DESVANECIDO_DEL_FONDO: f32 = 2.5;
 const FUERZA_MINIMA: f32 = 0.01;
 const COLOR: [f32; 3] = [0.8, 0.97, 0.94];
-pub const PUNTAS_DEL_MODELO: [Vec3; 2] = [
-    Vec3::new(0.495, -0.123, 0.03),
-    Vec3::new(-0.495, -0.123, 0.03),
-];
 
 struct Rastro {
     lugar: Vec3,

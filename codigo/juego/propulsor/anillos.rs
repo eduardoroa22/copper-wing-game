@@ -44,25 +44,25 @@ impl Anillos {
         }
     }
 
-    pub fn actualizar(&mut self, tobera: Option<&Tobera>, retroceso: f32, delta: f32) {
+    pub fn actualizar(&mut self, toberas: &[Tobera], retroceso: f32, delta: f32) {
         for anillo in &mut self.anillos {
             anillo.edad += delta;
             let rumbo = anillo.tobera.atras * VELOCIDAD + Vec3::Z * retroceso;
             anillo.tobera.lugar += rumbo * delta;
         }
         self.anillos.retain(|anillo| anillo.edad < VIDA);
-        let Some(tobera) = tobera else {
+        if toberas.is_empty() {
             self.pendientes = 0;
             return;
-        };
+        }
         self.espera -= delta;
         if self.pendientes > 0 && self.espera <= 0.0 {
             self.pendientes -= 1;
             self.espera = PAUSA_ENTRE_ANILLOS;
-            self.anillos.push(Anillo {
+            self.anillos.extend(toberas.iter().map(|tobera| Anillo {
                 tobera: *tobera,
                 edad: 0.0,
-            });
+            }));
         }
     }
 

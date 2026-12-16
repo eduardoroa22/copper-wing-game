@@ -4,7 +4,6 @@ use crate::juego::arena::Traslado;
 use crate::motor::Resplandor;
 use crate::utilidades::Azar;
 
-pub const CHIMENEA_DEL_MODELO: Vec3 = Vec3::new(-0.03, 0.27, 0.17);
 const PAUSA_EN_CRUCERO: f32 = 0.32;
 const PAUSA_EN_TURBO: f32 = 0.08;
 const BOCANADAS_DEL_ARRANQUE: u32 = 4;

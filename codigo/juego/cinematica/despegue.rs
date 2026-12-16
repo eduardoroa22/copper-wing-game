@@ -2,7 +2,9 @@ use glam::Vec3;
 
 use super::guion::{INICIO_DEL_DESPEGUE, MOMENTO_DEL_ARRANQUE};
 use super::puestos::de_cobre;
-use crate::juego::propulsor::{Empuje, TOBERA_DEL_MODELO, Tobera, componer_tobera, muestras_para};
+use crate::juego::propulsor::{
+    COLOR_EXTERIOR, Empuje, TOBERA_DEL_MODELO, Tobera, componer_tobera, muestras_para,
+};
 use crate::motor::{Escena, Resplandor};
 use crate::utilidades::{Azar, avance_entre};
 
@@ -90,6 +92,7 @@ fn nube_del_arranque() -> impl Iterator<Item = Bocanada> {
 fn tobera(tiempo: f32) -> Tobera {
     let lugar = de_cobre(tiempo, TOBERA);
     Tobera {
+        color: COLOR_EXTERIOR,
         lugar,
         atras: (de_cobre(tiempo, TOBERA - Vec3::Z) - lugar).normalize_or(Vec3::NEG_Z),
         derecha: (de_cobre(tiempo, TOBERA + Vec3::X) - lugar).normalize_or(Vec3::X),

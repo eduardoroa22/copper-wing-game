@@ -29,6 +29,7 @@ pub struct Balance<'a> {
     pub mejor: Option<Medalla>,
     pub es_nueva: bool,
     pub luna: &'static str,
+    pub en_el_granero: u32,
 }
 
 pub fn componer_resultados(escena: &mut Escena, resultado: &Balance) {
@@ -56,7 +57,13 @@ pub fn componer_resultados(escena: &mut Escena, resultado: &Balance) {
             format!("{:.0} %", 100.0 * estadisticas.precision()),
         ),
         ("DERRIBOS", estadisticas.derribos.to_string()),
-        ("SEMILLAS", estadisticas.semillas.to_string()),
+        (
+            "SEMILLAS",
+            format!(
+                "{} (TIENES {})",
+                estadisticas.semillas, resultado.en_el_granero
+            ),
+        ),
         ("MEJOR COSECHA", format!("X{}", estadisticas.combo_maximo)),
         ("MATEO", rescate.to_string()),
     ];

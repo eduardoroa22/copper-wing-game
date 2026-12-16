@@ -3,7 +3,7 @@ use std::f32::consts::TAU;
 use glam::Vec2;
 
 use super::boca::Boca;
-use super::gestos::Gesto;
+use super::gestos::{Gesto, GestoDeMateo, GestoDeRo};
 use super::laminas::cargar_si_existe;
 use super::radio::MARCO_DEL_RETRATO;
 use super::transmisiones::{Hablante, Semblante};
@@ -38,7 +38,10 @@ impl RetratosPintados {
         let mut retratos = Self::default();
         for gesto in Gesto::todos() {
             *retratos.casilla(gesto) = cargar_si_existe(almacen, &archivo_de(gesto));
-            for boca in Boca::TODAS {
+            for boca in Boca::TODAS
+                .into_iter()
+                .filter(|boca| *boca != boca_natural(gesto))
+            {
                 if let Some(casilla) = retratos.casilla_de_la_boca(gesto, boca) {
                     *casilla = cargar_si_existe(almacen, &archivo_de_la_boca(gesto, boca));
                 }
@@ -127,6 +130,16 @@ fn archivo_de(gesto: Gesto) -> String {
         gesto.nombre_del_hablante(),
         gesto.nombre()
     )
+}
+
+fn boca_natural(gesto: Gesto) -> Boca {
+    match gesto {
+        Gesto::Ro(GestoDeRo::Decidida | GestoDeRo::Alerta) | Gesto::Mateo(GestoDeMateo::Herido) => {
+            Boca::Media
+        }
+        Gesto::Mateo(GestoDeMateo::Apurado | GestoDeMateo::Risa) => Boca::Abierta,
+        _ => Boca::Cerrada,
+    }
 }
 
 fn archivo_de_la_boca(gesto: Gesto, boca: Boca) -> String {
