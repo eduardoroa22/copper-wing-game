@@ -1,12 +1,18 @@
-Ala de Cobre / Copper Wing - recursos graficos y de audio
+Ala de Cobre / Copper Wing - recursos graficos y efectos de sonido
 
 Copyright (c) 2026 Eduardo Roa
 
-Los archivos de la carpeta "recursos" (modelos 3D, texturas, animaciones, imagenes, sonidos y musica)
-se distribuyen bajo la licencia Creative Commons Atribucion 4.0 Internacional (CC BY 4.0).
+Los archivos de la carpeta "recursos" (modelos 3D, texturas, animaciones, imagenes y efectos de sonido),
+salvo la musica, se distribuyen bajo la licencia Creative Commons Atribucion 4.0 Internacional (CC BY 4.0).
 
-The files in the "recursos" folder (3D models, textures, animations, images, sounds and music) are
-licensed under the Creative Commons Attribution 4.0 International License (CC BY 4.0).
+The files in the "recursos" folder (3D models, textures, animations, images and sound effects), except the
+music, are licensed under the Creative Commons Attribution 4.0 International License (CC BY 4.0).
+
+Excepcion: la musica ("recursos/musica") NO esta cubierta por esta licencia. Se creo con Google Flow Music, no se
+incluye en el repositorio y solo se distribuye como parte del juego.
+
+Exception: the music ("recursos/musica") is NOT covered by this license. It was made with Google Flow Music, is not
+included in the repository and is distributed only as part of the game.
 
 Texto legal completo / Full legal code:
 https://creativecommons.org/licenses/by/4.0/legalcode
