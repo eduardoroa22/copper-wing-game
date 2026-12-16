@@ -5,11 +5,12 @@ use kira::sound::static_sound::{StaticSoundData, StaticSoundHandle, StaticSoundS
 use kira::{AudioManager, AudioManagerSettings, DefaultBackend, Frame, Tween};
 
 use super::recursos::{ruta_de_musica, ruta_de_sonido};
-use crate::utilidades::FRECUENCIA_DE_MUESTREO;
 
 const VOLUMEN_DE_LA_MUSICA_EN_DECIBELIOS: f32 = -11.0;
 const TRANSICION_DE_UN_BUCLE: f32 = 0.2;
 const SILENCIO_EN_DECIBELIOS: f32 = -60.0;
+const RITMO_DEL_SILENCIO: u32 = 44_100;
+const VARIACIONES: [f64; 7] = [1.0, 0.97, 1.03, 0.985, 1.02, 0.96, 1.01];
 const NIVEL_INAUDIBLE: f32 = 0.001;
 
 #[derive(Clone, Copy)]
@@ -25,6 +26,7 @@ pub struct Altavoz {
     musica: Option<StaticSoundHandle>,
     nivel_de_musica: f32,
     nivel_de_efectos: f32,
+    turno: usize,
 }
 
 impl Altavoz {
@@ -36,15 +38,8 @@ impl Altavoz {
             musica: None,
             nivel_de_musica: 1.0,
             nivel_de_efectos: 1.0,
+            turno: 0,
         }
-    }
-
-    pub fn registrar(&mut self, onda: &[f32]) -> IdSonido {
-        self.guardar(onda, StaticSoundSettings::new())
-    }
-
-    pub fn registrar_bucle(&mut self, onda: &[f32]) -> IdSonido {
-        self.guardar(onda, StaticSoundSettings::new().loop_region(..))
     }
 
     pub fn cargar(&mut self, nombre: &str) -> IdSonido {
@@ -57,7 +52,7 @@ impl Altavoz {
 
     fn cargar_con(&mut self, nombre: &str, ajustes: StaticSoundSettings) -> IdSonido {
         let Ok(leido) = StaticSoundData::from_file(ruta_de_sonido(nombre)) else {
-            return self.guardar(&[0.0], ajustes);
+            return self.guardar_silencio();
         };
         self.sonidos.push(leido.with_settings(ajustes));
         IdSonido(self.sonidos.len() - 1)
@@ -94,7 +89,11 @@ impl Altavoz {
         let (Some(salida), Some(datos)) = (&mut self.salida, self.sonidos.get(sonido.0)) else {
             return;
         };
-        let _ = salida.play(datos.volume(decibelios(self.nivel_de_efectos)));
+        self.turno = (self.turno + 1) % VARIACIONES.len();
+        let variado = datos
+            .volume(decibelios(self.nivel_de_efectos))
+            .playback_rate(VARIACIONES[self.turno]);
+        let _ = salida.play(variado);
     }
 
     pub fn sonar_musica(&mut self, nombre: &str) -> bool {
@@ -112,12 +111,11 @@ impl Altavoz {
         true
     }
 
-    fn guardar(&mut self, onda: &[f32], ajustes: StaticSoundSettings) -> IdSonido {
-        let cuadros: Arc<[Frame]> = onda.iter().map(|valor| Frame::from_mono(*valor)).collect();
+    fn guardar_silencio(&mut self) -> IdSonido {
         self.sonidos.push(StaticSoundData {
-            sample_rate: FRECUENCIA_DE_MUESTREO,
-            frames: cuadros,
-            settings: ajustes,
+            sample_rate: RITMO_DEL_SILENCIO,
+            frames: Arc::from([Frame::ZERO]),
+            settings: StaticSoundSettings::new(),
             slice: None,
         });
         IdSonido(self.sonidos.len() - 1)

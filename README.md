@@ -83,7 +83,8 @@ el juego lo reproduce en bucle; si no, suena solo con los efectos.
 
 Los efectos de `recursos/sonidos` se generan con [MOSS-SoundEffect v2.0](https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0)
 (Apache 2.0) en Google Colab. El cuaderno `herramientas/sonidos/efectos_de_sonido.ipynb` instala el modelo y
-guarda varias tomas de cada pedido. El resto de los efectos, más antiguos, los calcula el propio juego.
+guarda varias tomas de cada pedido; de ahí se elige, recorta y nivela cada archivo. El juego no sintetiza sonidos:
+qué efecto acompaña a cada suceso está en `codigo/juego/catalogo_de_sonidos.rs`.
 
 ### Ensayo de dificultad
 
