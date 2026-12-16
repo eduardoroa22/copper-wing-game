@@ -11,12 +11,13 @@ use crate::motor::{Almacen, DatosModelo, IdModelo, Moldeador, Revestidor};
 const LARGO_DEL_MURO: f32 = 60.0;
 const CIMA: f32 = 30.0;
 const HONDURA: f32 = -48.0;
-const ALTO_DEL_SILLAR: f32 = 13.0;
+const ALTO_DEL_TABLON: f32 = 4.4;
+const PANIOS_DEL_MURO: usize = 4;
 const MEDIO_ANCHO: f32 = 46.0;
 const ALTO_DE_LA_PLANCHA: f32 = 52.0;
 const HILERAS_DE_LA_PLANCHA: usize = 5;
 const PANIOS_DE_LA_PLANCHA: usize = 8;
-const RADIO_DE_LA_RUEDA: f32 = 3.2;
+const RADIO_DE_LA_RUEDA: f32 = 3.9;
 const RAYOS: usize = 6;
 
 #[derive(Clone, Copy)]
@@ -44,23 +45,33 @@ impl ModelosDeLasEsclusas {
 
 fn muro() -> DatosModelo {
     let mut revestidor = Revestidor::nuevo();
-    let hileras = ((CIMA - HONDURA) / ALTO_DEL_SILLAR).ceil() as usize;
+    let hileras = ((CIMA - HONDURA) / ALTO_DEL_TABLON).ceil() as usize;
     for hilera in 0..hileras {
-        let altura = HONDURA + (hilera as f32 + 0.5) * ALTO_DEL_SILLAR;
-        let retranqueo = -(hilera as f32) * 0.5;
-        for panio in 0..3 {
-            let lejania = (panio as f32 - 1.0) * LARGO_DEL_MURO / 3.0;
+        let altura = HONDURA + (hilera as f32 + 0.5) * ALTO_DEL_TABLON;
+        let retranqueo = -(hilera as f32) * 0.16;
+        for panio in 0..PANIOS_DEL_MURO {
+            let ancho = LARGO_DEL_MURO / PANIOS_DEL_MURO as f32;
+            let lejania = (panio as f32 + 0.5) * ancho - LARGO_DEL_MURO * 0.5;
+            let suerte = (hilera * 7 + panio * 5) % 11;
+            let saliente = suerte as f32 * 0.07;
+            let retal = match suerte {
+                4 => Chapa::Cobre.placa(hilera + panio),
+                9 => liso(HUESO),
+                _ => tabla(hilera + panio * 2),
+            };
             revestidor.caja(
-                tabla(hilera * 2 + panio),
-                Vec3::new(retranqueo, altura, lejania),
-                Vec3::new(4.0, ALTO_DEL_SILLAR - 0.4, LARGO_DEL_MURO / 3.0 - 0.3),
+                retal,
+                Vec3::new(retranqueo + saliente, altura, lejania),
+                Vec3::new(3.0, ALTO_DEL_TABLON - 0.25, ancho - 0.2),
                 Quat::IDENTITY,
             );
         }
+    }
+    for altura in [-20.0, 3.0, CIMA] {
         revestidor.caja(
             liso(LATON),
-            Vec3::new(retranqueo + 2.0, altura + ALTO_DEL_SILLAR * 0.5, 0.0),
-            Vec3::new(0.9, 0.7, LARGO_DEL_MURO),
+            Vec3::new(1.0 - (altura - HONDURA) * 0.035, altura, 0.0),
+            Vec3::new(2.0, 1.0, LARGO_DEL_MURO),
             Quat::IDENTITY,
         );
     }
@@ -70,19 +81,13 @@ fn muro() -> DatosModelo {
         revestidor.tubo(veta(3), pie, cima, 1.5, 7);
         for altura in [-16.0, 4.0, 22.0] {
             let nudo = pie.lerp(cima, (altura - HONDURA) / (CIMA + 5.0 - HONDURA));
-            revestidor.tubo(
-                liso(HIERRO),
-                nudo - Vec3::Y * 0.6,
-                nudo + Vec3::Y * 0.6,
-                1.85,
-                7,
-            );
+            let medio = Vec3::Y * 0.6;
+            revestidor.tubo(liso(HIERRO), nudo - medio, nudo + medio, 1.85, 7);
         }
     }
-    let pasarela = Vec3::new(-3.0, CIMA + 2.2, 0.0);
     revestidor.caja(
         tabla(5),
-        pasarela,
+        Vec3::new(-4.0, CIMA + 2.2, 0.0),
         Vec3::new(7.0, 0.7, LARGO_DEL_MURO),
         Quat::IDENTITY,
     );
@@ -157,7 +162,7 @@ fn rueda() -> DatosModelo {
         Vec3::new(coseno, seno, 0.0) * RADIO_DE_LA_RUEDA
     };
     for lado in 0..lados {
-        revestidor.tubo(liso(LATON), punto(lado), punto(lado + 1), 0.45, 6);
+        revestidor.tubo(liso(LATON), punto(lado), punto(lado + 1), 0.62, 6);
         if lado.is_multiple_of(2) {
             revestidor.tubo(liso(HUESO), Vec3::ZERO, punto(lado), 0.28, 5);
         }
@@ -194,7 +199,7 @@ mod pruebas {
 
     #[test]
     fn las_piezas_de_la_esclusa_son_ligeras_y_la_plancha_cuelga_del_borde() {
-        assert!(triangulos(&muro()) < 420);
+        assert!(triangulos(&muro()) < 1_100);
         assert!(triangulos(&marco()) < 120);
         assert!(triangulos(&plancha()) < 520);
         assert!(triangulos(&rueda()) < 260);

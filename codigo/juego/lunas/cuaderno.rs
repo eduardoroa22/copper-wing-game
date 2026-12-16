@@ -108,7 +108,7 @@ mod pruebas {
     fn completar_verdeluz_da_senial_a_la_vecina_una_sola_vez() {
         let mut cuaderno = Cuaderno::default();
         assert!(cuaderno.anotar_medalla(Luna::Verdeluz, Some(Medalla::Bronce)));
-        assert_eq!(cuaderno.estado(Luna::Vecina), Estado::EnCamino);
+        assert_eq!(cuaderno.estado(Luna::Vecina), Estado::Abierta);
         assert_eq!(cuaderno.estado(Luna::Seca), Estado::SinSenial);
         assert_eq!(cuaderno.tomar_la_recien_abierta(), Some(Luna::Vecina));
         assert_eq!(cuaderno.tomar_la_recien_abierta(), None);

@@ -14,7 +14,7 @@ pub use self::depuracion::{cuaderno_de_depuracion, inicio_en_el_mapa};
 pub use self::mapa::{Destino, Mapa};
 pub use self::modelos::ModelosDeLasLunas;
 
-use super::nivel::{Itinerario, Verdeluz};
+use super::nivel::{Aguamansa, Itinerario, Verdeluz};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Luna {
@@ -37,8 +37,13 @@ impl Luna {
     pub fn itinerario(self) -> Option<&'static dyn Itinerario> {
         match self {
             Self::Verdeluz => Some(&Verdeluz),
-            Self::Vecina | Self::Seca | Self::Lejana => None,
+            Self::Vecina => Some(&Aguamansa),
+            Self::Seca | Self::Lejana => None,
         }
+    }
+
+    pub fn tiene_historia(self) -> bool {
+        self == Self::Verdeluz
     }
 
     pub fn previa(self) -> Option<Self> {

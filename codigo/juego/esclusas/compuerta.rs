@@ -5,7 +5,7 @@ use glam::{Mat4, Quat, Vec2, Vec3};
 use crate::utilidades::factor_de_suavizado;
 
 pub const GOLPES_PARA_ABRIR: u32 = 4;
-pub const RADIO_DE_LA_RUEDA: f32 = 3.6;
+pub const RADIO_DE_LA_RUEDA: f32 = 4.2;
 pub const FONDO_DE_LA_PLANCHA: f32 = 2.2;
 pub const MEDIO_CAMPO: f32 = 46.0;
 const BORDE_POR_ARRIBA: f32 = 1.0;

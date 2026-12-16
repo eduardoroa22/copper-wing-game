@@ -144,7 +144,7 @@ impl Mapa {
         let renglones = [
             (self.elegida.nombre(), -0.545, 0.07, DORADO),
             (resumen.as_str(), -0.665, 0.043, HUESO),
-            (orden(estado), -0.745, 0.043, COBRE),
+            (orden(self.elegida, estado), -0.745, 0.043, COBRE),
             (AYUDA, -0.835, 0.034, APAGADO),
         ];
         for (contenido, altura, alto, color) in renglones {
