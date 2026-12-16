@@ -3,7 +3,7 @@ use glam::{Vec2, Vec3};
 use super::{Estado, Rescate};
 
 pub const DURACION_DE_LA_GUIA: f32 = 24.0;
-const PUESTO: Vec3 = Vec3::new(12.0, -11.0, -46.0);
+const PUESTO: Vec3 = Vec3::new(13.0, -14.0, -46.0);
 const VAIVEN: Vec2 = Vec2::new(5.0, 2.4);
 const RITMO: Vec2 = Vec2::new(0.8, 1.1);
 const LADO_OCUPADO: f32 = 4.0;

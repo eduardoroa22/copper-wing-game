@@ -5,7 +5,7 @@ use crate::utilidades::avance_entre;
 
 const DURACION: f32 = 9.5;
 const SALIDA: f32 = -40.0;
-const LLEGADA: f32 = -135.0;
+const LLEGADA: f32 = -110.0;
 const HUIDA: f32 = 46.0;
 const LARGO: f32 = 23.0;
 const VERTEBRAS: usize = 9;
@@ -37,7 +37,7 @@ impl Bagre {
         let cabeza = Vec3::new(
             self.columna + huida * huida * HUIDA,
             nivel + 0.12,
-            SALIDA + (LLEGADA - SALIDA) * avance.sqrt(),
+            SALIDA + (LLEGADA - SALIDA) * avance,
         );
         let mut partes: Vec<_> = (0..VERTEBRAS)
             .map(|vertebra| {

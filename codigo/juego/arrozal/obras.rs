@@ -46,7 +46,7 @@ impl Arrozal {
 
     #[cfg(test)]
     pub fn postes(&self) -> impl Iterator<Item = glam::Vec2> + '_ {
-        self.postes.lugares()
+        self.postes.puestos()
     }
 
     pub fn soltar_el_bagre(&mut self, columna: f32) {

@@ -116,7 +116,7 @@ impl Postes {
     }
 
     #[cfg(test)]
-    pub fn lugares(&self) -> impl Iterator<Item = Vec2> + '_ {
+    pub fn puestos(&self) -> impl Iterator<Item = Vec2> + '_ {
         self.lista.iter().map(|poste| poste.lugar)
     }
 
