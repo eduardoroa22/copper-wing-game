@@ -1,6 +1,7 @@
-mod arrozales;
+mod aguamansa;
 mod avisos;
 mod guion;
+mod guion_de_aguamansa;
 mod guion_de_la_arena;
 mod guion_de_la_incursion;
 mod guion_de_los_ataques;
@@ -9,6 +10,7 @@ mod guion_del_rescate;
 mod guion_del_trillador;
 mod itinerario;
 mod programa;
+mod programa_de_aguamansa;
 mod programa_de_verdeluz;
 #[cfg(test)]
 mod pruebas;
@@ -19,7 +21,7 @@ mod verdeluz;
 
 use glam::Vec2;
 
-pub use self::arrozales::Arrozales;
+pub use self::aguamansa::Aguamansa;
 pub use self::guion::todas_las_frases;
 
 use self::guion::Frase;
@@ -49,6 +51,7 @@ pub enum Sector {
     Incursion,
     Final,
     Espejos,
+    Esclusas,
 }
 
 pub struct Mando<'a> {

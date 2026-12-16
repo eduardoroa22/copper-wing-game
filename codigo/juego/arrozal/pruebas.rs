@@ -103,7 +103,7 @@ fn un_poste_golpea_solo_a_quien_vuela_bajo_frente_a_el() {
         Vec2::new(poste.x + 9.0, NIVEL_DEL_AGUA + 4.0),
     ];
     for _ in 0..((-poste.y + 3.0) / (AVANCE * CUADRO)) as u32 {
-        postes.actualizar(Vec2::new(0.0, 15.0), AVANCE, CUADRO);
+        postes.actualizar(Vec2::new(0.0, 15.0), AVANCE, CUADRO, true);
         for (numero, caso) in casos.iter().enumerate().rev() {
             golpes[numero] += u32::from(postes.chocar_con(*caso, RADIO_DE_CHOQUE).is_some());
         }

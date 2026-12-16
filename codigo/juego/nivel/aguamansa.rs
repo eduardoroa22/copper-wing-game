@@ -1,0 +1,113 @@
+use super::Sector;
+use super::guion::Frase;
+use super::guion_de_aguamansa::{
+    AVISO_DE_LAS_ESCLUSAS, AVISO_DEL_DRENAJE, ESCLUSAS, FINAL_DE_LAS_ESCLUSAS, LLEGADA_A_AGUAMANSA,
+    TITULO_DE_LAS_ESCLUSAS, TITULO_DE_LOS_ESPEJOS,
+};
+use super::itinerario::{Itinerario, Presencias};
+use super::programa_de_aguamansa;
+use crate::juego::ambiente::ambiente_de_los_arrozales;
+use crate::juego::amenazas::Numero;
+use crate::juego::estadisticas::Estadisticas;
+use crate::juego::medallas::Umbrales;
+use crate::motor::Ambiente;
+use crate::utilidades::avance_entre;
+
+const PRIMERAS_OLEADAS: f32 = 12.0;
+const FUMIGADORES: std::ops::Range<f32> = 60.0..92.0;
+const DURACION_DE_LOS_ESPEJOS: f32 = 136.0;
+const DURACION_DE_LAS_ESCLUSAS: f32 = 112.0;
+const VELOCIDAD_EN_LAS_ESCLUSAS: f32 = 1.06;
+const CAMBIO_DE_VELOCIDAD: f32 = 6.0;
+const UMBRALES: Umbrales = Umbrales {
+    plata: 14_000,
+    oro: 20_000,
+    cobre_s: 26_000,
+};
+
+pub struct Aguamansa;
+
+impl Itinerario for Aguamansa {
+    fn primer_sector(&self) -> Sector {
+        Sector::Espejos
+    }
+
+    fn sector_tras_la_arena(&self) -> Sector {
+        Sector::Final
+    }
+
+    fn relevo(&self, sector: Sector, tiempo: f32, _con_tutorial: bool) -> Option<Sector> {
+        let (siguiente, momento) = match sector {
+            Sector::Espejos => (Sector::Esclusas, DURACION_DE_LOS_ESPEJOS),
+            Sector::Esclusas => (Sector::Final, DURACION_DE_LAS_ESCLUSAS),
+            _ => return None,
+        };
+        (tiempo >= momento).then_some(siguiente)
+    }
+
+    fn presencias(&self, sector: Sector, tiempo: f32, _con_tutorial: bool) -> Presencias {
+        let en_los_espejos = sector == Sector::Espejos;
+        Presencias {
+            oleadas: en_los_espejos && tiempo >= PRIMERAS_OLEADAS,
+            fumigadores: en_los_espejos && FUMIGADORES.contains(&tiempo),
+            ..Presencias::default()
+        }
+    }
+
+    fn factor_de_velocidad(&self, sector: Sector, tiempo: f32) -> f32 {
+        let cambio = avance_entre(tiempo, 0.0, CAMBIO_DE_VELOCIDAD);
+        match sector {
+            Sector::Esclusas => 1.0 + (VELOCIDAD_EN_LAS_ESCLUSAS - 1.0) * cambio,
+            _ => 1.0,
+        }
+    }
+
+    fn dialogos(&self, sector: Sector, _con_tutorial: bool) -> Vec<(f32, &'static [Frase])> {
+        match sector {
+            Sector::Espejos => vec![(0.0, &LLEGADA_A_AGUAMANSA)],
+            Sector::Esclusas => vec![(0.0, &ESCLUSAS)],
+            Sector::Final => vec![(0.0, &FINAL_DE_LAS_ESCLUSAS)],
+            _ => Vec::new(),
+        }
+    }
+
+    fn programa(&self, sector: Sector, _con_tutorial: bool) -> Vec<(f32, Numero)> {
+        match sector {
+            Sector::Espejos => programa_de_aguamansa::ESPEJOS.to_vec(),
+            Sector::Esclusas => programa_de_aguamansa::ESCLUSAS.to_vec(),
+            _ => Vec::new(),
+        }
+    }
+
+    fn titulo(&self, sector: Sector) -> Option<&'static str> {
+        match sector {
+            Sector::Espejos => Some(TITULO_DE_LOS_ESPEJOS),
+            Sector::Esclusas => Some(TITULO_DE_LAS_ESCLUSAS),
+            _ => None,
+        }
+    }
+
+    fn aviso_inicial(&self) -> Option<&'static str> {
+        Some(AVISO_DEL_DRENAJE)
+    }
+
+    fn aviso_final(&self) -> &'static str {
+        AVISO_DE_LAS_ESCLUSAS
+    }
+
+    fn umbrales(&self) -> Umbrales {
+        UMBRALES
+    }
+
+    fn ambiente(&self) -> Ambiente {
+        ambiente_de_los_arrozales()
+    }
+
+    fn tiene_agua(&self) -> bool {
+        true
+    }
+
+    fn logro(&self, estadisticas: &Estadisticas) -> (&'static str, String) {
+        ("ESCLUSAS", estadisticas.esclusas.to_string())
+    }
+}

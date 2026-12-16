@@ -30,6 +30,7 @@ pub struct Balance<'a> {
     pub es_nueva: bool,
     pub luna: &'static str,
     pub en_el_granero: u32,
+    pub logro: (&'static str, String),
 }
 
 pub fn componer_resultados(escena: &mut Escena, resultado: &Balance) {
@@ -45,11 +46,6 @@ pub fn componer_resultados(escena: &mut Escena, resultado: &Balance) {
         COLOR_DEL_TITULO,
     );
     let estadisticas = resultado.estadisticas;
-    let rescate = if estadisticas.mateo_a_salvo {
-        "A SALVO"
-    } else {
-        "SE RETIRÓ"
-    };
     let filas = [
         ("PUNTOS", resultado.puntos.to_string()),
         (
@@ -65,7 +61,7 @@ pub fn componer_resultados(escena: &mut Escena, resultado: &Balance) {
             ),
         ),
         ("MEJOR COSECHA", format!("X{}", estadisticas.combo_maximo)),
-        ("MATEO", rescate.to_string()),
+        (resultado.logro.0, resultado.logro.1.clone()),
     ];
     for (numero, (concepto, valor)) in filas.iter().enumerate() {
         let altura = PRIMERA_FILA - numero as f32 * SEPARACION;

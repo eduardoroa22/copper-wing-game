@@ -4,6 +4,7 @@ use super::amenazas::Blanco;
 use super::arsenal::{VELOCIDAD_DEL_LASER, linea_de_tiro};
 use super::morro::mando_para_apuntar;
 use super::nave::Nave;
+use super::rumbo_sobre_el_agua::blancos_sobre_el_agua;
 use super::simulacion::Simulacion;
 
 const PROFUNDIDAD_MINIMA: f32 = 12.0;
@@ -107,6 +108,7 @@ pub fn elegir_blanco(simulacion: &Simulacion) -> Objetivo {
         .into_iter()
         .chain(fumigadores)
         .chain(flota)
+        .chain(blancos_sobre_el_agua(simulacion))
         .chain(silo_delante)
         .next()
         .map_or(Objetivo::Ninguno, Objetivo::Enemigo)

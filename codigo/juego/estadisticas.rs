@@ -8,6 +8,7 @@ pub struct Estadisticas {
     pub semillas: u32,
     pub combo_maximo: u32,
     pub mateo_a_salvo: bool,
+    pub esclusas: u32,
 }
 
 impl Estadisticas {
@@ -18,6 +19,7 @@ impl Estadisticas {
                 Suceso::TiroCargado | Suceso::TiroDoble => self.disparos += 1,
                 suceso if suceso.es_disparo() => self.disparos += 1,
                 Suceso::SemillaRecogida => self.semillas += 1,
+                Suceso::EsclusaAbierta => self.esclusas += 1,
                 Suceso::Cosecha(cantidad) => self.combo_maximo = self.combo_maximo.max(*cantidad),
                 suceso if suceso.es_derribo() => self.derribos += 1,
                 _ => {}

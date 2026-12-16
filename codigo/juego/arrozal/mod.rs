@@ -1,4 +1,8 @@
+mod bagre;
+mod caudal;
 mod espuma;
+mod obras;
+mod orilla;
 mod parcelas;
 mod postes;
 #[cfg(test)]
@@ -10,9 +14,13 @@ pub use self::vista::componer_el_arrozal;
 
 use glam::{Vec2, Vec3};
 
+use self::bagre::Bagre;
+use self::caudal::Caudal;
 use self::espuma::Espuma;
+use self::orilla::Orilla;
 use self::postes::Postes;
 use self::rasante::{Contacto, cercania_al_agua, contacto_con_el_agua};
+use super::esclusas::Esclusas;
 use super::nave::Nave;
 use super::sucesos::Suceso;
 use crate::motor::Agua;
@@ -40,8 +48,12 @@ pub struct Arrozal {
     pausa_de_los_tiros: f32,
     tiempo_a_ras: f32,
     se_hundio: bool,
+    caudal: Caudal,
     espuma: Espuma,
     postes: Postes,
+    orilla: Orilla,
+    esclusas: Option<Esclusas>,
+    bagre: Option<Bagre>,
 }
 
 impl Arrozal {
@@ -60,10 +72,11 @@ impl Arrozal {
         self.avance += velocidad_de_avance * delta;
         self.pausa = (self.pausa - delta).max(0.0);
         self.pausa_de_los_tiros = (self.pausa_de_los_tiros - delta).max(0.0);
-        self.espuma.actualizar(velocidad_de_avance, delta);
+        self.mover_el_caudal(velocidad_de_avance, delta);
+        let hay_campo = self.orilla.sigue_el_campo();
         let rozado = self
             .postes
-            .actualizar(nave.posicion(), velocidad_de_avance, delta);
+            .actualizar(nave.posicion(), velocidad_de_avance, delta, hay_campo);
         if rozado && !nave.esta_derribada() {
             sucesos.push(Suceso::RoceHeroico);
         }
@@ -72,7 +85,7 @@ impl Arrozal {
         self.cercania = if nave.esta_derribada() {
             0.0
         } else {
-            cercania_al_agua(nave.posicion().y - NIVEL_DEL_AGUA)
+            cercania_al_agua(nave.posicion().y - self.nivel())
         };
         self.tiempo_a_ras = if self.cercania > 0.0 {
             self.tiempo_a_ras + delta
@@ -86,7 +99,7 @@ impl Arrozal {
     }
 
     fn tocar_el_agua(&mut self, nave: &mut Nave, sucesos: &mut Vec<Suceso>) {
-        let altura = nave.posicion().y - NIVEL_DEL_AGUA;
+        let altura = nave.posicion().y - self.nivel();
         if nave.esta_derribada() {
             if altura < 0.0 && !self.se_hundio {
                 self.se_hundio = true;
@@ -103,7 +116,7 @@ impl Arrozal {
                 (SALPICADURA_DEL_CHOQUE, Suceso::AguaEmbestida)
             }
         };
-        nave.rebotar_hacia_arriba(NIVEL_DEL_AGUA + ALTURA_DE_FLOTACION, IMPULSO_DEL_SALTO);
+        nave.rebotar_hacia_arriba(self.nivel() + ALTURA_DE_FLOTACION, IMPULSO_DEL_SALTO);
         if self.pausa <= 0.0 || suceso == Suceso::AguaEmbestida {
             self.pausa = PAUSA_ENTRE_SALPICADURAS;
             self.salpicar(nave.posicion().extend(0.0), gotas);
@@ -112,21 +125,22 @@ impl Arrozal {
     }
 
     pub fn salpicar(&mut self, lugar: Vec3, gotas: usize) {
-        self.espuma.salpicar(lugar.with_y(NIVEL_DEL_AGUA), gotas);
+        self.espuma.salpicar(lugar.with_y(self.nivel()), gotas);
     }
 
     pub fn tragar_el_tiro(&mut self, punto: Vec3) -> bool {
-        let entra = punto.y <= NIVEL_DEL_AGUA;
+        let entra = punto.y <= self.nivel();
         if entra {
             self.salpicar(punto, SALPICADURA_DE_UN_TIRO);
         }
-        entra
+        entra || self.esclusas().is_some_and(|una| una.detiene(punto))
     }
 
     pub fn tomar_el_choque(&mut self, nave: Vec2, radio: f32) -> Option<Vec3> {
         self.choque
             .take()
             .or_else(|| self.postes.chocar_con(nave, radio))
+            .or_else(|| self.esclusas.as_mut()?.chocar_con(nave, radio))
     }
 
     pub fn anunciar_el_tiro(&mut self) -> bool {
@@ -148,7 +162,7 @@ impl Arrozal {
 
     pub fn agua(&self) -> Agua {
         Agua {
-            nivel: NIVEL_DEL_AGUA,
+            nivel: self.nivel(),
             tiempo: self.tiempo,
             avance: self.avance,
         }

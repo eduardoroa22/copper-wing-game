@@ -86,6 +86,11 @@ impl Simulacion {
         Self::empezar(Nivel::de(&Verdeluz, true))
     }
 
+    #[cfg(test)]
+    pub fn en(nivel: Nivel) -> Self {
+        Self::empezar(nivel)
+    }
+
     fn empezar(nivel: Nivel) -> Self {
         let mut simulacion = Self {
             sector_conocido: nivel.sector(),
@@ -126,6 +131,7 @@ impl Simulacion {
             Sector::Incursion => simulacion.preparar_la_boca(),
             Sector::Arena => simulacion.preparar_la_arena(),
             Sector::Cosechadora => simulacion.preparar_el_asedio(),
+            Sector::Esclusas => simulacion.entrar_en_las_esclusas(),
             _ => {}
         }
         simulacion
@@ -157,6 +163,7 @@ impl Simulacion {
             .actualizar(entrada, &mut self.nave, &blancos, delta, &mut self.sucesos);
         self.mover_el_mundo(delta);
         self.rozar_el_agua(delta);
+        self.seguir_el_caudal();
         self.resolver_laseres();
         self.resolver_tiros_cargados();
         self.resolver_el_armamento(delta);

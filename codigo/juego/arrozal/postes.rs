@@ -39,7 +39,13 @@ impl Default for Postes {
 }
 
 impl Postes {
-    pub fn actualizar(&mut self, nave: Vec2, velocidad_de_avance: f32, delta: f32) -> bool {
+    pub fn actualizar(
+        &mut self,
+        nave: Vec2,
+        velocidad_de_avance: f32,
+        delta: f32,
+        hay_campo: bool,
+    ) -> bool {
         let paso = velocidad_de_avance * delta;
         let mut rozado = false;
         for poste in &mut self.lista {
@@ -53,10 +59,16 @@ impl Postes {
         self.lista.retain(|poste| poste.lugar.y <= LIMITE_TRASERO);
         self.frente += paso;
         while self.frente >= ENTRADA {
-            self.plantar_una_hilera();
+            if hay_campo {
+                self.plantar_una_hilera();
+            }
             self.frente -= SEPARACION;
         }
         rozado
+    }
+
+    pub fn arrancar(&mut self) {
+        self.lista.clear();
     }
 
     pub fn chocar_con(&mut self, nave: Vec2, radio: f32) -> Option<Vec3> {

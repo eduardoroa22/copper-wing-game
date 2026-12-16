@@ -1,6 +1,7 @@
 use super::Sector;
 use super::guion::Frase;
 use crate::juego::amenazas::Numero;
+use crate::juego::estadisticas::Estadisticas;
 use crate::juego::medallas::Umbrales;
 use crate::motor::Ambiente;
 
@@ -27,5 +28,18 @@ pub trait Itinerario: Sync {
 
     fn tiene_agua(&self) -> bool {
         false
+    }
+
+    fn aviso_inicial(&self) -> Option<&'static str> {
+        None
+    }
+
+    fn logro(&self, estadisticas: &Estadisticas) -> (&'static str, String) {
+        let rescate = if estadisticas.mateo_a_salvo {
+            "A SALVO"
+        } else {
+            "SE RETIRÓ"
+        };
+        ("MATEO", rescate.to_string())
     }
 }

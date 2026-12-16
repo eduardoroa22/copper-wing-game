@@ -1,4 +1,7 @@
-use super::arrozales::AGUA;
+use super::guion_de_aguamansa::{
+    ACHICADORA, ACHICADORA_ROTA, BAGRE, ESCLUSAS, FINAL_DE_LAS_ESCLUSAS, LLEGADA_A_AGUAMANSA,
+    TRASPLANTADORA,
+};
 use super::guion_de_la_arena::{CAMPO_DESPEJADO, LLEGADA, PERIMETRO, RUMBO_LIBRE};
 use super::guion_de_la_incursion::{CAMARA, DIENTE_TRABADO, FUGA, INCURSION, SUCCION};
 use super::guion_de_los_ataques::{CONTACTO_A_LAS_SEIS, EMPACADORA, TOLVA, TOLVA_DERRIBADA};
@@ -151,8 +154,11 @@ pub const AVISO_FINAL: &str = "AVISO 7-C · CORPORACIÓN LA COSECHADORA\n\nVERDE
 pub const COBRE_DERRIBADA: &str = "COBRE DERRIBADA";
 
 pub fn todas_las_frases() -> impl Iterator<Item = &'static Frase> {
-    let bloques: [&'static [Frase]; 35] = [
-        &AGUA,
+    todos_los_bloques().into_iter().flatten()
+}
+
+fn todos_los_bloques() -> [&'static [Frase]; 41] {
+    [
         &LLEGADA,
         &RUMBO_LIBRE,
         &PERIMETRO,
@@ -187,66 +193,24 @@ pub fn todas_las_frases() -> impl Iterator<Item = &'static Frase> {
         &TOLVA,
         &EMPACADORA,
         &TOLVA_DERRIBADA,
-    ];
-    bloques.into_iter().flatten()
+        &LLEGADA_A_AGUAMANSA,
+        &ACHICADORA,
+        &ACHICADORA_ROTA,
+        &TRASPLANTADORA,
+        &BAGRE,
+        &ESCLUSAS,
+        &FINAL_DE_LAS_ESCLUSAS,
+    ]
 }
 
 #[cfg(test)]
 mod pruebas {
-    use super::{COSECHADORA, CULTIVOS, FINAL, FUMIGADORES, Frase, GRAN_COSECHA, SILOS, TUTORIAL};
-    use crate::juego::nivel::arrozales::AGUA;
-    use crate::juego::nivel::guion_de_la_arena::{CAMPO_DESPEJADO, LLEGADA, RUMBO_LIBRE};
-    use crate::juego::nivel::guion_de_la_incursion::{CAMARA, FUGA, INCURSION, SUCCION};
-    use crate::juego::nivel::guion_de_los_ataques::{
-        CONTACTO_A_LAS_SEIS, EMPACADORA, TOLVA, TOLVA_DERRIBADA,
-    };
-    use crate::juego::nivel::guion_del_asedio::{HAZ, TAMBOR, TAMBOR_FRENADO};
-    use crate::juego::nivel::guion_del_rescate::{
-        AUXILIO, DESGRANADORA, DESPEDIDA, MINAS, RETIRADA, SALVADO, TERRAZAS_LIMPIAS,
-    };
-    use crate::juego::nivel::guion_del_trillador::{NUCLEO_ABIERTO, PUAS, TRILLADOR};
+    use super::todos_los_bloques;
     use crate::juego::transmisiones::Hablante;
-
-    fn bloques() -> [&'static [Frase]; 32] {
-        [
-            &AGUA,
-            &LLEGADA,
-            &RUMBO_LIBRE,
-            &CAMPO_DESPEJADO,
-            &GRAN_COSECHA,
-            &CONTACTO_A_LAS_SEIS,
-            &TOLVA,
-            &EMPACADORA,
-            &TOLVA_DERRIBADA,
-            &TUTORIAL,
-            &CULTIVOS,
-            &FUMIGADORES,
-            &TRILLADOR,
-            &PUAS,
-            &NUCLEO_ABIERTO,
-            &AUXILIO,
-            &SALVADO,
-            &DESPEDIDA,
-            &RETIRADA,
-            &DESGRANADORA,
-            &MINAS,
-            &TERRAZAS_LIMPIAS,
-            &HAZ,
-            &TAMBOR,
-            &TAMBOR_FRENADO,
-            &SILOS,
-            &COSECHADORA,
-            &SUCCION,
-            &INCURSION,
-            &CAMARA,
-            &FUGA,
-            &FINAL,
-        ]
-    }
 
     #[test]
     fn cada_bloque_va_en_orden_y_deja_tiempo_para_leer() {
-        for bloque in bloques() {
+        for bloque in todos_los_bloques() {
             for pareja in bloque.windows(2) {
                 assert!(pareja[1].momento - pareja[0].momento >= 2.0);
             }
@@ -255,7 +219,7 @@ mod pruebas {
 
     #[test]
     fn ro_nunca_dice_mas_de_seis_palabras() {
-        for bloque in bloques() {
+        for bloque in todos_los_bloques() {
             for frase in bloque
                 .iter()
                 .filter(|frase| frase.gesto.hablante() == Hablante::Ro)

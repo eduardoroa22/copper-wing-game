@@ -60,8 +60,10 @@ pub fn resalte_de_pieza(pieza: Pieza) -> Resalte {
         | Pieza::Empacadora
         | Pieza::Tolva
         | Pieza::Escudo
-        | Pieza::Mina => RESALTE_ENEMIGO,
-        Pieza::TerrazaFlotante | Pieza::Paca => RESALTE_DEL_CAMPO,
+        | Pieza::Mina
+        | Pieza::Trasplantadora
+        | Pieza::Achicadora => RESALTE_ENEMIGO,
+        Pieza::TerrazaFlotante | Pieza::Paca | Pieza::Tallo => RESALTE_DEL_CAMPO,
     }
 }
 
