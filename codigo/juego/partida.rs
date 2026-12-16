@@ -102,6 +102,10 @@ impl Partida {
         self.sonidos.seguir_el_interior(false);
     }
 
+    pub fn tema(&self) -> &'static str {
+        self.simulacion.nivel.tema()
+    }
+
     fn guardar_el_record(&mut self) {
         let mejor = self.simulacion.puntaje.mejor();
         if self.cuaderno.anotar_puntaje(self.luna, mejor) {

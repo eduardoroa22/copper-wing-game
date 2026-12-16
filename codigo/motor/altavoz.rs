@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -8,6 +9,7 @@ use super::recursos::{ruta_de_musica, ruta_de_sonido};
 
 const VOLUMEN_DE_LA_MUSICA_EN_DECIBELIOS: f32 = -11.0;
 const TRANSICION_DE_UN_BUCLE: f32 = 0.2;
+const FUNDIDO_ENTRE_TEMAS: f32 = 1.5;
 const SILENCIO_EN_DECIBELIOS: f32 = -60.0;
 const RITMO_DEL_SILENCIO: u32 = 44_100;
 const VARIACIONES: [f64; 7] = [1.0, 0.97, 1.03, 0.985, 1.02, 0.96, 1.01];
@@ -23,6 +25,8 @@ pub struct Altavoz {
     salida: Option<AudioManager<DefaultBackend>>,
     sonidos: Vec<StaticSoundData>,
     bucles: Vec<StaticSoundHandle>,
+    temas: HashMap<&'static str, StaticSoundData>,
+    tema: Option<&'static str>,
     musica: Option<StaticSoundHandle>,
     nivel_de_musica: f32,
     nivel_de_efectos: f32,
@@ -35,6 +39,8 @@ impl Altavoz {
             salida: AudioManager::new(AudioManagerSettings::default()).ok(),
             sonidos: Vec::new(),
             bucles: Vec::new(),
+            temas: HashMap::new(),
+            tema: None,
             musica: None,
             nivel_de_musica: 1.0,
             nivel_de_efectos: 1.0,
@@ -63,7 +69,7 @@ impl Altavoz {
         self.nivel_de_efectos = efectos;
         let volumen = VOLUMEN_DE_LA_MUSICA_EN_DECIBELIOS + decibelios(musica);
         if let Some(manejo) = &mut self.musica {
-            manejo.set_volume(volumen, transicion());
+            manejo.set_volume(volumen, transicion(TRANSICION_DE_UN_BUCLE));
         }
     }
 
@@ -81,8 +87,8 @@ impl Altavoz {
             return;
         };
         let volumen = volumen + decibelios(self.nivel_de_efectos);
-        manejo.set_volume(volumen, transicion());
-        manejo.set_playback_rate(ritmo, transicion());
+        manejo.set_volume(volumen, transicion(TRANSICION_DE_UN_BUCLE));
+        manejo.set_playback_rate(ritmo, transicion(TRANSICION_DE_UN_BUCLE));
     }
 
     pub fn reproducir(&mut self, sonido: IdSonido) {
@@ -96,19 +102,31 @@ impl Altavoz {
         let _ = salida.play(variado);
     }
 
-    pub fn sonar_musica(&mut self, nombre: &str) -> bool {
-        let (Some(salida), Ok(musica)) = (
-            &mut self.salida,
-            StaticSoundData::from_file(ruta_de_musica(nombre)),
-        ) else {
-            return false;
+    pub fn cargar_tema(&mut self, nombre: &'static str) {
+        if let Ok(leido) = StaticSoundData::from_file(ruta_de_musica(nombre)) {
+            self.temas.insert(nombre, leido.loop_region(..));
+        }
+    }
+
+    pub fn sonar_tema(&mut self, nombre: &'static str) {
+        if self.tema == Some(nombre) {
+            return;
+        }
+        let (Some(salida), Some(musica)) = (&mut self.salida, self.temas.get(nombre)) else {
+            return;
         };
         let volumen = VOLUMEN_DE_LA_MUSICA_EN_DECIBELIOS + decibelios(self.nivel_de_musica);
-        let Ok(manejo) = salida.play(musica.loop_region(..).volume(volumen)) else {
-            return false;
+        let entrada = self
+            .musica
+            .is_some()
+            .then(|| transicion(FUNDIDO_ENTRE_TEMAS));
+        let Ok(nueva) = salida.play(musica.volume(volumen).fade_in_tween(entrada)) else {
+            return;
         };
-        self.musica = Some(manejo);
-        true
+        if let Some(mut anterior) = self.musica.replace(nueva) {
+            anterior.stop(transicion(FUNDIDO_ENTRE_TEMAS));
+        }
+        self.tema = Some(nombre);
     }
 
     fn guardar_silencio(&mut self) -> IdSonido {
@@ -122,9 +140,9 @@ impl Altavoz {
     }
 }
 
-fn transicion() -> Tween {
+fn transicion(segundos: f32) -> Tween {
     Tween {
-        duration: Duration::from_secs_f32(TRANSICION_DE_UN_BUCLE),
+        duration: Duration::from_secs_f32(segundos),
         ..Default::default()
     }
 }

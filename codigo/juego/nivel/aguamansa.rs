@@ -12,6 +12,7 @@ use crate::juego::ambiente::ambiente_de_los_arrozales;
 use crate::juego::amenazas::Numero;
 use crate::juego::estadisticas::Estadisticas;
 use crate::juego::medallas::Umbrales;
+use crate::juego::sonidos::{TEMA_DE_AGUAMANSA, TEMA_DE_LA_DRENADORA};
 use crate::motor::Ambiente;
 use crate::utilidades::avance_entre;
 
@@ -94,6 +95,13 @@ impl Itinerario for Aguamansa {
             Sector::Esclusas => Some(TITULO_DE_LAS_ESCLUSAS),
             Sector::Laguna => Some(TITULO_DE_LA_LAGUNA),
             _ => None,
+        }
+    }
+
+    fn tema(&self, sector: Sector) -> &'static str {
+        match sector {
+            Sector::Laguna => TEMA_DE_LA_DRENADORA,
+            _ => TEMA_DE_AGUAMANSA,
         }
     }
 

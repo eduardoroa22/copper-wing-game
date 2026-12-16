@@ -50,7 +50,9 @@ function Copy-Recursos {
         Get-ChildItem (Join-Path $Raiz "recursos\$carpeta") -File |
             Copy-Item -Destination $nueva
     }
-    if (-not (Test-Path (Join-Path $destino "musica\tema_de_vuelo.ogg"))) { throw "Falta la musica del juego." }
+    foreach ($tema in "tema_de_vuelo", "tema_de_aguamansa", "tema_de_la_drenadora") {
+        if (-not (Test-Path (Join-Path $destino "musica\$tema.ogg"))) { throw "Falta la musica del juego: $tema." }
+    }
 }
 
 function Copy-Licencias {
