@@ -5,6 +5,7 @@ use super::lienzo::Lienzo;
 use super::malla::Instancia;
 use super::modelo::{DatosModelo, DatosPieza};
 use super::textura::crear_vista_de_color;
+use crate::utilidades::ImagenColor;
 
 const INSTANCIAS_MAXIMAS: usize = 512;
 
@@ -27,12 +28,41 @@ pub struct MaterialCompartido<'a> {
     pub muestreador: &'a wgpu::Sampler,
 }
 
+impl MaterialCompartido<'_> {
+    pub fn vestir(&self, lienzo: &Lienzo, imagen: &ImagenColor) -> wgpu::BindGroup {
+        let dispositivo = &lienzo.dispositivo;
+        let vista = crear_vista_de_color(dispositivo, &lienzo.cola, imagen);
+        dispositivo.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: None,
+            layout: self.disposicion,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: wgpu::BindingResource::TextureView(&vista),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::Sampler(self.muestreador),
+                },
+            ],
+        })
+    }
+}
+
 impl ModeloGpu {
     pub fn crear(lienzo: &Lienzo, material: &MaterialCompartido, datos: &DatosModelo) -> Self {
+        Self::vestido(lienzo, datos, |imagen| material.vestir(lienzo, imagen))
+    }
+
+    pub fn vestido(
+        lienzo: &Lienzo,
+        datos: &DatosModelo,
+        vestir: impl Fn(&ImagenColor) -> wgpu::BindGroup,
+    ) -> Self {
         let piezas = datos
             .piezas
             .iter()
-            .map(|pieza| PiezaGpu::crear(lienzo, material, pieza))
+            .map(|pieza| PiezaGpu::crear(lienzo, vestir(&pieza.imagen), pieza))
             .collect();
         let instancias = lienzo.dispositivo.create_buffer(&wgpu::BufferDescriptor {
             label: None,
@@ -60,21 +90,26 @@ impl ModeloGpu {
         }
     }
 
+    pub fn repetir(&self, pase: &mut wgpu::RenderPass, cantidad: u32) {
+        pase.set_vertex_buffer(1, self.instancias.slice(..));
+        for pieza in &self.piezas {
+            pieza.dibujar(pase, cantidad);
+        }
+    }
+
     pub fn dibujar(
         &self,
         cola: &wgpu::Queue,
         pase: &mut wgpu::RenderPass,
         instancias: &[Instancia],
-    ) {
+    ) -> u32 {
         let visibles = &instancias[..instancias.len().min(INSTANCIAS_MAXIMAS)];
         if visibles.is_empty() {
-            return;
+            return 0;
         }
         cola.write_buffer(&self.instancias, 0, bytemuck::cast_slice(visibles));
-        pase.set_vertex_buffer(1, self.instancias.slice(..));
-        for pieza in &self.piezas {
-            pieza.dibujar(pase, visibles.len() as u32);
-        }
+        self.repetir(pase, visibles.len() as u32);
+        visibles.len() as u32
     }
 }
 
@@ -86,7 +121,7 @@ impl PiezaGpu {
         pase.draw_indexed(0..self.cantidad_de_indices, 0, 0..cantidad);
     }
 
-    fn crear(lienzo: &Lienzo, material: &MaterialCompartido, datos: &DatosPieza) -> Self {
+    fn crear(lienzo: &Lienzo, grupo_de_textura: wgpu::BindGroup, datos: &DatosPieza) -> Self {
         let dispositivo = &lienzo.dispositivo;
         let vertices = dispositivo.create_buffer_init(&BufferInitDescriptor {
             label: None,
@@ -104,21 +139,6 @@ impl PiezaGpu {
             label: None,
             contents: bytemuck::cast_slice(&datos.indices),
             usage: wgpu::BufferUsages::INDEX,
-        });
-        let vista = crear_vista_de_color(dispositivo, &lienzo.cola, &datos.imagen);
-        let grupo_de_textura = dispositivo.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: None,
-            layout: material.disposicion,
-            entries: &[
-                wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: wgpu::BindingResource::TextureView(&vista),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 1,
-                    resource: wgpu::BindingResource::Sampler(material.muestreador),
-                },
-            ],
         });
         Self {
             vertices,

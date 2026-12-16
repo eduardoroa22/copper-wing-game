@@ -1,230 +1,149 @@
-use super::incursion::SonidosDelInterior;
+use std::collections::HashMap;
+
+use super::catalogo_de_sonidos::{CON_ECO_EN_EL_INTERIOR, EFECTOS, efecto_de, efecto_del_interior};
 use super::sucesos::Suceso;
 use crate::motor::{Altavoz, IdBucle, IdSonido};
-use crate::utilidades::{Azar, barrido, estallido, mezclar, ronroneo, zumbido};
 
-const SEMILLA: u32 = 404;
-const TEMA_DE_VUELO: &str = "tema_de_vuelo.ogg";
+pub const TEMA_DE_VUELO: &str = "tema_de_vuelo.ogg";
+pub const TEMA_DE_AGUAMANSA: &str = "tema_de_aguamansa.ogg";
+pub const TEMA_DE_LA_DRENADORA: &str = "tema_de_la_drenadora.ogg";
 const SILENCIO_EN_DECIBELIOS: f32 = -60.0;
 const MOTOR_EN_REPOSO: f32 = -15.0;
 const MOTOR_A_FONDO: f32 = -7.0;
 const RITMO_EN_REPOSO: f64 = 0.8;
 const RITMO_A_FONDO: f64 = 1.4;
+const HORNO_ENCENDIDO: f32 = -9.0;
+const ROCE_LEJANO: f32 = -34.0;
+const ROCE_A_RAS: f32 = -10.0;
+const RITMO_DEL_ROCE_LEJANO: f64 = 0.9;
+const RITMO_DEL_ROCE_A_RAS: f64 = 1.08;
+
+struct Bucles {
+    motor: Option<IdBucle>,
+    horno: Option<IdBucle>,
+    roce: Option<IdBucle>,
+}
 
 pub struct Sonidos {
-    motor: Option<IdBucle>,
-    laser: IdSonido,
-    sobrecalentamiento: IdSonido,
-    impacto: IdSonido,
-    silo_roto: IdSonido,
-    explosion: IdSonido,
-    golpe: IdSonido,
-    derribo: IdSonido,
-    alarma: IdSonido,
-    embestida: IdSonido,
-    impacto_en_jefe: IdSonido,
-    jefe_derribado: IdSonido,
-    bocina: IdSonido,
-    victoria: IdSonido,
-    derrape: IdSonido,
-    bomba_lanzada: IdSonido,
-    bomba_florece: IdSonido,
-    bidon: IdSonido,
-    semilla: IdSonido,
-    zumbido: IdSonido,
-    refresco: IdSonido,
-    teletipo: IdSonido,
-    llave: IdSonido,
-    impacto_en_enemigo: IdSonido,
-    interior: SonidosDelInterior,
+    bucles: Bucles,
+    efectos: HashMap<&'static str, IdSonido>,
+    ecos: HashMap<&'static str, IdSonido>,
     dentro: bool,
 }
 
 impl Sonidos {
     pub fn crear(altavoz: &mut Altavoz) -> Self {
-        let mut azar = Azar::nuevo(SEMILLA);
-        let motor = altavoz.registrar_bucle(&ronroneo(120.0, 240, 24, 0.5));
-        let laser = barrido(1500.0, 320.0, 0.14, 0.1);
-        let golpe = mezclar(
-            &estallido(0.35, 0.1, 0.5, &mut azar),
-            &barrido(180.0, 50.0, 0.4, 0.45),
-        );
-        let explosion = mezclar(
-            &estallido(0.45, 0.15, 0.32, &mut azar),
-            &barrido(300.0, 70.0, 0.35, 0.25),
-        );
-        let impacto_en_jefe = mezclar(
-            &barrido(950.0, 600.0, 0.07, 0.14),
-            &estallido(0.08, 0.5, 0.1, &mut azar),
-        );
-        let derrape = mezclar(
-            &estallido(0.28, 0.7, 0.16, &mut azar),
-            &barrido(420.0, 980.0, 0.22, 0.12),
-        );
-        let bomba_florece = mezclar(
-            &estallido(0.9, 0.12, 0.3, &mut azar),
-            &barrido(140.0, 560.0, 0.7, 0.28),
-        );
-        let teletipo = super::cinematica::sonido_del_teletipo();
-        let impacto_en_enemigo = mezclar(
-            &barrido(1300.0, 1100.0, 0.03, 0.12),
-            &estallido(0.03, 0.6, 0.08, &mut azar),
-        );
-        let interior = SonidosDelInterior::crear(
-            altavoz,
-            &[
-                (Suceso::Disparo, &laser),
-                (Suceso::GolpeALaNave, &golpe),
-                (Suceso::SegadorDerribado, &explosion),
-                (Suceso::ImpactoEnJefe, &impacto_en_jefe),
-                (Suceso::Derrape, &derrape),
-                (Suceso::BombaFlorece, &bomba_florece),
-                (Suceso::Teletipo, &teletipo),
-                (Suceso::ImpactoEnEnemigo, &impacto_en_enemigo),
-            ],
-        );
+        for tema in [TEMA_DE_VUELO, TEMA_DE_AGUAMANSA, TEMA_DE_LA_DRENADORA] {
+            altavoz.cargar_tema(tema);
+        }
+        let mut encender = |nombre: &str| {
+            let sonido = altavoz.cargar_bucle(nombre);
+            altavoz.iniciar_bucle(sonido, SILENCIO_EN_DECIBELIOS)
+        };
+        let bucles = Bucles {
+            motor: encender("motor.ogg"),
+            horno: encender("horno.ogg"),
+            roce: encender("roce_del_agua.ogg"),
+        };
+        let efectos = EFECTOS
+            .into_iter()
+            .map(|nombre| (nombre, altavoz.cargar(&format!("{nombre}.ogg"))))
+            .collect();
+        let ecos = CON_ECO_EN_EL_INTERIOR
+            .into_iter()
+            .map(|nombre| (nombre, altavoz.cargar(&format!("{nombre}_eco.ogg"))))
+            .collect();
         Self {
-            motor: altavoz.iniciar_bucle(motor, SILENCIO_EN_DECIBELIOS),
-            laser: altavoz.registrar(&laser),
-            sobrecalentamiento: altavoz.registrar(&mezclar(
-                &barrido(420.0, 180.0, 0.45, 0.25),
-                &estallido(0.5, 0.5, 0.06, &mut azar),
-            )),
-            impacto: altavoz.registrar(&estallido(0.09, 0.4, 0.12, &mut azar)),
-            silo_roto: altavoz.registrar(&mezclar(
-                &estallido(0.8, 0.06, 0.4, &mut azar),
-                &barrido(140.0, 45.0, 0.6, 0.3),
-            )),
-            explosion: altavoz.registrar(&explosion),
-            golpe: altavoz.registrar(&golpe),
-            derribo: altavoz.registrar(&barrido(700.0, 50.0, 1.6, 0.4)),
-            alarma: altavoz.registrar(&mezclar(
-                &barrido(330.0, 660.0, 0.9, 0.3),
-                &barrido(165.0, 330.0, 1.4, 0.25),
-            )),
-            embestida: altavoz.registrar(&mezclar(
-                &barrido(70.0, 420.0, 0.7, 0.4),
-                &estallido(0.7, 0.08, 0.25, &mut azar),
-            )),
-            impacto_en_jefe: altavoz.registrar(&impacto_en_jefe),
-            jefe_derribado: altavoz.registrar(&mezclar(
-                &estallido(1.8, 0.05, 0.55, &mut azar),
-                &barrido(260.0, 30.0, 1.6, 0.4),
-            )),
-            derrape: altavoz.registrar(&derrape),
-            bomba_lanzada: altavoz.registrar(&barrido(320.0, 150.0, 0.25, 0.3)),
-            bomba_florece: altavoz.registrar(&bomba_florece),
-            bidon: altavoz.registrar(&mezclar(
-                &barrido(220.0, 520.0, 0.3, 0.3),
-                &barrido(330.0, 780.0, 0.45, 0.2),
-            )),
-            semilla: altavoz.registrar(&mezclar(
-                &barrido(1250.0, 1900.0, 0.14, 0.13),
-                &barrido(1880.0, 2500.0, 0.22, 0.08),
-            )),
-            bocina: altavoz.registrar(&mezclar(
-                &barrido(55.0, 82.0, 3.0, 0.55),
-                &barrido(110.0, 123.0, 3.0, 0.3),
-            )),
-            victoria: altavoz.registrar(&mezclar(
-                &mezclar(
-                    &estallido(2.4, 0.04, 0.5, &mut azar),
-                    &barrido(330.0, 990.0, 1.8, 0.3),
-                ),
-                &barrido(220.0, 660.0, 2.4, 0.25),
-            )),
-            zumbido: altavoz.registrar(&zumbido(110.0, 104.0, 1.6, 0.15, 18.0)),
-            refresco: altavoz.registrar(&mezclar(
-                &estallido(0.35, 0.25, 0.2, &mut azar),
-                &barrido(660.0, 990.0, 0.3, 0.08),
-            )),
-            teletipo: altavoz.registrar(&teletipo),
-            llave: altavoz.registrar(&super::cinematica::sonido_de_la_llave()),
-            impacto_en_enemigo: altavoz.registrar(&impacto_en_enemigo),
-            interior,
+            bucles,
+            efectos,
+            ecos,
             dentro: false,
         }
     }
 
     pub fn ajustar_motor(&self, altavoz: &mut Altavoz, intensidad: Option<f32>) {
-        let Some(motor) = self.motor else {
-            return;
-        };
-        let (volumen, ritmo) = match intensidad {
-            Some(fuerza) => {
-                let fuerza = fuerza.clamp(0.0, 1.0);
-                (
-                    MOTOR_EN_REPOSO + (MOTOR_A_FONDO - MOTOR_EN_REPOSO) * fuerza,
-                    RITMO_EN_REPOSO + (RITMO_A_FONDO - RITMO_EN_REPOSO) * f64::from(fuerza),
-                )
-            }
-            None => (SILENCIO_EN_DECIBELIOS, RITMO_EN_REPOSO),
-        };
-        altavoz.ajustar_bucle(motor, volumen, ritmo);
-        self.interior
-            .ajustar_horno(altavoz, self.dentro && intensidad.is_some());
+        if let Some(motor) = self.bucles.motor {
+            let (volumen, ritmo) = nivel_del_motor(intensidad);
+            altavoz.ajustar_bucle(motor, volumen, ritmo);
+        }
+        if let Some(horno) = self.bucles.horno {
+            let volumen = if self.dentro && intensidad.is_some() {
+                HORNO_ENCENDIDO
+            } else {
+                SILENCIO_EN_DECIBELIOS
+            };
+            altavoz.ajustar_bucle(horno, volumen, 1.0);
+        }
+    }
+
+    pub fn ajustar_el_roce_del_agua(&self, altavoz: &mut Altavoz, fuerza: f32) {
+        if let Some(roce) = self.bucles.roce {
+            let (volumen, ritmo) = nivel_del_roce(fuerza);
+            altavoz.ajustar_bucle(roce, volumen, ritmo);
+        }
     }
 
     pub fn seguir_el_interior(&mut self, dentro: bool) {
         self.dentro = dentro;
     }
 
-    pub fn empezar_musica(&self, altavoz: &mut Altavoz) {
-        altavoz.sonar_musica(TEMA_DE_VUELO);
-    }
-
     pub fn anunciar(&self, sucesos: &[Suceso], altavoz: &mut Altavoz) {
-        for sonido in sucesos
-            .iter()
-            .filter_map(|suceso| self.sonido_con_eco(*suceso))
-        {
+        for sonido in sucesos.iter().filter_map(|suceso| self.sonido_de(*suceso)) {
             altavoz.reproducir(sonido);
         }
     }
 
-    fn sonido_con_eco(&self, suceso: Suceso) -> Option<IdSonido> {
-        let eco = self.dentro.then(|| self.interior.eco_de(suceso)).flatten();
-        self.interior
-            .propio_de(suceso)
-            .or(eco)
-            .or_else(|| self.sonido_de(suceso))
+    fn sonido_de(&self, suceso: Suceso) -> Option<IdSonido> {
+        let nombre = efecto_del_interior(suceso).or_else(|| efecto_de(suceso))?;
+        let eco = self.dentro.then(|| self.ecos.get(nombre)).flatten();
+        eco.or_else(|| self.efectos.get(nombre)).copied()
+    }
+}
+
+fn nivel_del_motor(intensidad: Option<f32>) -> (f32, f64) {
+    let Some(fuerza) = intensidad.map(|fuerza| fuerza.clamp(0.0, 1.0)) else {
+        return (SILENCIO_EN_DECIBELIOS, RITMO_EN_REPOSO);
+    };
+    (
+        MOTOR_EN_REPOSO + (MOTOR_A_FONDO - MOTOR_EN_REPOSO) * fuerza,
+        RITMO_EN_REPOSO + (RITMO_A_FONDO - RITMO_EN_REPOSO) * f64::from(fuerza),
+    )
+}
+
+fn nivel_del_roce(fuerza: f32) -> (f32, f64) {
+    let fuerza = fuerza.clamp(0.0, 1.0);
+    if fuerza <= 0.0 {
+        return (SILENCIO_EN_DECIBELIOS, RITMO_DEL_ROCE_LEJANO);
+    }
+    (
+        ROCE_LEJANO + (ROCE_A_RAS - ROCE_LEJANO) * fuerza,
+        RITMO_DEL_ROCE_LEJANO + (RITMO_DEL_ROCE_A_RAS - RITMO_DEL_ROCE_LEJANO) * f64::from(fuerza),
+    )
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::{nivel_del_motor, nivel_del_roce};
+    use crate::motor::ruta_de_sonido;
+
+    #[test]
+    fn los_bucles_vienen_con_el_juego() {
+        for archivo in ["motor.ogg", "horno.ogg", "roce_del_agua.ogg"] {
+            assert!(ruta_de_sonido(archivo).exists(), "{archivo}");
+        }
     }
 
-    fn sonido_de(&self, suceso: Suceso) -> Option<IdSonido> {
-        let sonido = match suceso {
-            Suceso::Disparo => self.laser,
-            Suceso::Sobrecalentamiento => self.sobrecalentamiento,
-            Suceso::ImpactoEnSilo => self.impacto,
-            Suceso::SiloRoto => self.silo_roto,
-            Suceso::SegadorDerribado | Suceso::EspantapajarosDerribado => self.explosion,
-            Suceso::FumigadorDerribado => self.silo_roto,
-            Suceso::GolpeALaNave => self.golpe,
-            Suceso::NaveDerribada => self.derribo,
-            Suceso::JefeAparece => self.alarma,
-            Suceso::JefeEmbiste => self.embestida,
-            Suceso::ImpactoEnJefe => self.impacto_en_jefe,
-            Suceso::JefeDerribado | Suceso::PuntoDebilRoto => self.jefe_derribado,
-            Suceso::CascoBlindado => self.impacto,
-            Suceso::CosechadoraLlega => self.bocina,
-            Suceso::CosechadoraVencida => self.victoria,
-            Suceso::Derrape => self.derrape,
-            Suceso::BombaLanzada => self.bomba_lanzada,
-            Suceso::BombaFlorece => self.bomba_florece,
-            Suceso::BidonRecogido => self.bidon,
-            Suceso::SemillaRecogida => self.semilla,
-            Suceso::ImpactoEnEnemigo => self.impacto_en_enemigo,
-            Suceso::FumigadorDerribadoATiempo => self.silo_roto,
-            Suceso::FumigadorAvisa => self.zumbido,
-            Suceso::FumigadorEscapa => self.zumbido,
-            Suceso::AnilloRefresca => self.refresco,
-            Suceso::Teletipo => self.teletipo,
-            Suceso::Llave => self.llave,
-            Suceso::BocaAbierta => self.bocina,
-            Suceso::IncursionIniciada => self.golpe,
-            Suceso::AvisoAnexoTres => self.alarma,
-            Suceso::CompuertaDeFuga => self.silo_roto,
-            _ => return None,
-        };
-        Some(sonido)
+    #[test]
+    fn el_motor_calla_sin_vuelo_y_sube_con_la_fuerza() {
+        assert_eq!(nivel_del_motor(None).0, -60.0);
+        assert!(nivel_del_motor(Some(1.0)).0 > nivel_del_motor(Some(0.0)).0);
+        assert!(nivel_del_motor(Some(1.0)).1 > nivel_del_motor(Some(0.0)).1);
+    }
+
+    #[test]
+    fn el_roce_calla_en_lo_alto_y_crece_al_bajar() {
+        assert_eq!(nivel_del_roce(0.0).0, -60.0);
+        assert!(nivel_del_roce(1.0).0 > nivel_del_roce(0.4).0);
+        assert!(nivel_del_roce(0.4).0 > nivel_del_roce(0.1).0);
     }
 }

@@ -1,7 +1,11 @@
+use crate::juego::carga::ModoDeDisparo;
 use glam::Vec3;
 
 use super::Simulacion;
+use crate::juego::arena::Arena;
+use crate::juego::arrozal::Arrozal;
 use crate::juego::cosechadora::Etapa;
+use crate::juego::drenadora::Drenadora;
 use crate::juego::incursion::{
     ActoInterior, BOMBAS_MINIMAS_EN_INCURSION, CASCO_MINIMO_EN_INCURSION, Incursion,
     PasoDeIncursion,
@@ -12,6 +16,10 @@ use crate::juego::tunel::PERFIL_CONDUCTO;
 use crate::motor::{Entrada, Interfaz};
 
 const LUGAR_DE_LA_VICTORIA: Vec3 = Vec3::new(0.0, 8.0, -120.0);
+const NOMBRE_DE_LA_GARZA: &str = "CASCO DE LA GARZA";
+const NOMBRE_DEL_TRILLADOR: &str = "TRILLADOR";
+const NOMBRE_DE_LA_DRENADORA: &str = "LA DRENADORA";
+const NOMBRE_DE_LA_COSECHADORA: &str = "LA COSECHADORA";
 const CURACION_POR_EL_ANEXO: u32 = 2;
 const CUADRO_DE_DEPURACION: f32 = 1.0 / 60.0;
 
@@ -20,9 +28,8 @@ impl Simulacion {
         let mut simulacion = match acto {
             ActoInterior::Inactivo | ActoInterior::Succion => {
                 let mut simulacion = Self::empezar(Nivel::desde(Sector::Cosechadora));
-                simulacion.amenazas.abrir_la_boca();
-                simulacion.sucesos.push(Suceso::BocaAbierta);
-                simulacion.cerrar_sucesos();
+                simulacion.entrar_en(Arena::con_la_boca_abierta());
+                simulacion.avanzar(&Entrada::default(), CUADRO_DE_DEPURACION);
                 simulacion
             }
             _ => {
@@ -42,10 +49,44 @@ impl Simulacion {
         self.efectos_de_velocidad = activos;
     }
 
+    pub fn fijar_sensibilidad(&mut self, sensibilidad: f32) {
+        self.sensibilidad = sensibilidad;
+        self.nave.fijar_sensibilidad(sensibilidad);
+    }
+
+    pub fn fijar_modo_de_disparo(&mut self, modo: ModoDeDisparo) {
+        self.modo_de_disparo = modo;
+        self.arsenal.fijar_modo_de_disparo(modo);
+    }
+
     pub fn vida_del_jefe(&self) -> f32 {
-        self.amenazas
-            .vida_del_jefe()
-            .max(self.incursion.vida_de_reguladores())
+        let arena = self.arena.as_ref();
+        let del_trillador = arena.map_or(0.0, Arena::vida_del_jefe);
+        let de_la_nodriza = arena.map_or(0.0, Arena::vida_de_la_nodriza);
+        self.incursion
+            .vida_de_reguladores()
+            .max(del_trillador)
+            .max(de_la_nodriza)
+            .max(self.rescate.casco())
+            .max(self.drenadora.as_ref().map_or(0.0, Drenadora::vida))
+    }
+
+    pub fn nombre_en_la_barra(&self) -> &'static str {
+        if self.rescate.esta_en_curso() {
+            NOMBRE_DE_LA_GARZA
+        } else if self.drenadora.is_some() {
+            NOMBRE_DE_LA_DRENADORA
+        } else if self.hay_trillador() {
+            NOMBRE_DEL_TRILLADOR
+        } else {
+            NOMBRE_DE_LA_COSECHADORA
+        }
+    }
+
+    pub fn hay_trillador(&self) -> bool {
+        self.arena
+            .as_ref()
+            .is_some_and(|arena| arena.trillador().is_some())
     }
 
     pub(super) fn preparar_la_boca(&mut self) {
@@ -62,8 +103,14 @@ impl Simulacion {
         let deriva = incursion.deriva_de_succion(self.nave.posicion());
         self.nave.aplicar_deriva(deriva, delta);
         let termico = incursion.ambiente_termico();
-        self.arsenal
-            .fijar_ambiente_termico(termico.factor_de_enfriamiento, termico.calor_minimo);
+        let frio_del_agua = self
+            .arrozal
+            .as_ref()
+            .map_or(1.0, Arrozal::factor_de_enfriamiento);
+        self.arsenal.fijar_ambiente_termico(
+            termico.factor_de_enfriamiento * frio_del_agua,
+            termico.calor_minimo,
+        );
         let campo_extra = if self.efectos_de_velocidad {
             incursion.campo_visual_extra()
         } else {
@@ -128,6 +175,8 @@ impl Simulacion {
     }
 
     fn entrar_al_interior(&mut self) {
+        self.arena = None;
+        self.nave.inclinar(0.0);
         self.tunel.abrir();
         self.amenazas.tragar_a_cobre();
         self.silos.vaciar();

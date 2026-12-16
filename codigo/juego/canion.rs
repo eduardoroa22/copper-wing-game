@@ -4,8 +4,25 @@ const ENFRIAMIENTO_POR_SEGUNDO: f32 = 0.3;
 const CALOR_DE_RECUPERACION: f32 = 0.35;
 const ENFRIAMIENTO_DEL_RIEGO: f32 = 0.30;
 const TEMPLADO_POR_SEGUNDO: f32 = 0.25;
+pub const CALOR_DE_LA_CARGA: f32 = 0.35;
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Cadencia {
+    pub por_segundo: f32,
+    pub calor: f32,
+}
+
+impl Default for Cadencia {
+    fn default() -> Self {
+        Self {
+            por_segundo: DISPAROS_POR_SEGUNDO,
+            calor: CALOR_POR_DISPARO,
+        }
+    }
+}
 
 pub struct Canion {
+    cadencia: Cadencia,
     calor: f32,
     esta_sobrecalentado: bool,
     espera: f32,
@@ -17,6 +34,7 @@ pub struct Canion {
 impl Default for Canion {
     fn default() -> Self {
         Self {
+            cadencia: Cadencia::default(),
             calor: 0.0,
             esta_sobrecalentado: false,
             espera: 0.0,
@@ -28,6 +46,13 @@ impl Default for Canion {
 }
 
 impl Canion {
+    pub fn con(cadencia: Cadencia) -> Self {
+        Self {
+            cadencia,
+            ..Self::default()
+        }
+    }
+
     pub fn actualizar(&mut self, gatillo: bool, delta: f32) -> Option<f32> {
         self.espera = (self.espera - delta).max(0.0);
         self.calor = if self.calor < self.calor_minimo {
@@ -42,8 +67,8 @@ impl Canion {
         if !gatillo || self.esta_sobrecalentado || self.espera > 0.0 {
             return None;
         }
-        self.espera = 1.0 / DISPAROS_POR_SEGUNDO;
-        self.calor = (self.calor + CALOR_POR_DISPARO).min(1.0);
+        self.espera = 1.0 / self.cadencia.por_segundo;
+        self.calor = (self.calor + self.cadencia.calor).min(1.0);
         self.esta_sobrecalentado = self.calor >= 1.0;
         self.lado = -self.lado;
         Some(self.lado)
@@ -66,6 +91,14 @@ impl Canion {
         }
     }
 
+    pub fn admite_carga(&self) -> bool {
+        !self.esta_sobrecalentado && self.calor + CALOR_DE_LA_CARGA <= 1.0
+    }
+
+    pub fn calentar_por_la_carga(&mut self) {
+        self.calor = (self.calor + CALOR_DE_LA_CARGA).min(1.0);
+    }
+
     pub fn calor(&self) -> f32 {
         self.calor
     }
@@ -80,6 +113,16 @@ mod pruebas {
     use super::Canion;
 
     const CUADRO: f32 = 1.0 / 60.0;
+
+    #[test]
+    fn la_carga_solo_cabe_si_queda_un_treinta_y_cinco_por_ciento_de_calor() {
+        let mut canion = Canion::default();
+        assert!(canion.admite_carga());
+        canion.calentar_por_la_carga();
+        canion.calentar_por_la_carga();
+        assert!((canion.calor() - 0.7).abs() < 1e-4);
+        assert!(!canion.admite_carga());
+    }
 
     #[test]
     fn sin_gatillo_no_dispara() {

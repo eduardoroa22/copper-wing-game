@@ -7,21 +7,43 @@ const LUGAR_DE_LA_SALIDA: Vec3 = Vec3::new(0.0, 0.0, -45.0);
 
 pub fn temblor_de(suceso: Suceso) -> Option<f32> {
     match suceso {
-        Suceso::SegadorDerribado => Some(0.10),
-        Suceso::EspantapajarosDerribado => Some(0.15),
+        Suceso::SegadorDerribado => Some(0.14),
+        Suceso::EspantapajarosDerribado => Some(0.18),
         Suceso::FumigadorDerribado | Suceso::FumigadorDerribadoATiempo => Some(0.25),
-        Suceso::SiloRoto => Some(0.30),
+        Suceso::SiloRoto | Suceso::EstallidoCargado => Some(0.30),
         Suceso::PuntoDebilRoto | Suceso::BocaAbierta => Some(0.40),
         Suceso::CompuertaDeFuga => Some(0.30),
         Suceso::JefeDerribado | Suceso::CosechadoraVencida | Suceso::IncursionIniciada => {
             Some(0.90)
         }
+        Suceso::JefeEmbiste => Some(0.2),
+        Suceso::TamborAlDescubierto => Some(0.4),
+        Suceso::JefeSobrecalentado => Some(0.3),
         Suceso::Derrape => Some(0.08),
+        Suceso::Sacacorchos => Some(0.16),
+        Suceso::VueltaEnU => Some(0.14),
         Suceso::RoceHeroico => Some(0.08),
         Suceso::EngranajeAtascado => Some(0.35),
         Suceso::ReguladorRoto => Some(0.45),
         Suceso::SalidaAlCielo => Some(0.55),
         Suceso::ChatarraAvisa => Some(0.12),
+        Suceso::MinaEstalla => Some(0.22),
+        Suceso::EscudoRoto => Some(0.2),
+        Suceso::DesgranadoraDerribada => Some(0.16),
+        Suceso::EscotillaRota | Suceso::EmpacadoraDerribada => Some(0.25),
+        Suceso::TolvaDerribada | Suceso::TrasplantadoraDerribada => Some(0.5),
+        Suceso::AchicadoraRota => Some(0.35),
+        Suceso::PisadaColosal => Some(0.16),
+        Suceso::MangueraRota | Suceso::RodillaRota | Suceso::VisorRoto => Some(0.4),
+        Suceso::DrenadoraSeLevanta | Suceso::OlaGigante => Some(0.6),
+        Suceso::DrenadoraCae => Some(0.8),
+        Suceso::DepositoRevienta => Some(0.9),
+        Suceso::EsclusaAbierta => Some(0.28),
+        Suceso::TolvaLlega => Some(0.15),
+        Suceso::DisparoDeRemache => Some(0.05),
+        Suceso::MisilEstalla => Some(0.12),
+        Suceso::ChasquidoEstalla => Some(0.05),
+        Suceso::TruenoEstalla => Some(0.6),
         _ => None,
     }
 }

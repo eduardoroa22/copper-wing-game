@@ -119,12 +119,15 @@ pub fn forma_de_ro(tiempo: f32) -> Option<Mat4> {
     )
 }
 
+const VIBRACION_DEL_MOTOR: (f32, f32) = (0.004, 0.014);
+
 fn vibracion_de_cobre(tiempo: f32) -> f32 {
     if tiempo < INICIO_DEL_DESPEGUE {
         return 0.0;
     }
     let revoluciones = avance_entre(tiempo, INICIO_DEL_DESPEGUE + 5.0, MOMENTO_DEL_ARRANQUE);
-    (0.01 + 0.04 * revoluciones) * (tiempo * 60.0).sin()
+    let (minima, maxima) = VIBRACION_DEL_MOTOR;
+    (minima + (maxima - minima) * revoluciones) * (tiempo * 60.0).sin()
 }
 
 pub fn lugar_de_cobre(tiempo: f32) -> Vec3 {

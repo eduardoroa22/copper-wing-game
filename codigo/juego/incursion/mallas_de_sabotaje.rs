@@ -2,10 +2,9 @@ use std::f32::consts::{FRAC_PI_2, TAU};
 
 use glam::{Quat, Vec3};
 
-use super::engranaje::{GROSOR_DEL_ENGRANAJE, HUECO_VISUAL, RADIO_DEL_EJE, RADIO_DEL_ENGRANAJE};
+use super::engranaje::RADIO_DEL_EJE;
 use super::paleta_del_interior::{
-    ACERO, ACERO_CLARO, ACERO_MEDIO, CARCASA, COSTILLA, FILO, JUNTA, PUNTA, cilindro,
-    franjas_de_peligro,
+    ACERO, ACERO_MEDIO, CARCASA, COSTILLA, FILO, JUNTA, PUNTA, cilindro, franjas_de_peligro,
 };
 use crate::motor::{DatosModelo, Moldeador, Tinte};
 
@@ -13,11 +12,6 @@ const ANILLOS_DE_PUAS: usize = 18;
 const PUAS_POR_ANILLO: usize = 6;
 const RADIO_DEL_NUCLEO: f32 = 2.3;
 const ALCANCE_DE_LAS_PUAS: f32 = 4.2;
-const SEGMENTOS_DEL_ENGRANAJE: usize = 26;
-const RADIO_INTERIOR: f32 = 5.2;
-const RADIO_DE_LOS_RAYOS: f32 = 9.0;
-const RADIO_DE_LA_LLANTA: f32 = 21.0;
-const PASO_DE_LOS_DIENTES: f32 = 12.0 * std::f32::consts::PI / 180.0;
 
 pub fn hoja_de_compuerta() -> DatosModelo {
     let mut moldeador = Moldeador::nuevo();
@@ -91,75 +85,6 @@ pub fn rodillo_de_puas() -> DatosModelo {
     moldeador.terminar()
 }
 
-pub fn engranaje_gigante() -> DatosModelo {
-    let mut moldeador = Moldeador::nuevo();
-    let inicio = HUECO_VISUAL * 0.5;
-    let tramo = (TAU - HUECO_VISUAL) / SEGMENTOS_DEL_ENGRANAJE as f32;
-    let medio = GROSOR_DEL_ENGRANAJE * 0.5;
-    for segmento in 0..SEGMENTOS_DEL_ENGRANAJE {
-        let desde = inicio + tramo * segmento as f32;
-        let hasta = desde + tramo;
-        let rayo = segmento % 3 == 1;
-        sector(
-            &mut moldeador,
-            ACERO_CLARO,
-            [RADIO_INTERIOR, RADIO_DE_LOS_RAYOS],
-            [desde, hasta],
-            medio,
-        );
-        let (tinte, grosor) = if rayo {
-            (ACERO_MEDIO, medio)
-        } else {
-            (ACERO, medio * 0.55)
-        };
-        sector(
-            &mut moldeador,
-            tinte,
-            [RADIO_DE_LOS_RAYOS, RADIO_DE_LA_LLANTA],
-            [desde, hasta],
-            grosor,
-        );
-        sector(
-            &mut moldeador,
-            ACERO_CLARO,
-            [RADIO_DE_LA_LLANTA, RADIO_DEL_ENGRANAJE],
-            [desde, hasta],
-            medio,
-        );
-    }
-    let mut angulo = inicio + PASO_DE_LOS_DIENTES * 0.5;
-    while angulo < TAU - inicio {
-        let lugar = Vec3::new(angulo.cos(), angulo.sin(), 0.0) * (RADIO_DEL_ENGRANAJE + 1.6);
-        let giro = Quat::from_rotation_z(angulo);
-        moldeador.caja(
-            ACERO_MEDIO,
-            lugar,
-            Vec3::new(3.4, 2.9, GROSOR_DEL_ENGRANAJE * 0.9),
-            giro,
-        );
-        angulo += PASO_DE_LOS_DIENTES;
-    }
-    for lado in [-1.0, 1.0] {
-        let borde = inicio * lado;
-        let medio_del_filo = (RADIO_INTERIOR + RADIO_DEL_ENGRANAJE) * 0.5;
-        let lugar = Vec3::new(borde.cos(), borde.sin(), 0.0) * medio_del_filo;
-        let tamanio = Vec3::new(
-            RADIO_DEL_ENGRANAJE - RADIO_INTERIOR,
-            0.7,
-            GROSOR_DEL_ENGRANAJE * 1.1,
-        );
-        moldeador.caja(FILO, lugar, tamanio, Quat::from_rotation_z(borde));
-    }
-    franjas_de_peligro(
-        &mut moldeador,
-        Vec3::new(-RADIO_DE_LA_LLANTA - 1.5, -6.0, medio + 0.02),
-        Vec3::X * 3.0,
-        Vec3::Y * 12.0,
-        5,
-    );
-    moldeador.terminar()
-}
-
 pub fn eje_del_engranaje() -> DatosModelo {
     let mut moldeador = Moldeador::nuevo();
     let largo = Quat::from_rotation_y(-FRAC_PI_2);
@@ -228,24 +153,4 @@ fn piramide(moldeador: &mut Moldeador, tinte: Tinte, base: [Vec3; 4], punta: Vec
         let cara = [base[lado], base[(lado + 1) % 4], punta];
         moldeador.triangulo(tinte, cara, interior);
     }
-}
-
-fn sector(
-    moldeador: &mut Moldeador,
-    tinte: Tinte,
-    radios: [f32; 2],
-    angulos: [f32; 2],
-    medio: f32,
-) {
-    let punto =
-        |radio: f32, angulo: f32, z: f32| Vec3::new(angulo.cos() * radio, angulo.sin() * radio, z);
-    let cara = |z: f32| {
-        [
-            punto(radios[0], angulos[0], z),
-            punto(radios[1], angulos[0], z),
-            punto(radios[1], angulos[1], z),
-            punto(radios[0], angulos[1], z),
-        ]
-    };
-    moldeador.prisma(tinte, &cara(-medio), &cara(medio));
 }

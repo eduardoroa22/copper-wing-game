@@ -5,12 +5,30 @@ pub enum Pieza {
     TerrazaFlotante,
     Espantapajaros,
     Fumigador,
+    Desgranadora,
+    Empacadora,
+    Tolva,
+    Paca,
+    Escudo,
+    Mina,
+    Tallo,
+    Trasplantadora,
+    Achicadora,
 }
 
-pub const TODAS_LAS_PIEZAS: [Pieza; 3] = [
+pub const TODAS_LAS_PIEZAS: [Pieza; 12] = [
     Pieza::TerrazaFlotante,
     Pieza::Espantapajaros,
     Pieza::Fumigador,
+    Pieza::Desgranadora,
+    Pieza::Empacadora,
+    Pieza::Tolva,
+    Pieza::Paca,
+    Pieza::Escudo,
+    Pieza::Mina,
+    Pieza::Tallo,
+    Pieza::Trasplantadora,
+    Pieza::Achicadora,
 ];
 
 pub const DURACION_DEL_DESTELLO: f32 = 0.07;

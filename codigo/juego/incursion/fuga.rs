@@ -178,6 +178,10 @@ impl FugaInterior {
         APERTURA_INICIAL + (1.0 - APERTURA_INICIAL) * suave
     }
 
+    pub fn tiempo(&self) -> f32 {
+        self.tiempo
+    }
+
     pub fn termino(&self) -> bool {
         self.esta_activa && self.tiempo >= DURACION_DE_LA_FUGA
     }

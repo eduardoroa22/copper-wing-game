@@ -12,7 +12,14 @@ const LIMITE_TRASERO: f32 = 25.0;
 const PASOS_DE_TRANSICION: u32 = 5;
 const APERTURA_DEL_EMBUDO: f32 = 0.2;
 
+pub struct Foco {
+    pub numero: u32,
+    pub lugar: Vec3,
+    pub tamanio: f32,
+}
+
 struct Anillo {
+    numero: u32,
     profundidad: f32,
     es_par: bool,
     perfil: PerfilDeTunel,
@@ -115,18 +122,28 @@ impl Tunel {
             .flat_map(|anillo| (0..LADOS).map(move |lado| panel(lado, anillo)))
     }
 
-    pub fn luces(&self) -> impl Iterator<Item = Mat4> + '_ {
+    pub fn focos(&self) -> impl Iterator<Item = Foco> + '_ {
         self.anillos.iter().flat_map(|anillo| {
-            (0..LADOS).map(move |lado| {
-                Mat4::from_translation(
-                    vertice(lado, anillo.perfil.radio).extend(anillo.profundidad),
-                ) * Mat4::from_scale(Vec3::splat(anillo.perfil.tamanio_de_luz))
+            (0..LADOS).map(move |lado| Foco {
+                numero: anillo.numero,
+                lugar: vertice(lado, anillo.perfil.radio).extend(anillo.profundidad),
+                tamanio: anillo.perfil.tamanio_de_luz,
             })
+        })
+    }
+
+    pub fn modulos(&self) -> impl Iterator<Item = (u32, Mat4)> + '_ {
+        self.anillos.iter().map(|anillo| {
+            let estiron = (anillo.perfil.radio / PERFIL_SILOS.radio).extend(1.0);
+            let forma =
+                Mat4::from_translation(Vec3::Z * anillo.profundidad) * Mat4::from_scale(estiron);
+            (anillo.numero, forma)
         })
     }
 
     fn colocar(&mut self, profundidad: f32, perfil: PerfilDeTunel) {
         self.anillos.push(Anillo {
+            numero: self.colocados,
             profundidad,
             es_par: self.colocados.is_multiple_of(2),
             perfil,
@@ -178,7 +195,7 @@ mod pruebas {
     fn abierto_se_llena_de_anillos_seguidos_y_cerrado_se_vacia() {
         let mut tunel = Tunel::default();
         avanzar(&mut tunel, 2.0);
-        assert_eq!(tunel.luces().count(), 0);
+        assert_eq!(tunel.focos().count(), 0);
         tunel.abrir();
         avanzar(&mut tunel, 8.0);
         let anillos = tunel.anillos.len();
@@ -193,12 +210,12 @@ mod pruebas {
                 .iter()
                 .all(|anillo| anillo.profundidad >= PERFIL_SILOS.entrada)
         );
-        assert_eq!(tunel.luces().count(), anillos * LADOS);
+        assert_eq!(tunel.focos().count(), anillos * LADOS);
         let pares = tunel.paneles(true).count() + tunel.paneles(false).count();
         assert_eq!(pares, anillos * LADOS);
         tunel.cerrar();
         avanzar(&mut tunel, 8.0);
-        assert_eq!(tunel.luces().count(), 0);
+        assert_eq!(tunel.focos().count(), 0);
     }
 
     #[test]
@@ -220,9 +237,9 @@ mod pruebas {
         avanzar(&mut tunel, 1.0);
         assert!(tunel.anillos.len() >= nuevo - 1);
         tunel.vaciar();
-        assert_eq!(tunel.luces().count(), 0);
+        assert_eq!(tunel.focos().count(), 0);
         avanzar(&mut tunel, 1.0);
-        assert_eq!(tunel.luces().count(), 0);
+        assert_eq!(tunel.focos().count(), 0);
     }
 
     #[test]

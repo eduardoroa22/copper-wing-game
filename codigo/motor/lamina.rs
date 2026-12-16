@@ -18,6 +18,29 @@ pub struct Muestreo {
     pub muestreador: wgpu::Sampler,
 }
 
+impl Muestreo {
+    pub fn enlazar(
+        &self,
+        dispositivo: &wgpu::Device,
+        vista: &wgpu::TextureView,
+    ) -> wgpu::BindGroup {
+        dispositivo.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: None,
+            layout: &self.disposicion,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: wgpu::BindingResource::TextureView(vista),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::Sampler(&self.muestreador),
+                },
+            ],
+        })
+    }
+}
+
 #[derive(Clone, Copy)]
 pub struct Medidas {
     pub formato: wgpu::TextureFormat,
@@ -81,20 +104,7 @@ impl Intermedia {
     pub fn crear(dispositivo: &wgpu::Device, muestreo: &Muestreo, medidas: Medidas) -> Self {
         let color =
             crear_vista_intermedia(dispositivo, medidas.formato, medidas.ancho, medidas.alto);
-        let grupo = dispositivo.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: None,
-            layout: &muestreo.disposicion,
-            entries: &[
-                wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: wgpu::BindingResource::TextureView(&color),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 1,
-                    resource: wgpu::BindingResource::Sampler(&muestreo.muestreador),
-                },
-            ],
-        });
+        let grupo = muestreo.enlazar(dispositivo, &color);
         Self {
             lamina: Lamina::crear(dispositivo, medidas),
             color,

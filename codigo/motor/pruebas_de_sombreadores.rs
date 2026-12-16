@@ -1,12 +1,21 @@
 use wgpu::naga;
 
+use super::super::capa_de_agua::SOMBREADOR_DEL_AGUA;
+use super::super::capa_de_brillo::{
+    SOMBREADOR_DE_EXTRACCION, SOMBREADOR_HORIZONTAL, SOMBREADOR_VERTICAL,
+};
+use super::super::tuberias_de_efectos::{SOMBREADOR_DE_CINTAS, SOMBREADOR_DE_PLUMAS};
+
 use super::{
     SOMBREADOR_DE_ANIMADOS, SOMBREADOR_DE_CIELO, SOMBREADOR_DE_ILUSTRACIONES,
     SOMBREADOR_DE_INTERFAZ, SOMBREADOR_DE_MODELOS, SOMBREADOR_DE_REESCALADO,
     SOMBREADOR_DE_RESPLANDOR, SOMBREADOR_DE_TEXTO, SOMBREADOR_DEL_ASTRO,
 };
 
-const SOMBREADORES: [(&str, &str); 9] = [
+const SOMBREADORES: [(&str, &str); 15] = [
+    ("agua", SOMBREADOR_DEL_AGUA),
+    ("plumas", SOMBREADOR_DE_PLUMAS),
+    ("cintas", SOMBREADOR_DE_CINTAS),
     ("modelos", SOMBREADOR_DE_MODELOS),
     ("animados", SOMBREADOR_DE_ANIMADOS),
     ("cielo", SOMBREADOR_DE_CIELO),
@@ -16,6 +25,9 @@ const SOMBREADORES: [(&str, &str); 9] = [
     ("reescalado", SOMBREADOR_DE_REESCALADO),
     ("ilustraciones", SOMBREADOR_DE_ILUSTRACIONES),
     ("astro", SOMBREADOR_DEL_ASTRO),
+    ("extraccion", SOMBREADOR_DE_EXTRACCION),
+    ("horizontal", SOMBREADOR_HORIZONTAL),
+    ("vertical", SOMBREADOR_VERTICAL),
 ];
 
 fn validar(codigo: &str) -> Result<(), String> {

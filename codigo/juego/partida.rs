@@ -1,36 +1,43 @@
-use glam::Vec2;
+mod ajustes;
 
+use super::arena::inicio_en_la_arena;
+use super::armas::{componer_el_armamento, escribir_el_armamento};
+use super::arrozal::{Arrozal, componer_el_arrozal};
 use super::brillos;
-use super::cosechadora::Etapa;
 use super::depuracion_de_retratos::{forzar_gesto, gesto_de_depuracion};
+use super::drenadora::componer_la_drenadora;
+use super::esclusas::componer_las_esclusas;
+use super::hangar::{Figura, Granero, componer_la_aeronave};
 use super::incursion::{componer_incursion, inicio_de_depuracion};
+use super::lunas::{Cuaderno, Luna, cuaderno_de_depuracion};
+use super::medallas::Medalla;
 use super::mira::EstadoDeLaMira;
 use super::modelos::Modelos;
-use super::nave::CASCO_COMPLETO;
-use super::piezas::TODAS_LAS_PIEZAS;
+use super::pantalla_de_resultados::{Balance, componer_resultados};
 use super::puntaje::Puntaje;
 use super::resaltes::{
-    RESALTE_DE_SEMILLA, RESALTE_DE_SILO, RESALTE_DEL_CAMPO, RESALTE_ENEMIGO, resalte_con_impacto,
-    resalte_de_cobre, resalte_de_la_cosechadora, resalte_de_pieza,
+    RESALTE_DE_SEMILLA, RESALTE_DE_SILO, RESALTE_DEL_CAMPO, RESALTE_ENEMIGO, resalte_de_cobre,
 };
 use super::retratos::poner_retrato;
 use super::simulacion::Simulacion;
 use super::sonidos::Sonidos;
-use super::sucesos::Suceso;
 use super::tablero::escribir_nombre_del_jefe;
-use crate::motor::{
-    Almacen, Altavoz, Entrada, Escena, Interfaz, Presupuesto, guardar_numero, leer_numero,
-};
+use super::vista_de_la_arena::{componer_la_arena, horizonte_de};
+use super::vista_de_la_carga::componer_la_carga;
+use super::vista_de_las_amenazas::{componer_el_rescate, componer_la_cosechadora, componer_piezas};
+use super::vista_de_los_silos::componer_los_silos;
+use crate::motor::{Almacen, Altavoz, Entrada, Escena, Interfaz};
 use crate::utilidades::Resultado;
 
-const ARCHIVO_DEL_RECORD: &str = "mejor_puntaje.txt";
 const PESO_DEL_MOVIMIENTO: f32 = 0.5;
 
 pub struct Partida {
     simulacion: Simulacion,
     sonidos: Sonidos,
     modelos: Modelos,
-    mejor_guardado: u32,
+    luna: Luna,
+    cuaderno: Cuaderno,
+    granero: Granero,
     mira: EstadoDeLaMira,
     quieta: bool,
 }
@@ -55,20 +62,27 @@ impl Partida {
         })
     }
 
-    pub fn mejor_puntaje(&self) -> u32 {
-        self.simulacion.puntaje.mejor()
+    pub fn fuerza_del_roce(&self) -> f32 {
+        self.simulacion
+            .arrozal
+            .as_ref()
+            .map_or(0.0, Arrozal::fuerza_del_roce)
     }
 
-    pub fn aplicar_presupuesto(&mut self, presupuesto: Presupuesto) {
-        self.simulacion.aplicar_presupuesto(presupuesto);
+    pub fn cuaderno(&self) -> &Cuaderno {
+        &self.cuaderno
     }
 
-    pub fn arranca_en_la_incursion() -> bool {
-        inicio_de_depuracion().is_some()
+    pub fn tomar_la_luna_recien_abierta(&mut self) -> Option<Luna> {
+        self.cuaderno.tomar_la_recien_abierta()
     }
 
-    pub fn fijar_efectos_de_velocidad(&mut self, activos: bool) {
-        self.simulacion.fijar_efectos_de_velocidad(activos);
+    pub fn pide_el_mapa(&self, entrada: &Entrada) -> bool {
+        self.simulacion.nivel.pide_el_mapa(entrada)
+    }
+
+    pub fn arranca_directo() -> bool {
+        inicio_en_la_arena().is_some() || inicio_de_depuracion().is_some()
     }
 
     pub fn volver_a_empezar(&mut self) {
@@ -77,10 +91,25 @@ impl Partida {
         self.sonidos.seguir_el_interior(false);
     }
 
+    pub fn viajar_a(&mut self, luna: Luna) {
+        let Some(itinerario) = luna.itinerario() else {
+            return;
+        };
+        self.guardar_el_record();
+        self.luna = luna;
+        self.simulacion
+            .empezar_en(itinerario, self.cuaderno.marca(luna).puntaje);
+        self.sonidos.seguir_el_interior(false);
+    }
+
+    pub fn tema(&self) -> &'static str {
+        self.simulacion.nivel.tema()
+    }
+
     fn guardar_el_record(&mut self) {
-        let mejor = self.mejor_puntaje();
-        if mejor > self.mejor_guardado && guardar_numero(ARCHIVO_DEL_RECORD, mejor).is_ok() {
-            self.mejor_guardado = mejor;
+        let mejor = self.simulacion.puntaje.mejor();
+        if self.cuaderno.anotar_puntaje(self.luna, mejor) {
+            self.cuaderno.guardar_puntaje(self.luna);
         }
     }
 
@@ -90,7 +119,7 @@ impl Partida {
             avisos_de_borde: simulacion.nave.avisos_de_borde(),
             destello: simulacion.efectos.destello(),
             barra: simulacion.nave.casco_restante(),
-            segmentos_de_barra: CASCO_COMPLETO,
+            segmentos_de_barra: simulacion.nave.casco_completo(),
             barra_superior: simulacion.vida_del_jefe(),
             marcador: simulacion.puntaje.actual(),
             marcador_secundario: simulacion.puntaje.mejor(),
@@ -105,18 +134,23 @@ impl Partida {
 
 impl Partida {
     pub fn crear(almacen: &mut Almacen) -> Resultado<Self> {
-        let mejor_guardado = leer_numero(ARCHIVO_DEL_RECORD).unwrap_or(0);
+        let cuaderno = cuaderno_de_depuracion().unwrap_or_else(Cuaderno::cargar);
         let inicio = inicio_de_depuracion();
-        let mut simulacion = inicio.map_or_else(Simulacion::nueva, |inicio| {
-            Simulacion::desde_la_incursion(inicio.acto, inicio.segundos)
-        });
-        simulacion.puntaje = Puntaje::con_mejor(mejor_guardado);
+        let mut simulacion = match (inicio, inicio_en_la_arena()) {
+            (Some(inicio), _) => Simulacion::desde_la_incursion(inicio.acto, inicio.segundos),
+            (None, Some(inicio)) => Simulacion::desde_la_arena(inicio),
+            (None, None) => Simulacion::nueva(),
+        };
+        let luna = Luna::de(simulacion.nivel.itinerario());
+        simulacion.puntaje = Puntaje::con_mejor(cuaderno.marca(luna).puntaje);
         if let Some(forzado) = gesto_de_depuracion() {
             forzar_gesto(&mut simulacion.transmisiones, forzado);
         }
         Ok(Self {
             simulacion,
-            mejor_guardado,
+            luna,
+            cuaderno,
+            granero: Granero::cargar(),
             sonidos: Sonidos::crear(almacen.altavoz),
             modelos: Modelos::cargar(almacen)?,
             mira: EstadoDeLaMira::default(),
@@ -133,12 +167,28 @@ impl Partida {
             .seguir_el_interior(self.simulacion.incursion.en_interior());
         self.mira.actualizar(&sucesos, &self.simulacion, delta);
         self.sonidos.anunciar(&sucesos, altavoz);
-        let termino_un_intento = sucesos
-            .iter()
-            .any(|suceso| matches!(suceso, Suceso::NaveDerribada | Suceso::CosechadoraVencida));
+        if self.granero.recoger_de(&sucesos) {
+            self.granero.guardar();
+        }
+        let termino_un_intento = sucesos.iter().any(|suceso| suceso.termina_un_intento());
         if termino_un_intento {
             self.guardar_el_record();
         }
+        let lograda = self.medalla_lograda();
+        if self.cuaderno.anotar_medalla(self.luna, lograda) {
+            self.cuaderno.guardar_medalla(self.luna);
+        }
+    }
+
+    fn medalla_lograda(&self) -> Option<Medalla> {
+        let simulacion = &self.simulacion;
+        simulacion.nivel.muestra_los_resultados().then(|| {
+            Medalla::para(
+                simulacion.puntaje.actual(),
+                &simulacion.estadisticas,
+                simulacion.nivel.itinerario().umbrales(),
+            )
+        })
     }
 
     pub fn componer(&self, escena: &mut Escena) {
@@ -150,57 +200,33 @@ impl Partida {
         escena.camara = simulacion.camara();
         escena.interfaz = self.interfaz();
         escena.ambiente = simulacion.ambiente();
-        modelos.laminas.poner_gigante_gaseoso(escena, Vec2::ZERO);
+        modelos.laminas.poner_gigante_en_el_horizonte(escena);
         let nave = &simulacion.nave;
-        escena.agregar_resaltado(
-            modelos.nave,
-            nave.transformacion(),
-            resalte_de_cobre(nave.marca_del_golpe()),
-        );
-        if let Some(intensidad) = self.intensidad_del_motor() {
-            escena.agregar_resplandor(brillos::de_la_tobera(nave.tobera(), intensidad));
-        }
-        let centro_de_camara = simulacion.persecucion.centro();
-        if amenazas.etapa_de_la_cosechadora() != Etapa::Interior {
-            escena.agregar_resaltado(
-                modelos.cosechadora,
-                amenazas.cosechadora(centro_de_camara),
-                resalte_de_la_cosechadora(amenazas.lejania_de_la_cosechadora()),
-            );
-            escena.agregar_resplandores(
-                amenazas
-                    .resplandores_de_la_cosechadora(centro_de_camara)
-                    .into_iter(),
-            );
-        }
+        let figura = Figura {
+            aeronave: simulacion.aeronave,
+            forma: nave.transformacion(),
+            tiempo: nave.tiempo_de_vuelo(),
+            resalte: resalte_de_cobre(nave.marca_del_golpe()),
+            retroceso: self.mira.retroceso(),
+        };
+        componer_la_aeronave(&figura, modelos, escena);
+        componer_el_armamento(arsenal.equipo(), figura.forma, modelos, escena);
+        escribir_el_armamento(arsenal.equipo(), escena);
+        componer_el_rescate(&simulacion.rescate, modelos, escena);
+        simulacion.efectos.propulsor().componer(escena);
+        componer_la_cosechadora(simulacion, modelos, horizonte_de(simulacion), escena);
         escena.agregar_varios(modelos.punto_debil, amenazas.seniales_de_puntos_debiles());
         escena.agregar_varios_resaltados(
             modelos.silo,
             simulacion.silos.transformaciones(),
             RESALTE_DE_SILO,
         );
-        let piezas = amenazas.piezas();
-        for pieza in TODAS_LAS_PIEZAS {
-            let de_esta_pieza = piezas.iter().copied().filter(|(otra, _, _)| *otra == pieza);
-            let (quietas, destellando): (Vec<_>, Vec<_>) =
-                de_esta_pieza.partition(|(_, _, fuerza)| *fuerza <= 0.0);
-            escena.agregar_varios_resaltados(
-                modelos.de_pieza(pieza),
-                quietas
-                    .into_iter()
-                    .map(|(_, transformacion, _)| transformacion),
-                resalte_de_pieza(pieza),
-            );
-            for (_, transformacion, fuerza) in destellando {
-                let resalte = resalte_con_impacto(resalte_de_pieza(pieza), fuerza);
-                escena.agregar_resaltado(modelos.de_pieza(pieza), transformacion, resalte);
-            }
-        }
-        if !simulacion.incursion.en_interior() {
-            escena.agregar_varios(modelos.panel_claro, simulacion.tunel.paneles(true));
-            escena.agregar_varios(modelos.panel_oscuro, simulacion.tunel.paneles(false));
-            escena.agregar_varios(modelos.luz_de_riego, simulacion.tunel.luces());
-        }
+        componer_piezas(&amenazas.piezas(), modelos, escena);
+        componer_la_arena(simulacion, modelos, escena);
+        componer_el_arrozal(simulacion, modelos, escena);
+        componer_las_esclusas(simulacion, modelos, escena);
+        componer_la_drenadora(simulacion, modelos, escena);
+        componer_los_silos(simulacion, modelos, escena);
         componer_incursion(simulacion, modelos, escena);
         escena.agregar_varios_resaltados(
             modelos.escenario.anillo_de_riego,
@@ -209,12 +235,9 @@ impl Partida {
         );
         escena.agregar_resplandores(simulacion.riego.chorros());
         escena.agregar_varios_resaltados(modelos.segador, amenazas.segadores(), RESALTE_ENEMIGO);
-        let resalte_del_jefe = resalte_con_impacto(RESALTE_ENEMIGO, amenazas.destello_del_jefe());
-        escena.agregar_varios_resaltados(modelos.trillador, amenazas.jefes(), resalte_del_jefe);
         escena.agregar_varios(modelos.semilla, arsenal.semillas_en_vuelo());
-        escena.agregar_varios(modelos.enredadera, arsenal.enredaderas().into_iter());
+        modelos.enredaderas.componer(escena, arsenal.ramaje());
         escena.agregar_varios(modelos.chispa, simulacion.efectos.chispas());
-        escena.agregar_varios(modelos.estela, simulacion.efectos.estela());
         escena.agregar_varios(modelos.bidon, recolectables.bidones());
         let semillas = recolectables
             .semillas()
@@ -223,20 +246,44 @@ impl Partida {
         escena.agregar_resplandores(recolectables.brillos());
         escena.agregar_resplandores(amenazas.balizas());
         escena.agregar_resplandores(amenazas.humo());
-        escena.agregar_resplandores(brillos::de_laseres(arsenal.rayos()));
+        escena.agregar_resplandores(brillos::de_la_municion(
+            arsenal.equipo().canion(),
+            arsenal.rayos(),
+        ));
         escena.agregar_resplandores(brillos::de_tiros_enemigos(
             simulacion.tiros_enemigos.trazos(),
         ));
         escena.agregar_resplandores(simulacion.efectos.brillos());
+        let explosiones = simulacion.efectos.explosiones();
+        explosiones
+            .cintas()
+            .for_each(|onda| escena.agregar_cinta(onda));
+        escena.agregar_varios(modelos.chatarra, explosiones.metralla());
+        componer_la_carga(simulacion, escena);
         simulacion.transmisiones.escribir(escena);
         if let Some(semblante) = simulacion.transmisiones.semblante() {
             poner_retrato(escena, &semblante, modelos);
         }
         if simulacion.vida_del_jefe() > 0.0 {
-            escribir_nombre_del_jefe(escena, simulacion.amenazas.hay_trillador());
+            escribir_nombre_del_jefe(escena, simulacion.nombre_en_la_barra());
         }
-        let puntos = simulacion.puntaje.actual();
         let esta_derribada = simulacion.nave.esta_derribada();
-        simulacion.nivel.escribir(escena, puntos, esta_derribada);
+        simulacion.nivel.escribir(escena, esta_derribada);
+        if let Some(medalla) = self.medalla_lograda() {
+            let balance = Balance {
+                puntos: simulacion.puntaje.actual(),
+                estadisticas: &simulacion.estadisticas,
+                medalla,
+                mejor: self.cuaderno.marca(self.luna).medalla,
+                es_nueva: self.cuaderno.estrena_medalla(),
+                luna: self.luna.nombre(),
+                en_el_granero: self.granero.semillas(),
+                logro: simulacion
+                    .nivel
+                    .itinerario()
+                    .logro(&simulacion.estadisticas),
+            };
+            componer_resultados(escena, &balance);
+        }
     }
 }

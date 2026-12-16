@@ -1,11 +1,12 @@
 use glam::{Quat, Vec3};
 
 use super::brujula::sombra_de_brujula;
+use super::farol::FAROL;
 use super::guion::{INICIO_DE_LA_LLEGADA, INICIO_DE_LA_SOMBRA, INICIO_DEL_DESPEGUE};
 use super::puestos::{
     LUGAR_DE_COBRE_EN_TIERRA, SUELO, de_cobre, giro_de_cobre, lugar_de_cobre, pies_de_ro,
 };
-use super::taller::{CAJAS, FAROL, bidones};
+use super::taller::{CAJAS, bidones};
 use crate::motor::Resplandor;
 use crate::utilidades::avance_entre;
 

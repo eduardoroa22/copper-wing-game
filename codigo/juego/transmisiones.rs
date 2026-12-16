@@ -1,3 +1,4 @@
+use super::boca::Boca;
 use super::gestos::{
     COLOR_DE_BRUJULA, COLOR_DE_BRUJULA_CONTENTA, COLOR_DE_BRUJULA_EN_ALARMA, Gesto, GestoDeBrujula,
 };
@@ -17,11 +18,14 @@ const LINEA_DE_SOBRECALENTAMIENTO: &str =
 const LINEA_DE_BIDON: &str = "Combustible de tractor. Octanaje dudoso, pero el cañón lo agradece.";
 const LINEA_DEL_BANCO_DE_NIEBLA: &str = "Banco de niebla. Fíate de las luces.";
 const LINEA_DE_LA_VIGA: &str = "Viga suelta al frente: 3,2 toneladas de acero templado. Esquívala.";
+const LINEA_DE_GRAN_COSECHA: &str =
+    "Otra cosecha en grupo. Lo anoto en el registro de la cooperativa.";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Hablante {
     Brujula,
     Ro,
+    Mateo,
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -30,6 +34,7 @@ pub struct Semblante {
     pub anterior: Option<Gesto>,
     pub tiempo: f32,
     pub reloj: f32,
+    pub boca: Boca,
 }
 
 #[derive(Default)]
@@ -42,6 +47,7 @@ pub struct Transmisiones {
     tiempo_en_pantalla: f32,
     descanso: f32,
     reloj: f32,
+    grandes_cosechas: u32,
 }
 
 impl Transmisiones {
@@ -58,6 +64,12 @@ impl Transmisiones {
     }
 
     pub fn reaccionar(&mut self, sucesos: &[Suceso]) {
+        if sucesos.contains(&Suceso::GranCosecha) {
+            self.grandes_cosechas += 1;
+            if self.grandes_cosechas == 1 {
+                return;
+            }
+        }
         if self.linea.is_some() || self.descanso > 0.0 {
             return;
         }
@@ -86,11 +98,12 @@ impl Transmisiones {
     }
 
     pub fn semblante(&self) -> Option<Semblante> {
-        self.linea.map(|(gesto, _)| Semblante {
+        self.linea.map(|(gesto, texto)| Semblante {
             gesto,
             anterior: self.anterior,
             tiempo: self.tiempo_en_pantalla,
             reloj: self.reloj,
+            boca: Boca::al_decir(texto, self.tiempo_en_pantalla, self.duracion),
         })
     }
 
@@ -101,6 +114,7 @@ impl Transmisiones {
         let nombre = match gesto.hablante() {
             Hablante::Brujula => "BRÚJULA",
             Hablante::Ro => "RO",
+            Hablante::Mateo => "MATEO",
         };
         escribir_transmision(escena, nombre, texto, gesto.color());
     }
@@ -115,6 +129,7 @@ fn linea_para(suceso: &Suceso) -> Option<(&'static str, [f32; 3])> {
         Suceso::BidonRecogido => Some((LINEA_DE_BIDON, COLOR_DE_BRUJULA_CONTENTA)),
         Suceso::BancoDeNiebla => Some((LINEA_DEL_BANCO_DE_NIEBLA, COLOR_DE_BRUJULA)),
         Suceso::ChatarraAvisa => Some((LINEA_DE_LA_VIGA, COLOR_DE_BRUJULA_EN_ALARMA)),
+        Suceso::GranCosecha => Some((LINEA_DE_GRAN_COSECHA, COLOR_DE_BRUJULA_CONTENTA)),
         _ => None,
     }
 }

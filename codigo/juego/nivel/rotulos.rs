@@ -1,28 +1,33 @@
 use glam::Vec2;
 
-use super::guion::{
-    AVISO_FINAL, AYUDA_PARA_REPETIR, COBRE_DERRIBADA, NIVEL_COMPLETADO, TITULO_DE_CAMPOS,
-    TITULO_DE_COSECHADORA, TITULO_DE_SILOS,
-};
-use super::guion_de_la_incursion::TITULO_DE_INCURSION;
-use super::{MOMENTO_DE_LOS_ROTULOS, Nivel, Sector};
+use super::guion::COBRE_DERRIBADA;
+use super::{MOMENTO_DE_LOS_ROTULOS, Nivel};
 use crate::motor::{Escena, Texto};
 use crate::utilidades::avance_entre;
 
 const DURACION_DEL_TITULO: f32 = 4.0;
+const INICIO_DEL_AVISO_INICIAL: f32 = 0.5;
+const FIN_DEL_AVISO_INICIAL: f32 = 8.0;
 const MOMENTO_DEL_AVISO: f32 = 10.0;
 const COLOR_DEL_TITULO: [f32; 3] = [0.95, 0.6, 0.3];
 const COLOR_DE_ALARMA: [f32; 4] = [1.0, 0.16, 0.1, 1.0];
-const COLOR_DE_VICTORIA: [f32; 4] = [1.0, 0.82, 0.3, 1.0];
-const COLOR_DE_AYUDA: [f32; 4] = [0.85, 0.85, 0.85, 1.0];
 
 impl Nivel {
-    pub fn escribir(&self, escena: &mut Escena, puntos: u32, esta_derribada: bool) {
-        if let Some(titulo) = self.titulo()
-            && self.tiempo < DURACION_DEL_TITULO
+    pub fn escribir(&self, escena: &mut Escena, esta_derribada: bool) {
+        let aviso = self
+            .itinerario
+            .aviso_inicial()
+            .filter(|_| self.sector == self.itinerario.primer_sector());
+        if let Some(aviso) = aviso {
+            self.escribir_el_aviso_inicial(aviso, escena);
+        }
+        let espera = aviso.map_or(0.0, |_| FIN_DEL_AVISO_INICIAL);
+        let tiempo = self.tiempo - espera;
+        if let Some(titulo) = self.itinerario.titulo(self.sector)
+            && (0.0..DURACION_DEL_TITULO).contains(&tiempo)
         {
             let opacidad =
-                1.0 - avance_entre(self.tiempo, DURACION_DEL_TITULO - 1.0, DURACION_DEL_TITULO);
+                1.0 - avance_entre(tiempo, DURACION_DEL_TITULO - 1.0, DURACION_DEL_TITULO);
             let [rojo, verde, azul] = COLOR_DEL_TITULO;
             let color = [rojo, verde, azul, opacidad];
             escena.escribir(Texto::centrado(titulo, Vec2::new(0.0, 0.55), 0.07, color));
@@ -38,44 +43,36 @@ impl Nivel {
         if !self.esta_terminado() {
             return;
         }
-        if self.tiempo >= MOMENTO_DEL_AVISO {
+        if (MOMENTO_DEL_AVISO..MOMENTO_DE_LOS_ROTULOS).contains(&self.tiempo) {
             escena.escribir(Texto::centrado(
-                AVISO_FINAL,
+                self.itinerario.aviso_final(),
                 Vec2::new(0.0, 0.62),
                 0.05,
                 COLOR_DE_ALARMA,
             ));
         }
-        if self.tiempo >= MOMENTO_DE_LOS_ROTULOS {
-            let marcador = format!("PUNTOS: {puntos}");
+    }
+
+    fn escribir_el_aviso_inicial(&self, aviso: &'static str, escena: &mut Escena) {
+        let entra = avance_entre(self.tiempo, INICIO_DEL_AVISO_INICIAL, 1.0);
+        let sale = avance_entre(
+            self.tiempo,
+            FIN_DEL_AVISO_INICIAL - 0.6,
+            FIN_DEL_AVISO_INICIAL,
+        );
+        let opacidad = entra * (1.0 - sale);
+        if opacidad > 0.0 {
+            let [rojo, verde, azul, _] = COLOR_DE_ALARMA;
             escena.escribir(Texto::centrado(
-                NIVEL_COMPLETADO,
-                Vec2::new(0.0, 0.2),
-                0.13,
-                COLOR_DE_VICTORIA,
-            ));
-            escena.escribir(Texto::centrado(
-                &marcador,
-                Vec2::new(0.0, 0.02),
-                0.06,
-                COLOR_DE_VICTORIA,
-            ));
-            escena.escribir(Texto::centrado(
-                AYUDA_PARA_REPETIR,
-                Vec2::new(0.0, -0.12),
-                0.04,
-                COLOR_DE_AYUDA,
+                aviso,
+                Vec2::new(0.0, 0.62),
+                0.05,
+                [rojo, verde, azul, opacidad],
             ));
         }
     }
 
-    fn titulo(&self) -> Option<&'static str> {
-        match self.sector {
-            Sector::Campos => Some(TITULO_DE_CAMPOS),
-            Sector::Silos => Some(TITULO_DE_SILOS),
-            Sector::Cosechadora => Some(TITULO_DE_COSECHADORA),
-            Sector::Incursion => Some(TITULO_DE_INCURSION),
-            Sector::Final => None,
-        }
+    pub fn muestra_los_resultados(&self) -> bool {
+        self.esta_terminado() && self.tiempo >= MOMENTO_DE_LOS_ROTULOS
     }
 }

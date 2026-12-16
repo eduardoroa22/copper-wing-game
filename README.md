@@ -17,8 +17,8 @@ Se construye en público, episodio a episodio, en el canal de YouTube
 
 ## Plataformas
 
-- Windows y Linux (primero). La versión 1.0.0 para Windows está enviada a Microsoft Store, gratis y
-  pendiente de aprobación.
+- Windows y Linux (primero). La versión para Windows está publicada, gratis, en
+  [Microsoft Store](https://apps.microsoft.com/detail/9P5RM6C8GP50).
 - Android (Google Play) más adelante.
 
 ## Tecnología
@@ -45,15 +45,24 @@ cargo run --release
 | Teclado | Mando | Acción |
 |---|---|---|
 | W A S D o flechas | Palanca izquierda o cruceta | Mover la nave |
-| Espacio (mantener) | A | Disparar; en los menús, aceptar |
+| Espacio (tocar) | A | Ráfaga de tres láseres; en los menús, aceptar |
+| Espacio (mantener) | A (mantener) | Tiro cargado teledirigido |
 | Mayús (mantener) | Gatillos traseros | Turbo |
 | Q / E | Botones superiores | Derrape lateral a izquierda o derecha |
+| Doble Q / E | Doble botón superior | Sacacorchos: desvía tiros y gasta las dos cargas de derrape |
+| C | Y | Media vuelta, solo en campo abierto |
 | F | B | Bomba semilla |
+| V | Pulsar la palanca derecha | Misiles |
+| G | Pulsar la palanca izquierda | Drones |
 | Enter | A | Empezar, seguir y volver a volar |
 | W / S o flechas | Cruceta | Elegir en los menús |
 | A / D o flechas | Cruceta | Cambiar volumen y calidad en las opciones |
 | Esc | Start / Select | Pausa; en el título, salir (Select) |
 | F11 | | Pantalla completa |
+
+### Hangar
+
+Las semillas doradas que recoges se guardan entre partidas. En el hangar, desde el título, las cambias por naves nuevas, cada una con su cañón, sus misiles y sus drones.
 
 ### Calidad gráfica
 
@@ -73,8 +82,17 @@ con OpenGL) y Bajo a las virtuales o por software. Para probar, `COPPER_WING_CAL
 
 ### Música
 
-La música no se distribuye en el repositorio. Si existe el archivo `recursos/musica/tema_de_vuelo.ogg`,
-el juego lo reproduce en bucle; si no, suena solo con los efectos.
+La música no se distribuye en el repositorio. El juego busca tres temas en `recursos/musica`:
+`tema_de_vuelo.ogg` (portada, mapa y Verdeluz), `tema_de_aguamansa.ogg` (Aguamansa) y `tema_de_la_drenadora.ogg`
+(su jefe). Los reproduce en bucle y pasa de uno a otro con un fundido. Si falta uno, sigue el que estaba
+sonando; sin ninguno, suena solo con los efectos.
+
+### Efectos de sonido
+
+Los efectos de `recursos/sonidos` se generan con [MOSS-SoundEffect v2.0](https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0)
+(Apache 2.0) en Google Colab. El cuaderno `herramientas/sonidos/efectos_de_sonido.ipynb` instala el modelo y
+guarda varias tomas de cada pedido; de ahí se elige, recorta y nivela cada archivo. El juego no sintetiza sonidos:
+qué efecto acompaña a cada suceso está en `codigo/juego/catalogo_de_sonidos.rs`.
 
 ### Ensayo de dificultad
 
@@ -116,7 +134,7 @@ cargo run --release
 ### Paquete para Microsoft Store
 
 `herramientas/tienda/empaquetar.ps1` compila el juego y deja el paquete MSIX sin firmar en `target/tienda/`.
-Necesita Windows, Python, el tema `recursos/musica/tema_de_vuelo.ogg` y las herramientas `makeappx` y
+Necesita Windows, Python, los tres temas de `recursos/musica` y las herramientas `makeappx` y
 `makepri` del SDK de Windows:
 
 ```powershell
@@ -155,8 +173,10 @@ conservando el aviso de licencia.
 
 Las contribuciones que envíes se publican bajo esas mismas dos licencias, salvo que digas lo contrario.
 
-### Gráficos y modelos 3D
+### Gráficos, modelos 3D y efectos de sonido
 
-Los modelos, texturas y animaciones de `recursos/` se publican bajo
+Los modelos, texturas, animaciones y efectos de sonido de `recursos/` se publican bajo
 [Creative Commons Atribución 4.0 (CC BY 4.0)](LICENSE-RECURSOS): puedes usarlos, modificarlos y
 venderlos, también en proyectos comerciales, citando «Ala de Cobre / Copper Wing, de Eduardo Roa».
+
+La música no entra en esa licencia: se creó con Google Flow Music y solo se distribuye como parte del juego.

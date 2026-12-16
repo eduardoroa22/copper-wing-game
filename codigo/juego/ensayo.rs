@@ -4,8 +4,8 @@ use super::simulacion::Simulacion;
 use super::sucesos::Suceso;
 
 const CUADRO: f32 = 1.0 / 60.0;
-const DURACION_MAXIMA: f32 = 600.0;
-const PARTIDAS_POR_DESTREZA: u32 = 30;
+const DURACION_MAXIMA: f32 = 780.0;
+const PARTIDAS_POR_DESTREZA: u32 = 120;
 
 #[derive(Default)]
 struct Resumen {
@@ -36,6 +36,15 @@ struct Resumen {
     golpes_en_la_incursion: f32,
     roces_heroicos: f32,
     engranajes_atascados: f32,
+    desgranadoras: f32,
+    empacadoras: f32,
+    escotillas: f32,
+    tolvas: f32,
+    pacas: f32,
+    cargados: f32,
+    cosechas: f32,
+    combo: f32,
+    precision: f32,
 }
 
 fn contar(sucesos: &[Suceso], buscado: Suceso) -> f32 {
@@ -75,9 +84,15 @@ fn jugar_una_partida(destreza: Destreza, semilla: u32, resumen: &mut Resumen) {
         resumen.silos_rotos += contar(&sucesos, Suceso::SiloRoto);
         resumen.semillas += contar(&sucesos, Suceso::SemillaRecogida);
         resumen.bidones += contar(&sucesos, Suceso::BidonRecogido);
+        resumen.cargados += contar(&sucesos, Suceso::TiroCargado);
+        resumen.cosechas += sucesos
+            .iter()
+            .filter(|suceso| matches!(suceso, Suceso::Cosecha(_)))
+            .count() as f32;
         resumen.espantapajaros += contar(&sucesos, Suceso::EspantapajarosDerribado);
         resumen.fumigadores += contar(&sucesos, Suceso::FumigadorDerribado)
             + contar(&sucesos, Suceso::FumigadorDerribadoATiempo);
+        anotar_la_flota(&sucesos, resumen);
         if sucesos.contains(&Suceso::JefeAparece) && llegada_del_trillador.is_none() {
             llegada_del_trillador = Some(tiempo);
             resumen.vieron_al_trillador += 1.0;
@@ -101,6 +116,9 @@ fn jugar_una_partida(destreza: Destreza, semilla: u32, resumen: &mut Resumen) {
             llegada_de_la_cosechadora = Some(f32::NAN);
         }
     }
+    let estadisticas = simulacion.estadisticas;
+    resumen.combo += estadisticas.combo_maximo as f32;
+    resumen.precision += estadisticas.precision();
     resumen.partidas += 1.0;
     resumen.segundos += tiempo;
     if completo {
@@ -122,6 +140,14 @@ fn anotar_la_incursion(sucesos: &[Suceso], dentro: &mut bool, resumen: &mut Resu
         resumen.completaron_la_incursion += 1.0;
         *dentro = false;
     }
+}
+
+fn anotar_la_flota(sucesos: &[Suceso], resumen: &mut Resumen) {
+    resumen.desgranadoras += contar(sucesos, Suceso::DesgranadoraDerribada);
+    resumen.empacadoras += contar(sucesos, Suceso::EmpacadoraDerribada);
+    resumen.escotillas += contar(sucesos, Suceso::EscotillaRota);
+    resumen.tolvas += contar(sucesos, Suceso::TolvaDerribada);
+    resumen.pacas += contar(sucesos, Suceso::PacaDeshecha);
 }
 
 fn resumen_abierto(llegada: Option<f32>) -> bool {
@@ -162,6 +188,14 @@ fn informar(destreza: Destreza, resumen: &Resumen) {
         promedio(resumen.fumigadores, partidas),
     );
     println!(
+        "  flota por partida: desgranadoras {:.1} | empacadoras {:.1} | escotillas {:.1} | tolvas {:.1} | pacas {:.1}",
+        promedio(resumen.desgranadoras, partidas),
+        promedio(resumen.empacadoras, partidas),
+        promedio(resumen.escotillas, partidas),
+        promedio(resumen.tolvas, partidas),
+        promedio(resumen.pacas, partidas),
+    );
+    println!(
         "  trillador: lo ven {:.0} % | lo derriban {:.0} % | tardan {:.0} s",
         100.0 * promedio(resumen.vieron_al_trillador, partidas),
         100.0 * promedio(resumen.derribaron_al_trillador, partidas),
@@ -178,6 +212,13 @@ fn informar(destreza: Destreza, resumen: &Resumen) {
             resumen.segundos_contra_la_cosechadora,
             resumen.vencieron_a_la_cosechadora
         ),
+    );
+    println!(
+        "  carga por partida: tiros {:.1} | cosechas {:.1} | mejor combo {:.1} | precision {:.0} %",
+        promedio(resumen.cargados, partidas),
+        promedio(resumen.cosechas, partidas),
+        promedio(resumen.combo, partidas),
+        100.0 * promedio(resumen.precision, partidas),
     );
     let por_ciento = |valor: f32| 100.0 * promedio(valor, partidas);
     println!(

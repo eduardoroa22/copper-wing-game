@@ -5,8 +5,12 @@ use crate::motor::{Calidad, Entrada, Escena, Tecla, Texto, guardar_texto, leer_t
 const ARCHIVO_DE_OPCIONES: &str = "opciones.txt";
 const NIVEL_MAXIMO: u32 = 10;
 const NIVEL_INICIAL: u32 = 8;
-const RENGLONES: usize = 6;
-const SEPARACION_DE_RENGLONES: f32 = 0.1;
+const RENGLONES: usize = 8;
+const SENSIBILIDAD_INICIAL: u32 = 100;
+const SENSIBILIDAD_MINIMA: u32 = 50;
+const SENSIBILIDAD_MAXIMA: u32 = 150;
+const PASO_DE_SENSIBILIDAD: i32 = 10;
+const SEPARACION_DE_RENGLONES: f32 = 0.09;
 const TECLAS_ARRIBA: [Tecla; 2] = [Tecla::KeyW, Tecla::ArrowUp];
 const TECLAS_ABAJO: [Tecla; 2] = [Tecla::KeyS, Tecla::ArrowDown];
 const TECLAS_IZQUIERDA: [Tecla; 2] = [Tecla::KeyA, Tecla::ArrowLeft];
@@ -33,6 +37,8 @@ pub enum Cambio {
     PantallaCompleta(bool),
     Calidad(Option<Calidad>),
     EfectosDeVelocidad(bool),
+    Sensibilidad,
+    DisparoContinuo(bool),
     Volver,
 }
 
@@ -44,6 +50,8 @@ pub struct Opciones {
     pub calidad: Option<Calidad>,
     pub calidad_en_uso: Option<Calidad>,
     pub efectos_de_velocidad: bool,
+    pub sensibilidad: u32,
+    pub disparo_continuo: bool,
     seleccion: usize,
 }
 
@@ -69,6 +77,10 @@ impl Opciones {
         self.efectos as f32 / NIVEL_MAXIMO as f32
     }
 
+    pub fn factor_de_sensibilidad(&self) -> f32 {
+        self.sensibilidad as f32 / 100.0
+    }
+
     pub fn actualizar(&mut self, entrada: &Entrada) -> Cambio {
         if entrada.fue_pulsada(Tecla::Escape) {
             return Cambio::Volver;
@@ -87,8 +99,8 @@ impl Opciones {
         }
         if alguna(entrada, &TECLAS_PARA_ACEPTAR) {
             return match self.seleccion {
-                2..=4 => self.cambiar(1),
-                5 => Cambio::Volver,
+                2..=4 | 6 => self.cambiar(1),
+                7 => Cambio::Volver,
                 _ => Cambio::Nada,
             };
         }
@@ -107,11 +119,13 @@ impl Opciones {
                 nombre_de_calidad(self.calidad, self.calidad_en_uso)
             ),
             format!("EFECTOS DE VELOCIDAD  < {velocidad} >"),
+            format!("SENSIBILIDAD DE LA MIRA  < {:>3} % >", self.sensibilidad),
+            format!("DISPARO CONTINUO  < {} >", si_o_no(self.disparo_continuo)),
             "VOLVER".to_string(),
         ];
         escena.escribir(Texto::centrado(
             "OPCIONES",
-            Vec2::new(0.0, 0.3),
+            Vec2::new(0.0, 0.35),
             0.1,
             COLOR_DEL_TITULO,
         ));
@@ -121,7 +135,7 @@ impl Opciones {
             } else {
                 COLOR_NORMAL
             };
-            let altura = 0.12 - numero as f32 * SEPARACION_DE_RENGLONES;
+            let altura = 0.2 - numero as f32 * SEPARACION_DE_RENGLONES;
             if numero == self.seleccion {
                 escena.interfaz.resaltar_renglon(altura, 0.055);
             }
@@ -134,7 +148,7 @@ impl Opciones {
         }
         escena.escribir(Texto::centrado(
             AYUDA,
-            Vec2::new(0.0, -0.55),
+            Vec2::new(0.0, -0.6),
             0.035,
             COLOR_DE_AYUDA,
         ));
@@ -148,6 +162,8 @@ impl Opciones {
             calidad: None,
             calidad_en_uso: None,
             efectos_de_velocidad: true,
+            sensibilidad: SENSIBILIDAD_INICIAL,
+            disparo_continuo: false,
             seleccion: 0,
         }
     }
@@ -162,6 +178,8 @@ impl Opciones {
                 "pantalla_completa" => opciones.pantalla_completa = valor == "si",
                 "calidad" => opciones.calidad = Calidad::desde_clave(valor),
                 "efectos_de_velocidad" => opciones.efectos_de_velocidad = valor != "no",
+                "sensibilidad" => opciones.sensibilidad = leer_sensibilidad(valor),
+                "disparo_continuo" => opciones.disparo_continuo = valor == "si",
                 _ => {}
             }
         }
@@ -169,16 +187,13 @@ impl Opciones {
     }
 
     fn a_texto(&self) -> String {
-        let pantalla = if self.pantalla_completa { "si" } else { "no" };
+        let pantalla = si_o_no_guardado(self.pantalla_completa);
         let calidad = self.calidad.map_or(CALIDAD_AUTOMATICA, Calidad::clave);
-        let velocidad = if self.efectos_de_velocidad {
-            "si"
-        } else {
-            "no"
-        };
+        let velocidad = si_o_no_guardado(self.efectos_de_velocidad);
+        let continuo = si_o_no_guardado(self.disparo_continuo);
         format!(
-            "musica={}\nefectos={}\npantalla_completa={pantalla}\ncalidad={calidad}\nefectos_de_velocidad={velocidad}\n",
-            self.musica, self.efectos
+            "musica={}\nefectos={}\npantalla_completa={pantalla}\ncalidad={calidad}\nefectos_de_velocidad={velocidad}\nsensibilidad={}\ndisparo_continuo={continuo}\n",
+            self.musica, self.efectos, self.sensibilidad
         )
     }
 
@@ -199,6 +214,17 @@ impl Opciones {
                 self.efectos_de_velocidad = !self.efectos_de_velocidad;
                 return Cambio::EfectosDeVelocidad(self.efectos_de_velocidad);
             }
+            5 => {
+                self.sensibilidad = self
+                    .sensibilidad
+                    .saturating_add_signed(paso * PASO_DE_SENSIBILIDAD)
+                    .clamp(SENSIBILIDAD_MINIMA, SENSIBILIDAD_MAXIMA);
+                return Cambio::Sensibilidad;
+            }
+            6 => {
+                self.disparo_continuo = !self.disparo_continuo;
+                return Cambio::DisparoContinuo(self.disparo_continuo);
+            }
             _ => return Cambio::Nada,
         }
         Cambio::Volumenes
@@ -207,6 +233,10 @@ impl Opciones {
 
 fn si_o_no(valor: bool) -> &'static str {
     if valor { "SÍ" } else { "NO" }
+}
+
+fn si_o_no_guardado(valor: bool) -> &'static str {
+    if valor { "si" } else { "no" }
 }
 
 fn nombre_de_calidad(calidad: Option<Calidad>, en_uso: Option<Calidad>) -> String {
@@ -226,6 +256,14 @@ fn calidad_vecina(calidad: Option<Calidad>, paso: i32) -> Option<Calidad> {
     PREFERENCIAS_DE_CALIDAD[(actual + paso).rem_euclid(total) as usize]
 }
 
+fn leer_sensibilidad(valor: &str) -> u32 {
+    valor
+        .parse::<u32>()
+        .map_or(SENSIBILIDAD_INICIAL, |sensibilidad| {
+            sensibilidad.clamp(SENSIBILIDAD_MINIMA, SENSIBILIDAD_MAXIMA)
+        })
+}
+
 fn leer_nivel(valor: &str, respaldo: u32) -> u32 {
     valor
         .parse::<u32>()
@@ -233,66 +271,5 @@ fn leer_nivel(valor: &str, respaldo: u32) -> u32 {
 }
 
 #[cfg(test)]
-mod pruebas {
-    use super::{Cambio, NIVEL_INICIAL, NIVEL_MAXIMO, Opciones};
-    use crate::motor::{Calidad, Entrada, Tecla};
-
-    fn pulsar(opciones: &mut Opciones, tecla: Tecla) -> Cambio {
-        let mut entrada = Entrada::default();
-        entrada.pulsar(tecla);
-        opciones.actualizar(&entrada)
-    }
-
-    #[test]
-    fn lo_guardado_se_vuelve_a_leer_igual() {
-        let mut opciones = Opciones::por_defecto();
-        opciones.musica = 3;
-        opciones.pantalla_completa = true;
-        assert_eq!(Opciones::desde_texto(&opciones.a_texto()), opciones);
-        opciones.calidad = Some(Calidad::Medio);
-        opciones.efectos_de_velocidad = false;
-        assert_eq!(Opciones::desde_texto(&opciones.a_texto()), opciones);
-    }
-
-    #[test]
-    fn un_archivo_roto_deja_los_valores_por_defecto() {
-        let opciones = Opciones::desde_texto("musica=mucha\nefectos=99\nbasura");
-        assert_eq!(opciones.musica, NIVEL_INICIAL);
-        assert_eq!(opciones.efectos, NIVEL_MAXIMO);
-    }
-
-    #[test]
-    fn el_menu_cambia_volumenes_sin_salirse_y_alterna_la_pantalla() {
-        let mut opciones = Opciones::por_defecto();
-        for _ in 0..5 {
-            pulsar(&mut opciones, Tecla::KeyD);
-        }
-        assert_eq!(opciones.musica, NIVEL_MAXIMO);
-        pulsar(&mut opciones, Tecla::ArrowDown);
-        assert_eq!(pulsar(&mut opciones, Tecla::KeyA), Cambio::Volumenes);
-        assert_eq!(opciones.efectos, NIVEL_INICIAL - 1);
-        pulsar(&mut opciones, Tecla::ArrowDown);
-        assert_eq!(
-            pulsar(&mut opciones, Tecla::Enter),
-            Cambio::PantallaCompleta(true)
-        );
-        pulsar(&mut opciones, Tecla::ArrowDown);
-        assert_eq!(
-            pulsar(&mut opciones, Tecla::KeyA),
-            Cambio::Calidad(Some(Calidad::Ultra))
-        );
-        assert_eq!(pulsar(&mut opciones, Tecla::KeyD), Cambio::Calidad(None));
-        assert_eq!(
-            pulsar(&mut opciones, Tecla::Enter),
-            Cambio::Calidad(Some(Calidad::Bajo))
-        );
-        pulsar(&mut opciones, Tecla::ArrowDown);
-        assert_eq!(
-            pulsar(&mut opciones, Tecla::Enter),
-            Cambio::EfectosDeVelocidad(false)
-        );
-        pulsar(&mut opciones, Tecla::ArrowDown);
-        assert_eq!(pulsar(&mut opciones, Tecla::Enter), Cambio::Volver);
-        assert_eq!(pulsar(&mut opciones, Tecla::Escape), Cambio::Volver);
-    }
-}
+#[path = "pruebas_de_opciones.rs"]
+mod pruebas;

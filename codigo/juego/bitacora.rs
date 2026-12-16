@@ -4,6 +4,7 @@ pub enum Origen {
     Embestida,
     Tiro,
     ObstaculoInterior,
+    Agua,
 }
 
 #[derive(Default, Clone, Copy)]
@@ -12,6 +13,7 @@ pub struct Bitacora {
     pub golpes_de_embestida: u32,
     pub golpes_de_tiro: u32,
     pub golpes_de_obstaculo: u32,
+    pub golpes_de_agua: u32,
 }
 
 impl Bitacora {
@@ -21,6 +23,7 @@ impl Bitacora {
             Origen::Embestida => &mut self.golpes_de_embestida,
             Origen::Tiro => &mut self.golpes_de_tiro,
             Origen::ObstaculoInterior => &mut self.golpes_de_obstaculo,
+            Origen::Agua => &mut self.golpes_de_agua,
         };
         *contador += 1;
     }

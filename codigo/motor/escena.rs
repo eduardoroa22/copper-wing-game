@@ -1,8 +1,13 @@
 use glam::{Mat4, Vec2, Vec3};
 
+use super::agua::Agua;
 use super::animacion::Actuacion;
+use super::cielo::Cielo;
+use super::cinta::Cinta;
 use super::ilustracion::{Astro, Ilustracion};
 use super::malla::Instancia;
+use super::pluma::Pluma;
+use super::radar::Radar;
 use super::resalte::Resalte;
 use super::resplandor::Resplandor;
 use super::superposiciones::{Mira, Secuestro};
@@ -19,6 +24,8 @@ pub struct Ambiente {
     pub tormenta: f32,
     pub banco_de_niebla: f32,
     pub interior: f32,
+    pub cielo: Cielo,
+    pub agua: Option<Agua>,
 }
 
 impl Default for Ambiente {
@@ -30,6 +37,8 @@ impl Default for Ambiente {
             tormenta: 0.0,
             banco_de_niebla: 0.0,
             interior: 0.0,
+            cielo: Cielo::default(),
+            agua: None,
         }
     }
 }
@@ -55,10 +64,13 @@ pub struct Interfaz {
     pub bruma: f32,
     pub flanco: f32,
     pub altura_del_flanco: f32,
+    pub retaguardia: f32,
+    pub lado_de_retaguardia: f32,
     pub secuestro: Option<Secuestro>,
     pub lineas_de_velocidad: f32,
     pub calor_ambiental: f32,
     pub tiempo_de_efectos: f32,
+    pub radar: Option<Radar>,
 }
 
 const CENTRO_DEL_RENGLON: f32 = 0.6;
@@ -113,6 +125,8 @@ pub struct Escena {
     instancias: Vec<(IdModelo, Instancia)>,
     animados: Vec<Animado>,
     resplandores: Vec<Resplandor>,
+    cintas: Vec<Cinta>,
+    plumas: Vec<Pluma>,
 }
 
 impl Escena {
@@ -120,6 +134,8 @@ impl Escena {
         self.instancias.clear();
         self.animados.clear();
         self.resplandores.clear();
+        self.cintas.clear();
+        self.plumas.clear();
         self.textos.clear();
         self.retrato = None;
         self.astro = None;
@@ -213,6 +229,22 @@ impl Escena {
 
     pub fn resplandores(&self) -> &[Resplandor] {
         &self.resplandores
+    }
+
+    pub fn agregar_cinta(&mut self, cinta: Cinta) {
+        self.cintas.push(cinta);
+    }
+
+    pub fn cintas(&self) -> &[Cinta] {
+        &self.cintas
+    }
+
+    pub fn agregar_pluma(&mut self, pluma: Pluma) {
+        self.plumas.push(pluma);
+    }
+
+    pub fn plumas(&self) -> &[Pluma] {
+        &self.plumas
     }
 
     pub fn instancias_de(&self, modelo: IdModelo) -> Vec<Instancia> {

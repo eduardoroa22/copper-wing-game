@@ -4,6 +4,7 @@ use wgpu::util::{BufferInitDescriptor, DeviceExt};
 
 use super::Camara;
 use super::escena::{Interfaz, Panel, Transmision};
+use super::radar::DatosDelRadar;
 use super::superposiciones::{Mira, Secuestro};
 use super::tablero::escala_del_tablero;
 use super::tuberias;
@@ -29,6 +30,8 @@ struct DatosDeInterfaz {
     secuestro: [f32; 4],
     incursion: [f32; 4],
     radio: [f32; 4],
+    retaguardia: [f32; 4],
+    radar: DatosDelRadar,
 }
 
 pub struct CapaDeInterfaz {
@@ -79,6 +82,17 @@ fn datos_de(interfaz: &Interfaz, aspecto: f32, camara: &Camara) -> DatosDeInterf
             interfaz.tiempo_de_efectos,
             0.0,
         ],
+        retaguardia: if interfaz.oculta_indicadores {
+            [0.0; 4]
+        } else {
+            [interfaz.retaguardia, interfaz.lado_de_retaguardia, 0.0, 0.0]
+        },
+        radar: match &interfaz.radar {
+            Some(radar) if !interfaz.oculta_indicadores => {
+                DatosDelRadar::desde(radar, camara.vista_proyeccion(aspecto))
+            }
+            _ => DatosDelRadar::zeroed(),
+        },
         ..DatosDeInterfaz::zeroed()
     };
     let datos = match &interfaz.mira {

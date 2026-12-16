@@ -1,15 +1,18 @@
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 
 use kira::sound::static_sound::{StaticSoundData, StaticSoundHandle, StaticSoundSettings};
 use kira::{AudioManager, AudioManagerSettings, DefaultBackend, Frame, Tween};
 
-use super::recursos::ruta_de_musica;
-use crate::utilidades::FRECUENCIA_DE_MUESTREO;
+use super::recursos::{ruta_de_musica, ruta_de_sonido};
 
 const VOLUMEN_DE_LA_MUSICA_EN_DECIBELIOS: f32 = -11.0;
 const TRANSICION_DE_UN_BUCLE: f32 = 0.2;
+const FUNDIDO_ENTRE_TEMAS: f32 = 1.5;
 const SILENCIO_EN_DECIBELIOS: f32 = -60.0;
+const RITMO_DEL_SILENCIO: u32 = 44_100;
+const VARIACIONES: [f64; 7] = [1.0, 0.97, 1.03, 0.985, 1.02, 0.96, 1.01];
 const NIVEL_INAUDIBLE: f32 = 0.001;
 
 #[derive(Clone, Copy)]
@@ -22,9 +25,12 @@ pub struct Altavoz {
     salida: Option<AudioManager<DefaultBackend>>,
     sonidos: Vec<StaticSoundData>,
     bucles: Vec<StaticSoundHandle>,
+    temas: HashMap<&'static str, StaticSoundData>,
+    tema: Option<&'static str>,
     musica: Option<StaticSoundHandle>,
     nivel_de_musica: f32,
     nivel_de_efectos: f32,
+    turno: usize,
 }
 
 impl Altavoz {
@@ -33,18 +39,29 @@ impl Altavoz {
             salida: AudioManager::new(AudioManagerSettings::default()).ok(),
             sonidos: Vec::new(),
             bucles: Vec::new(),
+            temas: HashMap::new(),
+            tema: None,
             musica: None,
             nivel_de_musica: 1.0,
             nivel_de_efectos: 1.0,
+            turno: 0,
         }
     }
 
-    pub fn registrar(&mut self, onda: &[f32]) -> IdSonido {
-        self.guardar(onda, StaticSoundSettings::new())
+    pub fn cargar(&mut self, nombre: &str) -> IdSonido {
+        self.cargar_con(nombre, StaticSoundSettings::new())
     }
 
-    pub fn registrar_bucle(&mut self, onda: &[f32]) -> IdSonido {
-        self.guardar(onda, StaticSoundSettings::new().loop_region(..))
+    pub fn cargar_bucle(&mut self, nombre: &str) -> IdSonido {
+        self.cargar_con(nombre, StaticSoundSettings::new().loop_region(..))
+    }
+
+    fn cargar_con(&mut self, nombre: &str, ajustes: StaticSoundSettings) -> IdSonido {
+        let Ok(leido) = StaticSoundData::from_file(ruta_de_sonido(nombre)) else {
+            return self.guardar_silencio();
+        };
+        self.sonidos.push(leido.with_settings(ajustes));
+        IdSonido(self.sonidos.len() - 1)
     }
 
     pub fn fijar_niveles(&mut self, musica: f32, efectos: f32) {
@@ -52,7 +69,7 @@ impl Altavoz {
         self.nivel_de_efectos = efectos;
         let volumen = VOLUMEN_DE_LA_MUSICA_EN_DECIBELIOS + decibelios(musica);
         if let Some(manejo) = &mut self.musica {
-            manejo.set_volume(volumen, transicion());
+            manejo.set_volume(volumen, transicion(TRANSICION_DE_UN_BUCLE));
         }
     }
 
@@ -70,47 +87,62 @@ impl Altavoz {
             return;
         };
         let volumen = volumen + decibelios(self.nivel_de_efectos);
-        manejo.set_volume(volumen, transicion());
-        manejo.set_playback_rate(ritmo, transicion());
+        manejo.set_volume(volumen, transicion(TRANSICION_DE_UN_BUCLE));
+        manejo.set_playback_rate(ritmo, transicion(TRANSICION_DE_UN_BUCLE));
     }
 
     pub fn reproducir(&mut self, sonido: IdSonido) {
         let (Some(salida), Some(datos)) = (&mut self.salida, self.sonidos.get(sonido.0)) else {
             return;
         };
-        let _ = salida.play(datos.volume(decibelios(self.nivel_de_efectos)));
+        self.turno = (self.turno + 1) % VARIACIONES.len();
+        let variado = datos
+            .volume(decibelios(self.nivel_de_efectos))
+            .playback_rate(VARIACIONES[self.turno]);
+        let _ = salida.play(variado);
     }
 
-    pub fn sonar_musica(&mut self, nombre: &str) -> bool {
-        let (Some(salida), Ok(musica)) = (
-            &mut self.salida,
-            StaticSoundData::from_file(ruta_de_musica(nombre)),
-        ) else {
-            return false;
+    pub fn cargar_tema(&mut self, nombre: &'static str) {
+        if let Ok(leido) = StaticSoundData::from_file(ruta_de_musica(nombre)) {
+            self.temas.insert(nombre, leido.loop_region(..));
+        }
+    }
+
+    pub fn sonar_tema(&mut self, nombre: &'static str) {
+        if self.tema == Some(nombre) {
+            return;
+        }
+        let (Some(salida), Some(musica)) = (&mut self.salida, self.temas.get(nombre)) else {
+            return;
         };
         let volumen = VOLUMEN_DE_LA_MUSICA_EN_DECIBELIOS + decibelios(self.nivel_de_musica);
-        let Ok(manejo) = salida.play(musica.loop_region(..).volume(volumen)) else {
-            return false;
+        let entrada = self
+            .musica
+            .is_some()
+            .then(|| transicion(FUNDIDO_ENTRE_TEMAS));
+        let Ok(nueva) = salida.play(musica.volume(volumen).fade_in_tween(entrada)) else {
+            return;
         };
-        self.musica = Some(manejo);
-        true
+        if let Some(mut anterior) = self.musica.replace(nueva) {
+            anterior.stop(transicion(FUNDIDO_ENTRE_TEMAS));
+        }
+        self.tema = Some(nombre);
     }
 
-    fn guardar(&mut self, onda: &[f32], ajustes: StaticSoundSettings) -> IdSonido {
-        let cuadros: Arc<[Frame]> = onda.iter().map(|valor| Frame::from_mono(*valor)).collect();
+    fn guardar_silencio(&mut self) -> IdSonido {
         self.sonidos.push(StaticSoundData {
-            sample_rate: FRECUENCIA_DE_MUESTREO,
-            frames: cuadros,
-            settings: ajustes,
+            sample_rate: RITMO_DEL_SILENCIO,
+            frames: Arc::from([Frame::ZERO]),
+            settings: StaticSoundSettings::new(),
             slice: None,
         });
         IdSonido(self.sonidos.len() - 1)
     }
 }
 
-fn transicion() -> Tween {
+fn transicion(segundos: f32) -> Tween {
     Tween {
-        duration: Duration::from_secs_f32(TRANSICION_DE_UN_BUCLE),
+        duration: Duration::from_secs_f32(segundos),
         ..Default::default()
     }
 }

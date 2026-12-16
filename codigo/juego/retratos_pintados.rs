@@ -2,7 +2,8 @@ use std::f32::consts::TAU;
 
 use glam::Vec2;
 
-use super::gestos::Gesto;
+use super::boca::Boca;
+use super::gestos::{Gesto, GestoDeMateo, GestoDeRo};
 use super::laminas::cargar_si_existe;
 use super::radio::MARCO_DEL_RETRATO;
 use super::transmisiones::{Hablante, Semblante};
@@ -20,12 +21,16 @@ const DERIVA_DE_BRUJULA: f32 = 0.005;
 const PERIODO_DE_LA_DERIVA: f32 = 4.6;
 const DURACION_DEL_FUNDIDO: f32 = 0.25;
 const RECORTE_DE_RO: [f32; 4] = [0.04, 0.0, 0.88, 0.84];
+const ZOOM_AL_HABLAR: f32 = 0.018;
 const IMAGEN_ENTERA: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
 
 #[derive(Clone, Copy, Default)]
 pub struct RetratosPintados {
     ro: [Option<IdIlustracion>; 4],
     brujula: [Option<IdIlustracion>; 4],
+    mateo: [Option<IdIlustracion>; 4],
+    bocas_de_ro: [[Option<IdIlustracion>; 3]; 4],
+    bocas_de_mateo: [[Option<IdIlustracion>; 3]; 4],
 }
 
 impl RetratosPintados {
@@ -33,6 +38,14 @@ impl RetratosPintados {
         let mut retratos = Self::default();
         for gesto in Gesto::todos() {
             *retratos.casilla(gesto) = cargar_si_existe(almacen, &archivo_de(gesto));
+            for boca in Boca::TODAS
+                .into_iter()
+                .filter(|boca| *boca != boca_natural(gesto))
+            {
+                if let Some(casilla) = retratos.casilla_de_la_boca(gesto, boca) {
+                    *casilla = cargar_si_existe(almacen, &archivo_de_la_boca(gesto, boca));
+                }
+            }
         }
         retratos
     }
@@ -43,9 +56,13 @@ impl RetratosPintados {
     }
 
     pub fn ilustraciones(&self, semblante: &Semblante) -> Option<Vec<Ilustracion>> {
-        let actual = self.de(semblante.gesto)?;
+        let quieto = self.de(semblante.gesto)?;
+        let actual = self
+            .hablando(semblante.gesto, semblante.boca)
+            .unwrap_or(quieto);
         let hablante = semblante.gesto.hablante();
         let (zoom, desplazamiento) = vida_del_retrato(hablante, semblante.reloj);
+        let zoom = zoom + impulso_al_hablar(hablante, semblante.boca);
         let base = Ilustracion {
             zoom,
             desplazamiento,
@@ -57,7 +74,7 @@ impl RetratosPintados {
             .anterior
             .filter(|_| fundido < 1.0)
             .and_then(|gesto| self.de(gesto))
-            .filter(|id| *id != actual);
+            .filter(|id| *id != quieto);
         Some(match previa {
             Some(id) => vec![
                 Ilustracion { id, ..base },
@@ -74,6 +91,27 @@ impl RetratosPintados {
         match gesto {
             Gesto::Ro(gesto) => self.ro[gesto as usize],
             Gesto::Brujula(gesto) => self.brujula[gesto as usize],
+            Gesto::Mateo(gesto) => self.mateo[gesto as usize],
+        }
+    }
+
+    fn hablando(&self, gesto: Gesto, boca: Boca) -> Option<IdIlustracion> {
+        match gesto {
+            Gesto::Ro(gesto) => self.bocas_de_ro[gesto as usize][boca as usize],
+            Gesto::Mateo(gesto) => self.bocas_de_mateo[gesto as usize][boca as usize],
+            Gesto::Brujula(_) => None,
+        }
+    }
+
+    fn casilla_de_la_boca(
+        &mut self,
+        gesto: Gesto,
+        boca: Boca,
+    ) -> Option<&mut Option<IdIlustracion>> {
+        match gesto {
+            Gesto::Ro(gesto) => Some(&mut self.bocas_de_ro[gesto as usize][boca as usize]),
+            Gesto::Mateo(gesto) => Some(&mut self.bocas_de_mateo[gesto as usize][boca as usize]),
+            Gesto::Brujula(_) => None,
         }
     }
 
@@ -81,6 +119,7 @@ impl RetratosPintados {
         match gesto {
             Gesto::Ro(gesto) => &mut self.ro[gesto as usize],
             Gesto::Brujula(gesto) => &mut self.brujula[gesto as usize],
+            Gesto::Mateo(gesto) => &mut self.mateo[gesto as usize],
         }
     }
 }
@@ -93,10 +132,36 @@ fn archivo_de(gesto: Gesto) -> String {
     )
 }
 
+fn boca_natural(gesto: Gesto) -> Boca {
+    match gesto {
+        Gesto::Ro(GestoDeRo::Decidida | GestoDeRo::Alerta) | Gesto::Mateo(GestoDeMateo::Herido) => {
+            Boca::Media
+        }
+        Gesto::Mateo(GestoDeMateo::Apurado | GestoDeMateo::Risa) => Boca::Abierta,
+        _ => Boca::Cerrada,
+    }
+}
+
+fn archivo_de_la_boca(gesto: Gesto, boca: Boca) -> String {
+    format!(
+        "retrato_{}_{}_{}.jpg",
+        gesto.nombre_del_hablante(),
+        gesto.nombre(),
+        boca.nombre()
+    )
+}
+
+fn impulso_al_hablar(hablante: Hablante, boca: Boca) -> f32 {
+    match hablante {
+        Hablante::Brujula => ZOOM_AL_HABLAR * boca as u8 as f32 * 0.5,
+        Hablante::Ro | Hablante::Mateo => 0.0,
+    }
+}
+
 fn recorte_de(hablante: Hablante) -> [f32; 4] {
     match hablante {
         Hablante::Ro => RECORTE_DE_RO,
-        Hablante::Brujula => IMAGEN_ENTERA,
+        Hablante::Brujula | Hablante::Mateo => IMAGEN_ENTERA,
     }
 }
 
@@ -106,7 +171,7 @@ fn onda(reloj: f32, periodo: f32) -> f32 {
 
 fn vida_del_retrato(hablante: Hablante, reloj: f32) -> (f32, Vec2) {
     match hablante {
-        Hablante::Ro => {
+        Hablante::Ro | Hablante::Mateo => {
             let respiracion = 0.5 - 0.5 * (reloj * TAU / PERIODO_DE_LA_RESPIRACION).cos();
             let vaiven = VAIVEN_DE_RO * onda(reloj, PERIODO_DEL_VAIVEN);
             (

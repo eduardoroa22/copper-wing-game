@@ -1,7 +1,20 @@
+use super::guion_de_aguamansa::{
+    ACHICADORA, ACHICADORA_ROTA, BAGRE, ESCLUSAS, LLEGADA_A_AGUAMANSA, TRASPLANTADORA,
+};
+use super::guion_de_la_arena::{CAMPO_DESPEJADO, LLEGADA, PERIMETRO, RUMBO_LIBRE};
+use super::guion_de_la_drenadora::{
+    DEPOSITO, FINAL_DE_AGUAMANSA, LAGUNA, OLA, PATAS, VALVULA_TRABADA,
+};
 use super::guion_de_la_incursion::{CAMARA, DIENTE_TRABADO, FUGA, INCURSION, SUCCION};
-use crate::juego::gestos::Gesto;
+use super::guion_de_los_ataques::{CONTACTO_A_LAS_SEIS, EMPACADORA, TOLVA, TOLVA_DERRIBADA};
+use super::guion_del_asedio::{HAZ, TAMBOR, TAMBOR_FRENADO};
+use super::guion_del_rescate::{
+    AUXILIO, DESGRANADORA, DESPEDIDA, MINAS, RETIRADA, SALVADO, TERRAZAS_LIMPIAS,
+};
+use super::guion_del_trillador::{NUCLEO_ABIERTO, PUAS, TRILLADOR};
 use crate::juego::gestos::GestoDeBrujula::{self, Azul, Roja, Verde};
 use crate::juego::gestos::GestoDeRo::{self, Alerta, Decidida, Sonrisa};
+use crate::juego::gestos::{Gesto, GestoDeMateo};
 
 pub struct Frase {
     pub momento: f32,
@@ -33,7 +46,15 @@ pub(super) const fn ro_con(momento: f32, gesto: GestoDeRo, texto: &'static str) 
     }
 }
 
-pub const TUTORIAL: [Frase; 8] = [
+pub(super) const fn mateo_con(momento: f32, gesto: GestoDeMateo, texto: &'static str) -> Frase {
+    Frase {
+        momento,
+        gesto: Gesto::Mateo(gesto),
+        texto,
+    }
+}
+
+pub const TUTORIAL: [Frase; 10] = [
     brujula(
         1.5,
         "Despegue correcto. Para moverte: W A S D o las flechas. Viento del este, 3 nudos.",
@@ -41,25 +62,42 @@ pub const TUTORIAL: [Frase; 8] = [
     ro(7.5, "Entendido."),
     brujula(
         9.5,
-        "Espacio dispara. Si el cañón se calienta, suéltalo: no es una regadera.",
+        "Toca Espacio: ráfaga de tres. Si el cañón se calienta, suéltalo: no es una regadera.",
     ),
     brujula(
-        16.0,
+        14.5,
+        "Mantén Espacio para cargar: fija un blanco y estalla en grupo. Cuesta un 35 % de calor.",
+    ),
+    brujula(
+        19.5,
         "Q y E: derrape lateral. Chispas incluidas, sin costo adicional.",
     ),
     brujula(
-        22.5,
+        24.5,
+        "Dos toques de flecha: tirabuzón, looping o picado. Gastan derrape y me marean un 12 %.",
+    ),
+    brujula(
+        29.5,
         "F lanza una bomba semilla. Enredaderas de crecimiento rápido: 4 metros por segundo.",
     ),
     brujula(
-        29.0,
+        34.5,
         "Mayúscula: turbo. Los bidones recargan el derrape. Las semillas doradas, el casco.",
     ),
-    ro_con(35.5, Decidida, "Suficiente, Brújula."),
+    ro_con(39.0, Decidida, "Suficiente, Brújula."),
     brujula(
-        37.5,
+        41.0,
         "Última cosa: un chorro de riego enfría el cañón un 30 %. Tú decides.",
     ),
+];
+
+pub const GRAN_COSECHA: [Frase; 2] = [
+    brujula_con(
+        0.0,
+        Verde,
+        "¡Tres de un golpe! Rendimiento por hectárea: récord de la cooperativa.",
+    ),
+    ro_con(4.5, Sonrisa, "Así se cosecha."),
 ];
 
 pub const ENJAMBRE: [Frase; 1] = [ro_con(0.0, Sonrisa, "Muchos. Bien.")];
@@ -75,16 +113,6 @@ pub const FUMIGADORES: [Frase; 2] = [
         "Fumigador a la vista. Su nube no hace daño, pero no deja ver nada. Humedad: 100 %.",
     ),
     ro_con(6.0, Decidida, "Por encima, entonces."),
-];
-
-pub const TRILLADOR: [Frase; 3] = [
-    brujula_con(
-        0.0,
-        Roja,
-        "Contacto pesado al frente: un Trillador. 38 toneladas de rodillo con púas.",
-    ),
-    brujula_con(14.0, Roja, "¡Gira a la izquierda!"),
-    brujula_con(16.5, Azul, "…Eso quise decir."),
 ];
 
 pub const SILOS: [Frase; 2] = [
@@ -125,17 +153,36 @@ pub const TITULO_DE_CAMPOS: &str = "SECTOR 1 · CAMPOS EN ÓRBITA";
 pub const TITULO_DE_SILOS: &str = "SECTOR 2 · LOS SILOS";
 pub const TITULO_DE_COSECHADORA: &str = "SECTOR 3 · LA COSECHADORA";
 pub const AVISO_FINAL: &str = "AVISO 7-C · CORPORACIÓN LA COSECHADORA\n\nVERDELUZ RECLASIFICADA COMO OBJETIVO PRIORITARIO.\n\nGRACIAS POR SU COSECHA.";
-pub const NIVEL_COMPLETADO: &str = "NIVEL 1 COMPLETADO";
-pub const AYUDA_PARA_REPETIR: &str = "ENTER: VOLVER A VOLAR";
 pub const COBRE_DERRIBADA: &str = "COBRE DERRIBADA";
 
 pub fn todas_las_frases() -> impl Iterator<Item = &'static Frase> {
-    let bloques: [&'static [Frase]; 13] = [
+    todos_los_bloques().into_iter().flatten()
+}
+
+fn todos_los_bloques() -> [&'static [Frase]; 46] {
+    [
+        &LLEGADA,
+        &RUMBO_LIBRE,
+        &PERIMETRO,
+        &CAMPO_DESPEJADO,
         &TUTORIAL,
+        &GRAN_COSECHA,
         &ENJAMBRE,
         &CULTIVOS,
         &FUMIGADORES,
         &TRILLADOR,
+        &PUAS,
+        &NUCLEO_ABIERTO,
+        &AUXILIO,
+        &SALVADO,
+        &DESPEDIDA,
+        &RETIRADA,
+        &DESGRANADORA,
+        &MINAS,
+        &TERRAZAS_LIMPIAS,
+        &HAZ,
+        &TAMBOR,
+        &TAMBOR_FRENADO,
         &SILOS,
         &COSECHADORA,
         &SUCCION,
@@ -144,35 +191,33 @@ pub fn todas_las_frases() -> impl Iterator<Item = &'static Frase> {
         &FUGA,
         &DIENTE_TRABADO,
         &FINAL,
-    ];
-    bloques.into_iter().flatten()
+        &CONTACTO_A_LAS_SEIS,
+        &TOLVA,
+        &EMPACADORA,
+        &TOLVA_DERRIBADA,
+        &LLEGADA_A_AGUAMANSA,
+        &ACHICADORA,
+        &ACHICADORA_ROTA,
+        &TRASPLANTADORA,
+        &BAGRE,
+        &ESCLUSAS,
+        &LAGUNA,
+        &PATAS,
+        &DEPOSITO,
+        &VALVULA_TRABADA,
+        &OLA,
+        &FINAL_DE_AGUAMANSA,
+    ]
 }
 
 #[cfg(test)]
 mod pruebas {
-    use super::{COSECHADORA, CULTIVOS, FINAL, FUMIGADORES, Frase, SILOS, TRILLADOR, TUTORIAL};
-    use crate::juego::nivel::guion_de_la_incursion::{CAMARA, FUGA, INCURSION, SUCCION};
+    use super::todos_los_bloques;
     use crate::juego::transmisiones::Hablante;
-
-    fn bloques() -> [&'static [Frase]; 11] {
-        [
-            &TUTORIAL,
-            &CULTIVOS,
-            &FUMIGADORES,
-            &TRILLADOR,
-            &SILOS,
-            &COSECHADORA,
-            &SUCCION,
-            &INCURSION,
-            &CAMARA,
-            &FUGA,
-            &FINAL,
-        ]
-    }
 
     #[test]
     fn cada_bloque_va_en_orden_y_deja_tiempo_para_leer() {
-        for bloque in bloques() {
+        for bloque in todos_los_bloques() {
             for pareja in bloque.windows(2) {
                 assert!(pareja[1].momento - pareja[0].momento >= 2.0);
             }
@@ -181,7 +226,7 @@ mod pruebas {
 
     #[test]
     fn ro_nunca_dice_mas_de_seis_palabras() {
-        for bloque in bloques() {
+        for bloque in todos_los_bloques() {
             for frase in bloque
                 .iter()
                 .filter(|frase| frase.gesto.hablante() == Hablante::Ro)

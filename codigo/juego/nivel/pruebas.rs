@@ -1,6 +1,6 @@
 use glam::Vec2;
 
-use super::{Mando, Nivel, Sector};
+use super::{Mando, Nivel, Sector, Verdeluz};
 use crate::juego::amenazas::Amenazas;
 use crate::juego::sucesos::Suceso;
 use crate::juego::transmisiones::Transmisiones;
@@ -41,52 +41,56 @@ impl Mundo {
 }
 
 #[test]
-fn el_tutorial_retrasa_las_oleadas_y_al_trillador() {
+fn el_tutorial_retrasa_las_oleadas_y_el_campo_abierto() {
     let mut mundo = Mundo::nuevo();
-    let mut con_tutorial = Nivel::nuevo(true);
+    let mut con_tutorial = Nivel::de(&Verdeluz, true);
     mundo.avanzar(&mut con_tutorial, 5.0);
     assert!(!con_tutorial.hay_oleadas());
     mundo.avanzar(&mut con_tutorial, 6.0);
     assert!(con_tutorial.hay_oleadas());
     mundo.avanzar(&mut con_tutorial, 50.0);
-    assert!(!mundo.sucesos.contains(&Suceso::JefeAparece));
-    let mut sin_tutorial = Nivel::nuevo(false);
+    assert_eq!(con_tutorial.sector(), Sector::Campos);
+    let mut sin_tutorial = Nivel::de(&Verdeluz, false);
     let mut otro_mundo = Mundo::nuevo();
     otro_mundo.avanzar(&mut sin_tutorial, 61.0);
-    assert!(otro_mundo.sucesos.contains(&Suceso::JefeAparece));
+    assert_eq!(sin_tutorial.sector(), Sector::Arena);
 }
 
 #[test]
 fn el_nivel_recorre_los_tres_sectores_hasta_el_final() {
     let mut mundo = Mundo::nuevo();
-    let mut nivel = Nivel::nuevo(false);
+    let mut nivel = Nivel::de(&Verdeluz, false);
     mundo.avanzar(&mut nivel, 45.0);
     assert_eq!(nivel.sector(), Sector::Campos);
-    nivel.anotar(&[Suceso::JefeDerribado]);
+    mundo.avanzar(&mut nivel, 20.0);
+    assert_eq!(nivel.sector(), Sector::Arena);
+    assert!(!nivel.hay_oleadas());
+    mundo.avanzar(&mut nivel, 60.0);
+    assert_eq!(nivel.sector(), Sector::Arena);
+    nivel.anotar(&[Suceso::JefeDerribado, Suceso::ArenaCerrada]);
     mundo.avanzar(&mut nivel, 6.0);
     assert_eq!(nivel.sector(), Sector::Silos);
     mundo.avanzar(&mut nivel, 10.0);
     assert!(nivel.factor_de_velocidad() > 1.15);
-    assert!(mundo.tunel.luces().count() > 0);
+    assert!(mundo.tunel.focos().count() > 0);
     mundo.avanzar(&mut nivel, 67.0);
     assert_eq!(nivel.sector(), Sector::Cosechadora);
-    assert!(!mundo.sucesos.contains(&Suceso::CosechadoraLlega));
+    assert!(!nivel.hay_oleadas());
     mundo.avanzar(&mut nivel, 12.0);
-    assert!(mundo.sucesos.contains(&Suceso::CosechadoraLlega));
-    assert_eq!(mundo.tunel.luces().count(), 0);
+    assert_eq!(mundo.tunel.focos().count(), 0);
     nivel.anotar(&[Suceso::CosechadoraVencida]);
     assert!(nivel.esta_terminado());
     assert!(!nivel.hay_oleadas());
 }
 
 #[test]
-fn derribar_un_jefe_fuera_de_los_campos_no_abre_otro_tunel() {
+fn derribar_al_jefe_no_basta_hay_que_volver_al_riel() {
     let mut mundo = Mundo::nuevo();
-    let mut nivel = Nivel::nuevo(false);
-    nivel.anotar(&[Suceso::JefeDerribado]);
-    mundo.avanzar(&mut nivel, 6.0);
-    assert_eq!(nivel.sector(), Sector::Silos);
+    let mut nivel = Nivel::desde(Sector::Arena);
     nivel.anotar(&[Suceso::JefeDerribado]);
     mundo.avanzar(&mut nivel, 30.0);
+    assert_eq!(nivel.sector(), Sector::Arena);
+    nivel.anotar(&[Suceso::ArenaCerrada]);
+    mundo.avanzar(&mut nivel, 6.0);
     assert_eq!(nivel.sector(), Sector::Silos);
 }
