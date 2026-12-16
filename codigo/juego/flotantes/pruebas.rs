@@ -18,6 +18,7 @@ fn trabajar(flotantes: &mut Flotantes, minas: &mut Minas, segundos: f32) {
             avance: AVANCE,
             trampa: None,
             minas,
+            sucesos: &mut Vec::new(),
         });
     }
 }

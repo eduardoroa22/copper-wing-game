@@ -69,20 +69,22 @@ impl Trasplantadora {
         delta: f32,
         trampa: Option<Trampa>,
         minas: &mut Minas,
-    ) {
+    ) -> bool {
         apagar_destello(&mut self.destello, delta);
         if atrapa(trampa, self.marcha.lugar()) {
-            return;
+            return false;
         }
         self.marcha.actualizar(nivel, delta);
         if !self.marcha.trabaja() {
-            return;
+            return false;
         }
         self.espera -= delta;
-        if self.espera <= 0.0 {
+        let siembra = self.espera <= 0.0;
+        if siembra {
             self.espera = ESPERA_ENTRE_HILERAS;
             self.plantar(nivel, minas);
         }
+        siembra
     }
 
     fn plantar(&mut self, nivel: f32, minas: &mut Minas) {

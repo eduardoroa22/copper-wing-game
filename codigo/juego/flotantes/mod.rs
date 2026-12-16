@@ -33,6 +33,7 @@ pub struct Faena<'a> {
     pub avance: f32,
     pub trampa: Option<Trampa>,
     pub minas: &'a mut Minas,
+    pub sucesos: &'a mut Vec<Suceso>,
 }
 
 impl Flotantes {
@@ -63,13 +64,18 @@ impl Flotantes {
             avance,
             trampa,
             minas,
+            sucesos,
         } = faena;
         for maquina in &mut self.trasplantadoras {
-            maquina.actualizar(self.nivel, delta, trampa, minas);
+            if maquina.actualizar(self.nivel, delta, trampa, minas) {
+                sucesos.push(Suceso::MinasSembradas);
+            }
         }
         self.sequia = (self.sequia - delta).max(0.0);
         for bomba in &mut self.achicadoras {
-            bomba.actualizar(self.nivel, delta, trampa);
+            if bomba.actualizar(self.nivel, delta, trampa) {
+                sucesos.push(Suceso::AchicadoraBombea);
+            }
             if bomba.bombea() {
                 self.sequia = CALMA_TRAS_ESCAPAR;
             }

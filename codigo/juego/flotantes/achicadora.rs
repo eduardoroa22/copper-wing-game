@@ -23,6 +23,7 @@ const PLAN: Plan = Plan {
     calado: 6.0,
     base: -9.4,
 };
+const PAUSA_ENTRE_GOLPES: f32 = 3.0;
 const COLUMNA_MAXIMA: f32 = 20.0;
 const COLUMNA_MINIMA: f32 = 11.0;
 const BRAZOS_DEL_REMOLINO: usize = 3;
@@ -39,6 +40,7 @@ pub struct Achicadora {
     vida: u32,
     destello: f32,
     reloj: f32,
+    hasta_el_golpe: f32,
     lado: f32,
 }
 
@@ -51,16 +53,23 @@ impl Achicadora {
             vida: VIDA,
             destello: 0.0,
             reloj: 0.0,
+            hasta_el_golpe: 0.0,
             lado,
         }
     }
 
-    pub fn actualizar(&mut self, nivel: f32, delta: f32, trampa: Option<Trampa>) {
+    pub fn actualizar(&mut self, nivel: f32, delta: f32, trampa: Option<Trampa>) -> bool {
         apagar_destello(&mut self.destello, delta);
         self.reloj += delta;
         if !atrapa(trampa, self.marcha.lugar()) {
             self.marcha.actualizar(nivel, delta);
         }
+        self.hasta_el_golpe -= delta;
+        let golpea = self.bombea() && self.hasta_el_golpe <= 0.0;
+        if golpea {
+            self.hasta_el_golpe = PAUSA_ENTRE_GOLPES;
+        }
+        golpea
     }
 
     pub fn bombea(&self) -> bool {

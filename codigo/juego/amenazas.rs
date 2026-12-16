@@ -130,6 +130,7 @@ impl Amenazas {
             avance: acoso.velocidad_de_avance,
             trampa,
             minas: &mut self.minas,
+            sucesos,
         });
         self.armadas = !acoso.hay_tregua;
         let mut sueltas = Vec::new();

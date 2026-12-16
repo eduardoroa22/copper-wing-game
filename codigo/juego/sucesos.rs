@@ -105,6 +105,8 @@ pub enum Suceso {
     AchicadoraRota,
     EsclusaAbierta,
     HileraDorada,
+    MinasSembradas,
+    AchicadoraBombea,
 }
 
 impl Suceso {
