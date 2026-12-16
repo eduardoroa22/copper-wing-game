@@ -15,7 +15,10 @@ impl Amenazas {
     }
 
     pub fn humo(&self) -> impl Iterator<Item = Resplandor> + '_ {
-        self.fumigadores.humo().chain(self.flota.humo())
+        self.fumigadores
+            .humo()
+            .chain(self.flota.humo())
+            .chain(self.flotantes.brillos())
     }
 
     pub fn piezas(&self) -> Piezas {
@@ -24,6 +27,7 @@ impl Amenazas {
         self.fumigadores.agregar_piezas(&mut piezas);
         self.flota.agregar_piezas(&mut piezas);
         self.minas.agregar_piezas(&mut piezas);
+        self.flotantes.agregar_piezas(&mut piezas);
         piezas
     }
 
@@ -46,6 +50,7 @@ impl Amenazas {
             .chain(self.fumigadores.blancos())
             .chain(self.flota.blancos())
             .chain(self.minas.blancos(self.avance))
+            .chain(self.flotantes.blancos())
             .collect()
     }
 
@@ -73,6 +78,16 @@ impl Amenazas {
     #[cfg(test)]
     pub fn blancos_de_la_flota(&self) -> impl Iterator<Item = Vec3> + '_ {
         self.flota.blancos().map(|blanco| blanco.centro)
+    }
+
+    #[cfg(test)]
+    pub fn blancos_flotantes(&self) -> impl Iterator<Item = Vec3> + '_ {
+        self.flotantes.blancos().map(|blanco| blanco.centro)
+    }
+
+    #[cfg(test)]
+    pub fn lugares_de_las_minas(&self) -> impl Iterator<Item = Vec3> + '_ {
+        self.minas.lugares()
     }
 
     pub fn se_ve_la_cosechadora(&self) -> bool {

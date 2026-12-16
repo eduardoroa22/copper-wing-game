@@ -12,6 +12,10 @@ use crate::juego::sucesos::Suceso;
 const SEMILLAS_POR_FUMIGADOR: usize = 2;
 const SEMILLAS_POR_TOLVA: usize = 6;
 const SEMILLAS_POR_EMPACADORA: usize = 2;
+const SEMILLAS_POR_TRASPLANTADORA: usize = 5;
+const SEMILLAS_POR_ACHICADORA: usize = 4;
+const SEMILLAS_POR_ESCLUSA: usize = 2;
+const ALTURA_MINIMA_SOBRE_EL_AGUA: f32 = -12.0;
 const ALTURA_DE_LAS_SEMILLAS: f32 = 12.0;
 
 impl Simulacion {
@@ -22,17 +26,20 @@ impl Simulacion {
         if let Some(arena) = &self.arena {
             blancos.extend(arena.blancos());
         }
+        blancos.extend(self.blancos_del_agua());
         blancos
     }
 
     pub(super) fn resolver_laseres(&mut self) {
         let revienta = self.arsenal.equipo().canion().revienta();
         let mut remaches: Vec<Vec3> = Vec::new();
+        let mut del_agua: Vec<(Suceso, Vec3)> = Vec::new();
         let Self {
             arsenal,
             amenazas,
             incursion,
             arena,
+            arrozal,
             rescate,
             silos,
             efectos,
@@ -47,6 +54,7 @@ impl Simulacion {
                 .or_else(|| rescate.recibir_disparo(punto, RADIO_DEL_LASER))
                 .or_else(|| amenazas.recibir_disparo(punto, RADIO_DEL_LASER))
                 .or_else(|| arena.as_mut()?.recibir_disparo(punto, RADIO_DEL_LASER))
+                .or_else(|| arrozal.as_mut()?.recibir_disparo(punto, RADIO_DEL_LASER))
                 .map(|baja| (baja.suceso, baja.lugar))
                 .or_else(|| {
                     let impacto = silos.recibir_disparo(punto, RADIO_DEL_LASER)?;
@@ -65,12 +73,16 @@ impl Simulacion {
                 estadisticas.acertar();
             }
             sucesos.push(suceso);
+            del_agua.push((suceso, lugar));
             if revienta {
                 remaches.push(lugar);
             }
             true
         });
         self.reventar_remaches(remaches);
+        for (suceso, lugar) in del_agua {
+            self.salpicar_la_baja(suceso, lugar);
+        }
     }
 
     pub(super) fn resolver_golpes_a_la_nave(&mut self) {
@@ -136,6 +148,10 @@ impl Simulacion {
     }
 }
 
+fn sobre_el_agua(lugar: Vec3) -> Vec3 {
+    lugar.with_y(lugar.y.max(ALTURA_MINIMA_SOBRE_EL_AGUA))
+}
+
 pub(super) fn repartir_la_baja(
     suceso: Suceso,
     lugar: Vec3,
@@ -145,6 +161,13 @@ pub(super) fn repartir_la_baja(
     match suceso {
         Suceso::SiloRoto => recolectables.soltar_semillas(lugar),
         Suceso::FumigadorDerribadoATiempo => recolectables.soltar(lugar, SEMILLAS_POR_FUMIGADOR),
+        Suceso::TrasplantadoraDerribada => {
+            recolectables.soltar(sobre_el_agua(lugar), SEMILLAS_POR_TRASPLANTADORA)
+        }
+        Suceso::AchicadoraRota => {
+            recolectables.soltar(sobre_el_agua(lugar), SEMILLAS_POR_ACHICADORA)
+        }
+        Suceso::EsclusaAbierta => recolectables.soltar(lugar, SEMILLAS_POR_ESCLUSA),
         Suceso::EmpacadoraDerribada => recolectables.soltar(lugar, SEMILLAS_POR_EMPACADORA),
         Suceso::TolvaDerribada => {
             let lugar = lugar.with_y(lugar.y.min(ALTURA_DE_LAS_SEMILLAS));

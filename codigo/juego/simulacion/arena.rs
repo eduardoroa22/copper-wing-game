@@ -4,7 +4,7 @@ use super::Simulacion;
 use crate::juego::arena::{Arena, InicioDeArena, Orden, PasoDeArena};
 use crate::juego::maniobra::Maniobra;
 use crate::juego::nave::LIMITE_DEL_CAMPO;
-use crate::juego::nivel::{Arrozales, Nivel, Sector};
+use crate::juego::nivel::{Aguamansa, Nivel, Sector};
 use crate::juego::sucesos::Suceso;
 use crate::motor::{Entrada, Interfaz, Tecla};
 
@@ -22,7 +22,9 @@ impl Simulacion {
             InicioDeArena::Flotilla => (Sector::Arena, Arena::ante_la_flotilla()),
             InicioDeArena::Nodriza => (Sector::Cosechadora, Arena::ante_la_nodriza()),
             InicioDeArena::Tambor => (Sector::Cosechadora, Arena::ante_el_tambor()),
-            InicioDeArena::Agua => return Self::empezar(Nivel::de(&Arrozales, false)),
+            InicioDeArena::Agua => return Self::empezar(Nivel::de(&Aguamansa, false)),
+            InicioDeArena::Esclusas => return Self::en_las_esclusas(),
+            InicioDeArena::Bombas => return Self::entre_las_bombas(),
             InicioDeArena::Minas => return Self::empezar(Nivel::desde(Sector::Silos)),
             InicioDeArena::Escolta => {
                 let mut simulacion = Self::empezar(Nivel::desde(Sector::Campos));
@@ -56,6 +58,9 @@ impl Simulacion {
         if sector == Sector::Arena {
             self.entrar_en(Arena::desde_el_riel());
             self.tiros_enemigos.vaciar();
+        }
+        if sector == Sector::Esclusas {
+            self.acercar_las_esclusas();
         }
         if sector == Sector::Cosechadora {
             self.preparar_el_asedio();

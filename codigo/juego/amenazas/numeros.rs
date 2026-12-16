@@ -11,6 +11,11 @@ pub enum Numero {
     Empacadora(Lado),
     Tolva { sueltas: usize },
     PilotoAliado,
+    Guia,
+    Trasplantadora,
+    Achicadora,
+    Bagre,
+    HileraDorada,
 }
 
 impl Amenazas {
@@ -33,6 +38,17 @@ impl Amenazas {
                 self.flota.lanzar_empacadora(lado, objetivo, armadas);
             }
             Numero::PilotoAliado => sucesos.push(Suceso::MateoPideAyuda),
+            Numero::Guia => sucesos.push(Suceso::MateoGuia),
+            Numero::Bagre => sucesos.push(Suceso::PasaElBagre),
+            Numero::HileraDorada => sucesos.push(Suceso::HileraDorada),
+            Numero::Trasplantadora => {
+                sucesos.push(Suceso::TrasplantadoraLlega);
+                self.flotantes.lanzar_trasplantadora(objetivo);
+            }
+            Numero::Achicadora => {
+                sucesos.push(Suceso::AchicadoraLlega);
+                self.flotantes.lanzar_achicadora(objetivo);
+            }
             Numero::Tolva { sueltas } => {
                 sucesos.push(Suceso::TolvaLlega);
                 self.flota.lanzar_tolva(objetivo, sueltas);

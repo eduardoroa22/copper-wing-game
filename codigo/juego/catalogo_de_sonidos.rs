@@ -15,7 +15,8 @@ pub const CON_ECO_EN_EL_INTERIOR: [&str; 12] = [
     "misil_estalla",
 ];
 
-pub const EFECTOS: [&str; 66] = [
+pub const EFECTOS: [&str; 71] = [
+    "achicadora",
     "alarma",
     "alarma_de_expulsion",
     "apertura",
@@ -28,6 +29,8 @@ pub const EFECTOS: [&str; 66] = [
     "carga_iniciada",
     "chasquido_estalla",
     "choque_con_el_agua",
+    "chorro_de_agua",
+    "coletazo",
     "cosecha",
     "crujido",
     "derrape",
@@ -40,6 +43,7 @@ pub const EFECTOS: [&str; 66] = [
     "drones_fuera",
     "drones_vuelven",
     "embestida",
+    "esclusa_abierta",
     "escudo_roto",
     "estallido_cargado",
     "explosion",
@@ -71,6 +75,7 @@ pub const EFECTOS: [&str; 66] = [
     "sacacorchos",
     "salto_en_el_agua",
     "semilla",
+    "siembra_de_minas",
     "silo_roto",
     "sobrecalentamiento",
     "tambor",
@@ -125,6 +130,8 @@ fn del_vuelo(suceso: Suceso) -> Option<&'static str> {
         Suceso::AguaEmbestida => "choque_con_el_agua",
         Suceso::TiroEnElAgua => "tiro_en_el_agua",
         Suceso::NaveHundida => "hundimiento",
+        Suceso::EsclusaAbierta => "esclusa_abierta",
+        Suceso::PasaElBagre => "coletazo",
         _ => return None,
     })
 }
@@ -179,6 +186,10 @@ fn de_los_enemigos(suceso: Suceso) -> Option<&'static str> {
         Suceso::JefePreparaPuas => "jefe_prepara",
         Suceso::JefeLanzaPuas => "jefe_puas",
         Suceso::JefeSobrecalentado => "jefe_vapor",
+        Suceso::TrasplantadoraDerribada => "jefe_derribado",
+        Suceso::AchicadoraRota => "chorro_de_agua",
+        Suceso::AchicadoraBombea => "achicadora",
+        Suceso::MinasSembradas => "siembra_de_minas",
         Suceso::OjoApunta => "ojo",
         Suceso::TamborAlDescubierto => "tambor",
         Suceso::TamborFrenado => "freno",
@@ -234,6 +245,8 @@ mod pruebas {
             Suceso::DisparoDeBala,
             Suceso::TruenoEstalla,
             Suceso::DronesVuelven,
+            Suceso::EsclusaAbierta,
+            Suceso::AchicadoraBombea,
         ] {
             assert!(efecto_de(suceso).is_some_and(|nombre| EFECTOS.contains(&nombre)));
         }

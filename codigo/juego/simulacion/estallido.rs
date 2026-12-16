@@ -82,7 +82,8 @@ impl Simulacion {
                 .recibir_disparo(centro, radio)
                 .or_else(|| self.rescate.recibir_disparo(centro, radio))
                 .or_else(|| self.amenazas.recibir_disparo(centro, radio))
-                .or_else(|| self.arena.as_mut()?.recibir_disparo(centro, radio));
+                .or_else(|| self.arena.as_mut()?.recibir_disparo(centro, radio))
+                .or_else(|| self.arrozal.as_mut()?.recibir_disparo(centro, radio));
             let Some(baja) = baja else {
                 break;
             };
@@ -113,5 +114,6 @@ impl Simulacion {
     pub(super) fn anotar_la_baja(&mut self, suceso: Suceso, lugar: Vec3) {
         repartir_la_baja(suceso, lugar, &mut self.recolectables, &mut self.efectos);
         self.sucesos.push(suceso);
+        self.salpicar_la_baja(suceso, lugar);
     }
 }

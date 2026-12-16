@@ -88,7 +88,7 @@ impl Mapa {
         if cuaderno.estado(self.elegida) != Estado::Abierta {
             return None;
         }
-        if entrada.fue_pulsada(TECLA_DE_LA_HISTORIA) {
+        if self.elegida.tiene_historia() && entrada.fue_pulsada(TECLA_DE_LA_HISTORIA) {
             return Some(Destino::Historia(self.elegida));
         }
         if pulsada(&TECLAS_PARA_VOLAR) {

@@ -13,6 +13,9 @@ impl Simulacion {
         if self.sucesos.contains(&Suceso::MateoPideAyuda) {
             self.rescate.empezar();
         }
+        if self.sucesos.contains(&Suceso::MateoGuia) {
+            self.rescate.guiar();
+        }
         self.rescate
             .actualizar(delta, self.nave.posicion(), &mut self.sucesos);
     }

@@ -5,6 +5,7 @@ use super::armas::{componer_el_armamento, escribir_el_armamento};
 use super::arrozal::{Arrozal, componer_el_arrozal};
 use super::brillos;
 use super::depuracion_de_retratos::{forzar_gesto, gesto_de_depuracion};
+use super::esclusas::componer_las_esclusas;
 use super::hangar::{Figura, Granero, componer_la_aeronave};
 use super::incursion::{componer_incursion, inicio_de_depuracion};
 use super::lunas::{Cuaderno, Luna, cuaderno_de_depuracion};
@@ -129,7 +130,6 @@ impl Partida {
 
 impl Partida {
     pub fn crear(almacen: &mut Almacen) -> Resultado<Self> {
-        let luna = Luna::Verdeluz;
         let cuaderno = cuaderno_de_depuracion().unwrap_or_else(Cuaderno::cargar);
         let inicio = inicio_de_depuracion();
         let mut simulacion = match (inicio, inicio_en_la_arena()) {
@@ -137,6 +137,7 @@ impl Partida {
             (None, Some(inicio)) => Simulacion::desde_la_arena(inicio),
             (None, None) => Simulacion::nueva(),
         };
+        let luna = Luna::de(simulacion.nivel.itinerario());
         simulacion.puntaje = Puntaje::con_mejor(cuaderno.marca(luna).puntaje);
         if let Some(forzado) = gesto_de_depuracion() {
             forzar_gesto(&mut simulacion.transmisiones, forzado);
@@ -221,6 +222,7 @@ impl Partida {
         componer_piezas(&amenazas.piezas(), modelos, escena);
         componer_la_arena(simulacion, modelos, escena);
         componer_el_arrozal(simulacion, modelos, escena);
+        componer_las_esclusas(simulacion, modelos, escena);
         componer_los_silos(simulacion, modelos, escena);
         componer_incursion(simulacion, modelos, escena);
         escena.agregar_varios_resaltados(
@@ -273,6 +275,10 @@ impl Partida {
                 es_nueva: self.cuaderno.estrena_medalla(),
                 luna: self.luna.nombre(),
                 en_el_granero: self.granero.semillas(),
+                logro: simulacion
+                    .nivel
+                    .itinerario()
+                    .logro(&simulacion.estadisticas),
             };
             componer_resultados(escena, &balance);
         }

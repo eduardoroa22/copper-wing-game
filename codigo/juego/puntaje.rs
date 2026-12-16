@@ -21,6 +21,9 @@ const PUNTOS_POR_SALVAR_A_MATEO: u32 = 2000;
 const PUNTOS_POR_TERRAZAS_LIMPIAS: u32 = 500;
 const PUNTOS_POR_ESCUDO: u32 = 100;
 const PUNTOS_POR_COSECHA: u32 = 50;
+const PUNTOS_POR_TRASPLANTADORA: u32 = 1200;
+const PUNTOS_POR_ACHICADORA: u32 = 900;
+const PUNTOS_POR_ESCLUSA: u32 = 300;
 
 #[derive(Default)]
 pub struct Puntaje {
@@ -73,6 +76,9 @@ fn puntos_de(suceso: &Suceso) -> u32 {
         Suceso::EscotillaRota => PUNTOS_POR_ESCOTILLA,
         Suceso::TolvaDerribada => PUNTOS_POR_ESCOTILLA + PUNTOS_POR_TOLVA,
         Suceso::PacaDeshecha => PUNTOS_POR_PACA,
+        Suceso::TrasplantadoraDerribada => PUNTOS_POR_TRASPLANTADORA,
+        Suceso::AchicadoraRota => PUNTOS_POR_ACHICADORA,
+        Suceso::EsclusaAbierta => PUNTOS_POR_ESCLUSA,
         Suceso::Cosecha(cantidad) => premio_de_cosecha(*cantidad),
         _ => 0,
     }

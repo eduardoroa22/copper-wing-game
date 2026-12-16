@@ -60,10 +60,12 @@ impl Estallido {
             | Suceso::EscotillaRota
             | Suceso::EscudoRoto
             | Suceso::MinaEstalla
+            | Suceso::AchicadoraRota
             | Suceso::SiloRoto => Some(Self::DerriboMediano),
-            Suceso::TolvaDerribada | Suceso::PuntoDebilRoto | Suceso::TamborAlDescubierto => {
-                Some(Self::DerriboGrande)
-            }
+            Suceso::TolvaDerribada
+            | Suceso::TrasplantadoraDerribada
+            | Suceso::PuntoDebilRoto
+            | Suceso::TamborAlDescubierto => Some(Self::DerriboGrande),
             Suceso::JefeDerribado | Suceso::CosechadoraVencida => Some(Self::Colosal),
             _ => None,
         }

@@ -97,6 +97,16 @@ pub enum Suceso {
     TruenoEstalla,
     DronesFuera,
     DronesVuelven,
+    MateoGuia,
+    PasaElBagre,
+    TrasplantadoraLlega,
+    TrasplantadoraDerribada,
+    AchicadoraLlega,
+    AchicadoraRota,
+    EsclusaAbierta,
+    HileraDorada,
+    MinasSembradas,
+    AchicadoraBombea,
 }
 
 impl Suceso {
@@ -122,6 +132,8 @@ impl Suceso {
                 | Suceso::TolvaDerribada
                 | Suceso::JefeDerribado
                 | Suceso::ReguladorRoto
+                | Suceso::TrasplantadoraDerribada
+                | Suceso::AchicadoraRota
         )
     }
 }

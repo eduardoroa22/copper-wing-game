@@ -19,12 +19,15 @@ const GIRO: f32 = 0.9;
 const SEMILLA: u32 = 5150;
 const ROJO: [f32; 4] = [1.4, 0.15, 0.05, 0.5];
 const RITMO_DEL_LATIDO: f32 = 7.0;
+const GROSOR_DEL_TALLO: f32 = 0.45;
+const HONDURA_DEL_TALLO: f32 = 12.0;
 const DESTELLO_DE_LA_MECHA: f32 = 0.9;
 
 struct Mina {
     lugar: Vec3,
     fase: f32,
     mecha: Option<f32>,
+    raiz: Option<f32>,
 }
 
 pub struct Minas {
@@ -82,6 +85,15 @@ impl Minas {
         }
     }
 
+    pub fn plantar(&mut self, lugar: Vec3, raiz: f32) {
+        self.lista.push(Mina {
+            lugar,
+            fase: lugar.x * 0.3,
+            mecha: None,
+            raiz: Some(raiz),
+        });
+    }
+
     pub fn tomar_los_estallidos(&mut self) -> Vec<Vec3> {
         std::mem::take(&mut self.estallidos)
     }
@@ -121,6 +133,16 @@ impl Minas {
                 0.0
             };
             (Pieza::Mina, forma, fuerza)
+        }));
+        piezas.extend(self.lista.iter().filter_map(|mina| {
+            let raiz = mina.raiz? - HONDURA_DEL_TALLO;
+            let largo = mina.lugar.y - raiz;
+            let forma = Mat4::from_scale_rotation_translation(
+                Vec3::new(GROSOR_DEL_TALLO, largo, GROSOR_DEL_TALLO),
+                Quat::IDENTITY,
+                mina.lugar - Vec3::Y * largo * 0.5,
+            );
+            Some((Pieza::Tallo, forma, 0.0))
         }));
     }
 
@@ -162,6 +184,7 @@ impl Minas {
                 lugar: centro + paso * desde_el_medio,
                 fase: puesto as f32 * 1.7,
                 mecha: None,
+                raiz: None,
             });
         }
     }

@@ -2,6 +2,7 @@ use std::f32::consts::{FRAC_PI_2, TAU};
 
 use glam::{Quat, Vec3};
 
+use super::barro::{barca, barro};
 use super::materiales::{LAMINA_DE_MATERIALES, LATON, ROJO, liso, tabla, veta};
 use super::paleta::LUZ_TEAL;
 use crate::motor::{Almacen, DatosModelo, IdModelo, Moldeador, Revestidor, Tinte};
@@ -11,6 +12,7 @@ const ANCHO: f32 = 68.0;
 const LARGO: f32 = 96.0;
 const ALTO_DEL_BORDO: f32 = 0.45;
 const HONDURA: f32 = 1.2;
+const PIE_DE_LOS_PILOTES: f32 = 18.0;
 const MEDIO_PIE_DEL_BORDO: f32 = 1.5;
 const MEDIA_CIMA_DEL_BORDO: f32 = 0.55;
 const TIERRA: Tinte = Tinte::mate([122, 82, 54]);
@@ -34,6 +36,8 @@ pub struct ModelosDelArrozal {
     pub poste: IdModelo,
     pub casa: IdModelo,
     pub farol: IdModelo,
+    pub barro: IdModelo,
+    pub barca: IdModelo,
 }
 
 impl ModelosDelArrozal {
@@ -44,6 +48,8 @@ impl ModelosDelArrozal {
             poste: almacen.crear_malla_revestida(&poste(), LAMINA_DE_MATERIALES),
             casa: almacen.crear_malla_revestida(&casa(), LAMINA_DE_MATERIALES),
             farol: almacen.crear_malla(&farol()),
+            barro: almacen.crear_malla(&barro()),
+            barca: almacen.crear_malla_revestida(&barca(), LAMINA_DE_MATERIALES),
         }
     }
 }
@@ -116,7 +122,7 @@ fn brotar(moldeador: &mut Moldeador, tinte: Tinte, pie: Vec3, giro: f32, azar: &
 fn poste() -> DatosModelo {
     let mut revestidor = Revestidor::nuevo();
     let cima = Vec3::Y * ALTO_DEL_POSTE;
-    revestidor.tubo(veta(1), -Vec3::Y * 3.0, cima, 0.42, 6);
+    revestidor.tubo(veta(1), -Vec3::Y * PIE_DE_LOS_PILOTES, cima, 0.42, 6);
     for altura in [2.6, 6.4] {
         let nudo = Vec3::Y * altura;
         revestidor.tubo(liso(LATON), nudo, nudo + Vec3::Y * 0.5, 0.56, 6);
@@ -137,7 +143,13 @@ fn casa() -> DatosModelo {
     let piso = Vec3::Y * ALTO_DE_LOS_PILOTES;
     for esquina in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
         let pie = Vec3::new(esquina.0 * 6.0, 0.0, esquina.1 * 4.6);
-        revestidor.tubo(veta(0), pie - Vec3::Y * 3.0, pie + piso, 0.5, 6);
+        revestidor.tubo(
+            veta(0),
+            pie - Vec3::Y * PIE_DE_LOS_PILOTES,
+            pie + piso,
+            0.5,
+            6,
+        );
     }
     revestidor.caja(tabla(3), piso, Vec3::new(16.0, 0.6, 12.5), Quat::IDENTITY);
     let cuarto = Vec3::new(10.5, 5.2, 8.0);

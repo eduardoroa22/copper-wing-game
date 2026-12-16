@@ -38,6 +38,7 @@ pub struct Espuma {
     manchas: Vec<Mancha>,
     azar: Azar,
     densidad: f32,
+    nivel: f32,
     gotas_pendientes: f32,
     manchas_pendientes: f32,
 }
@@ -49,6 +50,7 @@ impl Default for Espuma {
             manchas: Vec::new(),
             azar: Azar::nuevo(SEMILLA),
             densidad: 1.0,
+            nivel: NIVEL_DEL_AGUA,
             gotas_pendientes: 0.0,
             manchas_pendientes: 0.0,
         }
@@ -71,7 +73,7 @@ impl Espuma {
             let lado = self.lado();
             let origen = Vec3::new(
                 nave.x + lado * (SEPARACION_DE_LAS_ALAS + self.azar.entre(-0.4, 0.4)),
-                NIVEL_DEL_AGUA,
+                self.nivel,
                 self.azar.entre(-1.0, 2.0),
             );
             let velocidad = Vec3::new(
@@ -87,7 +89,7 @@ impl Espuma {
             if self.manchas.len() < MANCHAS_MAXIMAS {
                 let x = nave.x + lado * SEPARACION_DE_LAS_ALAS;
                 self.manchas.push(Mancha {
-                    lugar: Vec3::new(x, NIVEL_DEL_AGUA + ALTURA_DE_LA_MANCHA, 1.0),
+                    lugar: Vec3::new(x, self.nivel + ALTURA_DE_LA_MANCHA, 1.0),
                     deriva: lado * self.azar.entre(2.0, 4.5),
                     edad: 0.0,
                 });
@@ -107,7 +109,8 @@ impl Espuma {
         }
     }
 
-    pub fn actualizar(&mut self, velocidad_de_avance: f32, delta: f32) {
+    pub fn actualizar(&mut self, nivel: f32, velocidad_de_avance: f32, delta: f32) {
+        self.nivel = nivel;
         let arrastre = Vec3::Z * velocidad_de_avance * ARRASTRE_DE_LAS_GOTAS;
         for gota in &mut self.gotas {
             gota.velocidad.y -= GRAVEDAD * delta;
@@ -115,7 +118,7 @@ impl Espuma {
             gota.vida -= delta;
         }
         self.gotas.retain(|gota| {
-            gota.vida > 0.0 && gota.lugar.z < LIMITE_TRASERO && gota.lugar.y >= NIVEL_DEL_AGUA - 0.1
+            gota.vida > 0.0 && gota.lugar.z < LIMITE_TRASERO && gota.lugar.y >= nivel - 0.1
         });
         for mancha in &mut self.manchas {
             mancha.lugar.z += velocidad_de_avance * delta;

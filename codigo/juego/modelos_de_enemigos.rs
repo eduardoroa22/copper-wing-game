@@ -7,6 +7,7 @@ use crate::motor::{Almacen, IdModelo, ruta_de_modelo};
 use crate::utilidades::Resultado;
 
 const COLOR_DE_LA_PACA: [u8; 3] = [196, 160, 70];
+const COLOR_DEL_TALLO: [u8; 3] = [58, 60, 66];
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Registro {
@@ -37,6 +38,20 @@ pub const TOLVA: Registro = Registro {
     giro_provisional: 0.0,
 };
 
+pub const TRASPLANTADORA: Registro = Registro {
+    archivo: "trasplantadora.glb",
+    giro: 0.0,
+    provisional: "empacadora.glb",
+    giro_provisional: 0.0,
+};
+
+pub const ACHICADORA: Registro = Registro {
+    archivo: "achicadora.glb",
+    giro: 0.0,
+    provisional: "silo_flotante.glb",
+    giro_provisional: 0.0,
+};
+
 #[derive(Clone, Copy)]
 pub struct ModeloAjustado {
     pub id: IdModelo,
@@ -51,6 +66,9 @@ pub struct ModelosDeEnemigos {
     pub paca: IdModelo,
     pub escudo: IdModelo,
     pub mina: IdModelo,
+    pub tallo: IdModelo,
+    pub trasplantadora: ModeloAjustado,
+    pub achicadora: ModeloAjustado,
 }
 
 impl Registro {
@@ -94,19 +112,22 @@ impl ModelosDeEnemigos {
             paca: almacen.crear_caja(COLOR_DE_LA_PACA),
             escudo: almacen.crear_malla(&escudo_de_empacadora()),
             mina: almacen.crear_malla(&mina_de_espinas()),
+            tallo: almacen.crear_caja(COLOR_DEL_TALLO),
+            trasplantadora: TRASPLANTADORA.cargar(almacen)?,
+            achicadora: ACHICADORA.cargar(almacen)?,
         })
     }
 }
 
 #[cfg(test)]
 mod pruebas {
-    use super::{DESGRANADORA, EMPACADORA, TOLVA};
+    use super::{ACHICADORA, DESGRANADORA, EMPACADORA, TOLVA, TRASPLANTADORA};
     use crate::motor::{DatosModelo, ruta_de_modelo};
     use glam::{Mat4, Vec3};
 
     #[test]
     fn si_falta_el_modelo_se_usa_uno_provisional_que_carga() {
-        for registro in [DESGRANADORA, EMPACADORA, TOLVA] {
+        for registro in [DESGRANADORA, EMPACADORA, TOLVA, TRASPLANTADORA, ACHICADORA] {
             let (archivo, giro) = registro.elegir(|_| false);
             assert_eq!(archivo, registro.provisional);
             assert_eq!(giro, registro.giro_provisional);

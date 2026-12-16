@@ -1,5 +1,6 @@
 use super::Nivel;
 use super::guion::{Frase, GRAN_COSECHA};
+use super::guion_de_aguamansa::{ACHICADORA, ACHICADORA_ROTA, BAGRE, TRASPLANTADORA};
 use super::guion_de_la_arena::PERIMETRO;
 use super::guion_de_los_ataques::{CONTACTO_A_LAS_SEIS, EMPACADORA, TOLVA, TOLVA_DERRIBADA};
 use super::guion_del_asedio::{HAZ, TAMBOR, TAMBOR_FRENADO};
@@ -28,6 +29,10 @@ fn bloque_para(suceso: Suceso) -> Option<&'static [Frase]> {
         Suceso::JefePreparaPuas => Some(&PUAS),
         Suceso::JefeSobrecalentado => Some(&NUCLEO_ABIERTO),
         Suceso::PerimetroAvisa => Some(&PERIMETRO),
+        Suceso::AchicadoraLlega => Some(&ACHICADORA),
+        Suceso::AchicadoraRota => Some(&ACHICADORA_ROTA),
+        Suceso::TrasplantadoraLlega => Some(&TRASPLANTADORA),
+        Suceso::PasaElBagre => Some(&BAGRE),
         Suceso::GranCosecha => Some(&GRAN_COSECHA),
         _ => None,
     }

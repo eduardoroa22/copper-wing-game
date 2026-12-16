@@ -118,6 +118,9 @@ impl Modelos {
             Pieza::Paca => self.enemigos.paca,
             Pieza::Escudo => self.enemigos.escudo,
             Pieza::Mina => self.enemigos.mina,
+            Pieza::Tallo => self.enemigos.tallo,
+            Pieza::Trasplantadora => self.enemigos.trasplantadora.id,
+            Pieza::Achicadora => self.enemigos.achicadora.id,
         }
     }
 
@@ -126,6 +129,8 @@ impl Modelos {
             Pieza::Desgranadora => self.enemigos.desgranadora.ajuste,
             Pieza::Empacadora => self.enemigos.empacadora.ajuste,
             Pieza::Tolva => self.enemigos.tolva.ajuste,
+            Pieza::Trasplantadora => self.enemigos.trasplantadora.ajuste,
+            Pieza::Achicadora => self.enemigos.achicadora.ajuste,
             _ => Mat4::IDENTITY,
         }
     }

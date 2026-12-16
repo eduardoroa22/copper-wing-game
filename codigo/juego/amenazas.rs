@@ -1,12 +1,13 @@
 mod consultas;
 mod numeros;
 
-use glam::Vec3;
+use glam::{Vec2, Vec3};
 
 use super::cosechadora::Cosechadora;
 use super::cultivos::{Cultivos, Siembra};
 use super::enjambre::{Acoso, Enjambre};
 use super::flota::{Flota, Maniobras};
+use super::flotantes::{Faena, Flotantes};
 use super::fumigadores::Fumigadores;
 use super::minas::Minas;
 use super::sucesos::Suceso;
@@ -31,6 +32,7 @@ pub struct Amenazas {
     enjambre: Enjambre,
     flota: Flota,
     minas: Minas,
+    flotantes: Flotantes,
     cosechadora: Cosechadora,
     cultivos: Cultivos,
     fumigadores: Fumigadores,
@@ -47,6 +49,7 @@ impl Amenazas {
             enjambre: Enjambre::nuevo(),
             flota: Flota::nueva(),
             minas: Minas::nuevas(),
+            flotantes: Flotantes::default(),
             cosechadora: Cosechadora::nueva(),
             cultivos: Cultivos::nuevos(),
             fumigadores: Fumigadores::nuevos(),
@@ -69,6 +72,7 @@ impl Amenazas {
         self.cultivos = Cultivos::nuevos();
         self.flota.vaciar();
         self.minas.vaciar();
+        self.flotantes.vaciar();
     }
 
     pub fn sembrar_minas(&mut self, hay_minas: bool) {
@@ -121,6 +125,13 @@ impl Amenazas {
             trampa,
             sucesos,
         );
+        self.flotantes.actualizar(Faena {
+            delta,
+            avance: acoso.velocidad_de_avance,
+            trampa,
+            minas: &mut self.minas,
+            sucesos,
+        });
         self.armadas = !acoso.hay_tregua;
         let mut sueltas = Vec::new();
         self.flota.actualizar(Maniobras {
@@ -148,8 +159,29 @@ impl Amenazas {
         self.flota
             .recibir_disparo(punto, radio)
             .or_else(|| self.minas.recibir_disparo(punto, radio))
+            .or_else(|| self.flotantes.recibir_disparo(punto, radio))
             .or_else(|| self.cultivos.recibir_disparo(punto, radio))
             .or_else(|| self.fumigadores.recibir_disparo(punto, radio))
+    }
+
+    pub fn flotar_en(&mut self, nivel: f32) {
+        self.flotantes.flotar_en(nivel);
+    }
+
+    pub fn metros_achicados(&self) -> f32 {
+        self.flotantes.metros_achicados()
+    }
+
+    pub fn barrer_con_los_chorros(&mut self) -> Vec<Vec3> {
+        self.flotantes
+            .puntos_del_chorro()
+            .into_iter()
+            .filter_map(|(punto, radio)| self.enjambre.derribar_en(punto, radio))
+            .collect()
+    }
+
+    pub fn cruza_un_chorro(&mut self, nave: Vec2) -> bool {
+        self.flotantes.moja_a(nave)
     }
 
     pub fn embestir(&mut self, lugar: Vec3, radio: f32) -> Option<Vec3> {

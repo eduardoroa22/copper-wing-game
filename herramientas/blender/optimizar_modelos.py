@@ -3,7 +3,7 @@ from math import pi
 from pathlib import Path
 
 import bpy
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 sys.path.append(str(Path(__file__).resolve().parent))
 
@@ -41,6 +41,8 @@ TRIANGULOS_OBJETIVO = {
     "ametralladora": 2600,
     "remachador": 2400,
     "dron": 3000,
+    "trasplantadora": 9000,
+    "achicadora": 6000,
 }
 MIRAN_DE_LADO = {
     "misil_enjambre",
@@ -49,6 +51,9 @@ MIRAN_DE_LADO = {
     "remachador",
     "nave_buey",
     "nave_libelula",
+}
+LARGO_DE_LOS_QUE_VIENEN_DE_ESPALDAS = {
+    "trasplantadora": 0.74,
 }
 TRIANGULOS_POR_DEFECTO = 10000
 LADO_MAXIMO_DE_TEXTURA = 2048
@@ -84,6 +89,27 @@ def poner_de_frente(mallas):
         malla.matrix_world = Matrix.Identity(4)
 
 
+def medir_caja(mallas):
+    puntos = [vertice.co for malla in mallas for vertice in malla.data.vertices]
+    minimo = Vector([min(punto[eje] for punto in puntos) for eje in range(3)])
+    maximo = Vector([max(punto[eje] for punto in puntos) for eje in range(3)])
+    return minimo, maximo
+
+
+def dar_la_vuelta(mallas, largo):
+    giro = Matrix.Rotation(pi, 4, "Z")
+    acortado = Matrix.Diagonal((1.0, largo, 1.0, 1.0))
+    for malla in mallas:
+        malla.data.transform(acortado @ giro @ malla.matrix_world)
+        malla.matrix_world = Matrix.Identity(4)
+    minimo, maximo = medir_caja(mallas)
+    centro = (minimo + maximo) / 2
+    base = Matrix.Translation((-centro.x, -centro.y, -minimo.z))
+    escala = Matrix.Scale(1 / max(maximo - minimo), 4)
+    for malla in mallas:
+        malla.data.transform(escala @ base)
+
+
 def reducir_texturas():
     for imagen in bpy.data.images:
         ancho, alto = imagen.size
@@ -116,6 +142,8 @@ def optimizar_modelo(ruta_entrada, carpeta_salida):
         mallas = [hornear_version_ligera(mallas, objetivo, contar_triangulos)]
     if nombre in MIRAN_DE_LADO:
         poner_de_frente(mallas)
+    if nombre in LARGO_DE_LOS_QUE_VIENEN_DE_ESPALDAS:
+        dar_la_vuelta(mallas, LARGO_DE_LOS_QUE_VIENEN_DE_ESPALDAS[nombre])
     reducir_texturas()
     despues = sum(contar_triangulos(malla) for malla in mallas)
     ruta_salida = carpeta_salida / f"{nombre}.glb"

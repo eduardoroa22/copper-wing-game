@@ -5,6 +5,7 @@ use glam::{Mat4, Vec2};
 
 use super::piloto_de_la_arena::PilotoDeLaArena;
 use super::punteria_de_ensayo::{Objetivo, Punteria, elegir_blanco, esta_casi_recto, lugar};
+use super::rumbo_sobre_el_agua::empuje_sobre_el_agua;
 use super::simulacion::Simulacion;
 use crate::motor::{Entrada, Tecla};
 use crate::utilidades::Azar;
@@ -160,6 +161,7 @@ impl Piloto {
                 empuje += huida(yo, centro.truncate(), radio + 3.5) * 3.0;
             }
         }
+        empuje += empuje_sobre_el_agua(simulacion, self.vista_del_interior());
         let desvio = Vec2::new(self.azar.entre(-1.5, 1.5), self.azar.entre(-1.5, 1.5));
         let vista_interior = self.vista_del_interior();
         let seguro = simulacion

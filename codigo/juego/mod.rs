@@ -31,11 +31,15 @@ mod enjambre;
 mod enredaderas;
 #[cfg(test)]
 mod ensayo;
+#[cfg(test)]
+mod ensayo_de_aguamansa;
 mod escenario;
+mod esclusas;
 mod escudo;
 mod estadisticas;
 mod explosiones;
 mod flota;
+mod flotantes;
 mod fogonazos;
 mod fumigadores;
 mod garza;
@@ -90,6 +94,8 @@ mod rescate;
 mod retratos;
 mod retratos_pintados;
 mod rotulos_de_cosecha;
+#[cfg(test)]
+mod rumbo_sobre_el_agua;
 mod silo;
 mod simulacion;
 mod sonidos;

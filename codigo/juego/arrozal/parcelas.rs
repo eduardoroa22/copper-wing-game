@@ -10,12 +10,17 @@ const FRENTE_VISIBLE: f32 = 60.0;
 const PARTE_SEMBRADA: f32 = 0.6;
 const PARTE_CON_CASA: f32 = 0.16;
 const COLUMNA_LIBRE_DE_CASAS: i32 = 1;
+const TRAMO_SECO: f32 = 2_300.0;
+const PARTE_SECA: f32 = 0.72;
+const PARTE_CON_BARCA: f32 = 0.38;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Parcela {
     pub forma: Mat4,
     pub esta_sembrada: bool,
     pub tiene_casa: bool,
+    pub esta_seca: bool,
+    pub tiene_barca: bool,
     pub giro_de_la_casa: f32,
 }
 
@@ -40,9 +45,14 @@ pub fn parcelas_a_la_vista(avance: f32) -> impl Iterator<Item = Parcela> {
             let otra = azar_de(celda + Vec2::new(57.0, 113.0));
             let en_el_borde =
                 !(-COLUMNA_LIBRE_DE_CASAS..=COLUMNA_LIBRE_DE_CASAS).contains(&columna);
+            let sed = azar_de(celda + Vec2::new(211.0, 37.0));
+            let recorrido = -(celda.y + 0.5) * LARGO_DE_LA_PARCELA;
+            let esta_seca = columna != 0 && recorrido < TRAMO_SECO && sed < PARTE_SECA;
             Parcela {
                 forma: Mat4::from_translation(lugar),
-                esta_sembrada: suerte > PARTE_SEMBRADA,
+                esta_sembrada: !esta_seca && suerte > PARTE_SEMBRADA,
+                esta_seca,
+                tiene_barca: esta_seca && sed < PARTE_CON_BARCA,
                 tiene_casa: en_el_borde && otra < PARTE_CON_CASA,
                 giro_de_la_casa: otra * 40.0,
             }
@@ -57,7 +67,7 @@ mod pruebas {
 
     #[test]
     fn hay_parcelas_sembradas_y_espejos_y_ninguna_casa_en_el_camino() {
-        for avance in [0.0, 5_000.0, 40_000.0] {
+        for avance in [5_000.0, 12_000.0, 40_000.0] {
             let parcelas: Vec<_> = parcelas_a_la_vista(avance).collect();
             let sembradas = parcelas.iter().filter(|una| una.esta_sembrada).count();
             assert!(parcelas.len() < 110);
@@ -66,6 +76,19 @@ mod pruebas {
                 assert!(una.forma.w_axis.x.abs() > 100.0);
             }
         }
+    }
+
+    #[test]
+    fn el_principio_esta_seco_y_despues_vuelve_el_agua() {
+        let secas = |avance| {
+            parcelas_a_la_vista(avance)
+                .filter(|una| una.esta_seca)
+                .count()
+        };
+        assert!(secas(0.0) > 30);
+        assert_eq!(secas(4_000.0), 0);
+        let en_el_camino = parcelas_a_la_vista(0.0).filter(|una| una.forma.w_axis.x == 0.0);
+        assert!(en_el_camino.into_iter().all(|una| !una.esta_seca));
     }
 
     #[test]

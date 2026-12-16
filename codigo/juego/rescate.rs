@@ -1,12 +1,15 @@
+mod guia;
+mod vista;
+
 use std::f32::consts::PI;
 
-use glam::{Mat4, Quat, Vec2, Vec3};
+use glam::{Mat4, Vec2, Vec3};
 
+use self::guia::DURACION_DE_LA_GUIA;
 use super::amenazas::{Baja, Blanco};
 use super::enjambre::CUERPO_DEL_SEGADOR;
 use super::garza::{Garza, GestoDelPiloto};
 use super::sucesos::Suceso;
-use crate::motor::Resplandor;
 use crate::utilidades::factor_de_suavizado;
 
 const TAMANIO_DE_CERCA: f32 = 4.4;
@@ -33,16 +36,13 @@ const DESGASTE_POR_PERSEGUIDOR: f32 = 0.024;
 const DURACION_MAXIMA: f32 = 25.0;
 const DURACION_DE_LA_COMPANIA: f32 = 10.0;
 const DURACION_DE_LA_SALIDA: f32 = 4.0;
-const RITMO_DEL_TIRO: f32 = 2.6;
-const COLOR_DEL_TIRO: [f32; 4] = [1.6, 0.2, 0.08, 0.6];
-const COLOR_DEL_HUMO: [f32; 4] = [0.1, 0.09, 0.09, 0.45];
-const BOCANADAS: usize = 7;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Estado {
     Ausente,
     Perseguido,
     Acompania,
+    Guia,
     SeVa { a_salvo: bool },
 }
 
@@ -114,6 +114,9 @@ impl Rescate {
             Estado::Acompania if self.tiempo >= DURACION_DE_LA_COMPANIA => {
                 self.pasar_a(Estado::SeVa { a_salvo: true });
                 sucesos.push(Suceso::MateoSeDespide);
+            }
+            Estado::Guia if self.tiempo >= DURACION_DE_LA_GUIA => {
+                self.pasar_a(Estado::SeVa { a_salvo: true });
             }
             Estado::SeVa { .. } if self.tiempo >= DURACION_DE_LA_SALIDA => {
                 self.pasar_a(Estado::Ausente);
@@ -198,7 +201,9 @@ impl Rescate {
 
     fn gesto_de_mateo(&self) -> GestoDelPiloto {
         match self.estado {
-            Estado::Acompania if CHARLA.contains(&self.tiempo) => GestoDelPiloto::Hablar,
+            Estado::Acompania | Estado::Guia if CHARLA.contains(&self.tiempo) => {
+                GestoDelPiloto::Hablar
+            }
             Estado::SeVa { a_salvo: true } => GestoDelPiloto::Despedirse,
             _ => GestoDelPiloto::Conducir,
         }
@@ -213,42 +218,6 @@ impl Rescate {
         }
     }
 
-    pub fn segadores(&self) -> impl Iterator<Item = Mat4> + '_ {
-        self.perseguidores.iter().map(|perseguidor| {
-            Mat4::from_scale_rotation_translation(
-                Vec3::splat(CUERPO_DEL_SEGADOR.tamanio),
-                Quat::from_rotation_y(PI) * Quat::from_rotation_z(self.inclinacion),
-                perseguidor.lugar,
-            )
-        })
-    }
-
-    pub fn brillos(&self) -> Vec<Resplandor> {
-        let mut brillos = Vec::new();
-        if self.esta_en_curso() && self.tiempo > PRIMER_GOLPE {
-            for (indice, perseguidor) in self.perseguidores.iter().enumerate() {
-                let avance = (self.tiempo * RITMO_DEL_TIRO + indice as f32 * 0.37).fract();
-                let camino = self.lugar - perseguidor.lugar;
-                brillos.push(
-                    Resplandor::redondo(perseguidor.lugar + camino * avance, 0.7, COLOR_DEL_TIRO)
-                        .alargado(camino.normalize_or(Vec3::NEG_Z) * 2.2),
-                );
-            }
-        }
-        let danio = 1.0 - self.casco;
-        if self.estado != Estado::Ausente && danio > 0.35 {
-            for bocanada in 0..BOCANADAS {
-                let edad = (self.tiempo * 1.4 + bocanada as f32 / BOCANADAS as f32).fract();
-                let lugar = self.lugar + Vec3::new(0.0, 1.5 + edad * 2.0, 3.0 + edad * 16.0);
-                brillos.push(
-                    Resplandor::redondo(lugar, 1.0 + 2.6 * edad, COLOR_DEL_HUMO)
-                        .atenuado((1.0 - edad) * danio),
-                );
-            }
-        }
-        brillos
-    }
-
     fn pasar_a(&mut self, estado: Estado) {
         self.estado = estado;
         self.tiempo = 0.0;
@@ -261,6 +230,7 @@ impl Rescate {
                 let vaiven = Vec2::new(fase.x.sin(), fase.y.cos()) * VAIVEN;
                 (PUESTO_DE_HUIDA + vaiven.extend(0.0), 1.7)
             }
+            Estado::Guia => (self.puesto_de_guia(nave), 1.5),
             Estado::SeVa { a_salvo: true } => (SALIDA, 0.8),
             Estado::SeVa { a_salvo: false } => (RETIRADA, 0.8),
             _ => {
