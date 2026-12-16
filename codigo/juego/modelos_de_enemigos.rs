@@ -52,6 +52,20 @@ pub const ACHICADORA: Registro = Registro {
     giro_provisional: 0.0,
 };
 
+pub const DRENADORA: Registro = Registro {
+    archivo: "drenadora.glb",
+    giro: 0.0,
+    provisional: "cosechadora.glb",
+    giro_provisional: 0.0,
+};
+
+pub const BOCA_DE_MANGUERA: Registro = Registro {
+    archivo: "drenadora_boca.glb",
+    giro: 0.0,
+    provisional: "segador.glb",
+    giro_provisional: 0.0,
+};
+
 #[derive(Clone, Copy)]
 pub struct ModeloAjustado {
     pub id: IdModelo,
@@ -69,6 +83,8 @@ pub struct ModelosDeEnemigos {
     pub tallo: IdModelo,
     pub trasplantadora: ModeloAjustado,
     pub achicadora: ModeloAjustado,
+    pub drenadora: ModeloAjustado,
+    pub boca_de_manguera: ModeloAjustado,
 }
 
 impl Registro {
@@ -115,19 +131,31 @@ impl ModelosDeEnemigos {
             tallo: almacen.crear_caja(COLOR_DEL_TALLO),
             trasplantadora: TRASPLANTADORA.cargar(almacen)?,
             achicadora: ACHICADORA.cargar(almacen)?,
+            drenadora: DRENADORA.cargar(almacen)?,
+            boca_de_manguera: BOCA_DE_MANGUERA.cargar(almacen)?,
         })
     }
 }
 
 #[cfg(test)]
 mod pruebas {
-    use super::{ACHICADORA, DESGRANADORA, EMPACADORA, TOLVA, TRASPLANTADORA};
+    use super::{
+        ACHICADORA, BOCA_DE_MANGUERA, DESGRANADORA, DRENADORA, EMPACADORA, TOLVA, TRASPLANTADORA,
+    };
     use crate::motor::{DatosModelo, ruta_de_modelo};
     use glam::{Mat4, Vec3};
 
     #[test]
     fn si_falta_el_modelo_se_usa_uno_provisional_que_carga() {
-        for registro in [DESGRANADORA, EMPACADORA, TOLVA, TRASPLANTADORA, ACHICADORA] {
+        for registro in [
+            DESGRANADORA,
+            EMPACADORA,
+            TOLVA,
+            TRASPLANTADORA,
+            ACHICADORA,
+            DRENADORA,
+            BOCA_DE_MANGUERA,
+        ] {
             let (archivo, giro) = registro.elegir(|_| false);
             assert_eq!(archivo, registro.provisional);
             assert_eq!(giro, registro.giro_provisional);

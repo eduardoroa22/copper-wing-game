@@ -83,11 +83,13 @@ impl Simulacion {
                 .or_else(|| self.rescate.recibir_disparo(centro, radio))
                 .or_else(|| self.amenazas.recibir_disparo(centro, radio))
                 .or_else(|| self.arena.as_mut()?.recibir_disparo(centro, radio))
-                .or_else(|| self.arrozal.as_mut()?.recibir_disparo(centro, radio));
+                .or_else(|| self.arrozal.as_mut()?.recibir_disparo(centro, radio))
+                .or_else(|| self.drenadora.as_mut()?.recibir_disparo(centro, radio));
             let Some(baja) = baja else {
                 break;
             };
-            if baja.suceso == Suceso::TiroEnTierra {
+            let rebota = self.drenadora.is_some() && baja.suceso == Suceso::CascoBlindado;
+            if rebota || baja.suceso == Suceso::TiroEnTierra {
                 break;
             }
             acierta = true;

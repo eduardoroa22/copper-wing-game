@@ -110,7 +110,7 @@ impl Itinerario for Verdeluz {
             Sector::Cosechadora => vec![(0.0, &COSECHADORA)],
             Sector::Incursion => vec![(0.0, &INCURSION)],
             Sector::Final => vec![(0.0, &FINAL)],
-            Sector::Espejos | Sector::Esclusas => Vec::new(),
+            Sector::Espejos | Sector::Esclusas | Sector::Laguna => Vec::new(),
         }
     }
 
@@ -125,7 +125,7 @@ impl Itinerario for Verdeluz {
             Sector::Silos => Some(TITULO_DE_SILOS),
             Sector::Cosechadora => Some(TITULO_DE_COSECHADORA),
             Sector::Incursion => Some(TITULO_DE_INCURSION),
-            Sector::Final | Sector::Espejos | Sector::Esclusas => None,
+            Sector::Final | Sector::Espejos | Sector::Esclusas | Sector::Laguna => None,
         }
     }
 

@@ -79,6 +79,9 @@ fn puntos_de(suceso: &Suceso) -> u32 {
         Suceso::TrasplantadoraDerribada => PUNTOS_POR_TRASPLANTADORA,
         Suceso::AchicadoraRota => PUNTOS_POR_ACHICADORA,
         Suceso::EsclusaAbierta => PUNTOS_POR_ESCLUSA,
+        Suceso::MangueraRota | Suceso::RodillaRota | Suceso::VisorRoto => PUNTOS_POR_PUNTO_DEBIL,
+        Suceso::ValvulaTrabada => PUNTOS_POR_ENGRANAJE_ATASCADO,
+        Suceso::DrenadoraVencida => PUNTOS_POR_LA_COSECHADORA,
         Suceso::Cosecha(cantidad) => premio_de_cosecha(*cantidad),
         _ => 0,
     }

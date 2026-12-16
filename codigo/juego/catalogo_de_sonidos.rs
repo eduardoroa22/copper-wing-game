@@ -15,12 +15,13 @@ pub const CON_ECO_EN_EL_INTERIOR: [&str; 12] = [
     "misil_estalla",
 ];
 
-pub const EFECTOS: [&str; 71] = [
+pub const EFECTOS: [&str; 80] = [
     "achicadora",
     "alarma",
     "alarma_de_expulsion",
     "apertura",
     "auxilio",
+    "barrido_de_manguera",
     "bidon",
     "blanco_fijado",
     "bocina",
@@ -29,10 +30,12 @@ pub const EFECTOS: [&str; 71] = [
     "carga_iniciada",
     "chasquido_estalla",
     "choque_con_el_agua",
+    "chorro_a_presion",
     "chorro_de_agua",
     "coletazo",
     "cosecha",
     "crujido",
+    "deposito_revienta",
     "derrape",
     "derribo",
     "despejado",
@@ -60,18 +63,23 @@ pub const EFECTOS: [&str; 71] = [
     "jefe_puas",
     "jefe_vapor",
     "laser",
+    "llamada_de_la_drenadora",
     "llave",
+    "manguera_rota",
     "mecha",
     "misil_estalla",
     "misil_lanzado",
     "ojo",
+    "ola_gigante",
     "pasada",
     "pasada_de_la_tolva",
     "perimetro",
+    "pisada_colosal",
     "premio",
     "pulso_del_rayo",
     "refresco",
     "retirada",
+    "rodilla_rota",
     "sacacorchos",
     "salto_en_el_agua",
     "semilla",
@@ -84,6 +92,7 @@ pub const EFECTOS: [&str; 71] = [
     "tiro_desviado",
     "tiro_en_el_agua",
     "trueno_estalla",
+    "valvula_trabada",
     "victoria",
     "vuelta",
     "zumbido",
@@ -103,6 +112,7 @@ pub fn efecto_de(suceso: Suceso) -> Option<&'static str> {
     del_vuelo(suceso)
         .or_else(|| de_las_armas(suceso))
         .or_else(|| de_los_enemigos(suceso))
+        .or_else(|| de_la_drenadora(suceso))
         .or_else(|| de_los_avisos(suceso))
 }
 
@@ -193,6 +203,26 @@ fn de_los_enemigos(suceso: Suceso) -> Option<&'static str> {
         Suceso::OjoApunta => "ojo",
         Suceso::TamborAlDescubierto => "tambor",
         Suceso::TamborFrenado => "freno",
+        _ => return None,
+    })
+}
+
+fn de_la_drenadora(suceso: Suceso) -> Option<&'static str> {
+    Some(match suceso {
+        Suceso::DrenadoraLlega | Suceso::DrenadoraSeLevanta => "llamada_de_la_drenadora",
+        Suceso::ChorroAPresion => "chorro_a_presion",
+        Suceso::MangueraBarre => "barrido_de_manguera",
+        Suceso::MangueraRota => "manguera_rota",
+        Suceso::PisadaColosal => "pisada_colosal",
+        Suceso::RodillaRota => "rodilla_rota",
+        Suceso::DrenadoraSeDesploma => "freno",
+        Suceso::DrenadoraCae => "jefe_derribado",
+        Suceso::ValvulaAbierta => "jefe_vapor",
+        Suceso::ValvulaTrabada => "valvula_trabada",
+        Suceso::VisorRoto => "escudo_roto",
+        Suceso::DepositoRevienta => "deposito_revienta",
+        Suceso::OlaGigante => "ola_gigante",
+        Suceso::DrenadoraVencida => "premio",
         _ => return None,
     })
 }

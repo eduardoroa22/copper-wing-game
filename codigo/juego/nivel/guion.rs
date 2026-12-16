@@ -1,8 +1,10 @@
 use super::guion_de_aguamansa::{
-    ACHICADORA, ACHICADORA_ROTA, BAGRE, ESCLUSAS, FINAL_DE_LAS_ESCLUSAS, LLEGADA_A_AGUAMANSA,
-    TRASPLANTADORA,
+    ACHICADORA, ACHICADORA_ROTA, BAGRE, ESCLUSAS, LLEGADA_A_AGUAMANSA, TRASPLANTADORA,
 };
 use super::guion_de_la_arena::{CAMPO_DESPEJADO, LLEGADA, PERIMETRO, RUMBO_LIBRE};
+use super::guion_de_la_drenadora::{
+    DEPOSITO, FINAL_DE_AGUAMANSA, LAGUNA, OLA, PATAS, VALVULA_TRABADA,
+};
 use super::guion_de_la_incursion::{CAMARA, DIENTE_TRABADO, FUGA, INCURSION, SUCCION};
 use super::guion_de_los_ataques::{CONTACTO_A_LAS_SEIS, EMPACADORA, TOLVA, TOLVA_DERRIBADA};
 use super::guion_del_asedio::{HAZ, TAMBOR, TAMBOR_FRENADO};
@@ -157,7 +159,7 @@ pub fn todas_las_frases() -> impl Iterator<Item = &'static Frase> {
     todos_los_bloques().into_iter().flatten()
 }
 
-fn todos_los_bloques() -> [&'static [Frase]; 41] {
+fn todos_los_bloques() -> [&'static [Frase]; 46] {
     [
         &LLEGADA,
         &RUMBO_LIBRE,
@@ -199,7 +201,12 @@ fn todos_los_bloques() -> [&'static [Frase]; 41] {
         &TRASPLANTADORA,
         &BAGRE,
         &ESCLUSAS,
-        &FINAL_DE_LAS_ESCLUSAS,
+        &LAGUNA,
+        &PATAS,
+        &DEPOSITO,
+        &VALVULA_TRABADA,
+        &OLA,
+        &FINAL_DE_AGUAMANSA,
     ]
 }
 

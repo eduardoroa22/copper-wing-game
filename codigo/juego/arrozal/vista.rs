@@ -1,6 +1,7 @@
 use glam::{Mat4, Vec3};
 
 use super::Arrozal;
+use super::laguna::Adorno;
 use super::parcelas::parcelas_a_la_vista;
 use crate::juego::modelos::Modelos;
 use crate::juego::simulacion::Simulacion;
@@ -16,6 +17,7 @@ pub fn componer_el_arrozal(simulacion: &Simulacion, modelos: &Modelos, escena: &
         return;
     };
     componer_las_parcelas(arrozal, modelos, escena);
+    componer_la_laguna(arrozal, modelos, escena);
     let del_campo = modelos.escenario.arrozal;
     escena.agregar_varios(del_campo.poste, arrozal.postes.formas());
     let faroles = arrozal.postes.faroles();
@@ -34,6 +36,28 @@ pub fn componer_el_arrozal(simulacion: &Simulacion, modelos: &Modelos, escena: &
         escena.agregar_resplandores(bagre.sombra(arrozal.nivel()).into_iter());
     }
     escena.agregar_resplandores(arrozal.espuma.brillos());
+}
+
+fn componer_la_laguna(arrozal: &Arrozal, modelos: &Modelos, escena: &mut Escena) {
+    let Some(laguna) = &arrozal.laguna else {
+        return;
+    };
+    let del_campo = modelos.escenario.arrozal;
+    for (adorno, forma) in laguna.adornos(arrozal.avance, arrozal.nivel()) {
+        match adorno {
+            Adorno::Nenufares => escena.agregar(del_campo.nenufares, forma),
+            Adorno::Barca => {
+                escena.agregar(
+                    del_campo.barca,
+                    forma * Mat4::from_translation(Vec3::Y * 0.6),
+                );
+            }
+        }
+    }
+    escena.agregar_varios(
+        del_campo.barro,
+        laguna.lecho(arrozal.avance, arrozal.nivel()),
+    );
 }
 
 fn componer_las_parcelas(arrozal: &Arrozal, modelos: &Modelos, escena: &mut Escena) {

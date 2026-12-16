@@ -4,12 +4,17 @@ use super::simulacion::Simulacion;
 use super::sucesos::Suceso;
 
 const CUADRO: f32 = 1.0 / 60.0;
-const DURACION_MAXIMA: f32 = 330.0;
+const DURACION_MAXIMA: f32 = 640.0;
 const PARTIDAS: u32 = 60;
 
 #[derive(Default, Debug)]
 struct Resumen {
     espejos: u32,
+    laguna: u32,
+    patas: u32,
+    deposito: u32,
+    segundos_del_jefe: u32,
+    golpes_del_jefe: u32,
     completas: u32,
     golpes: u32,
     golpes_en_las_esclusas: u32,
@@ -25,7 +30,8 @@ fn jugar(destreza: Destreza, semilla: u32, resumen: &mut Resumen) -> bool {
     let mut simulacion = Simulacion::en(Nivel::de(&Aguamansa, false));
     let mut piloto = Piloto::nuevo(destreza, semilla);
     let mut vio_las_esclusas = false;
-    for _ in 0..(DURACION_MAXIMA / CUADRO) as u32 {
+    let mut llegada = None;
+    for cuadro in 0..(DURACION_MAXIMA / CUADRO) as u32 {
         let entrada = piloto.pilotar(&simulacion, CUADRO);
         let sucesos = simulacion.avanzar(&entrada, CUADRO);
         let cuantos = |buscado| sucesos.iter().filter(|uno| **uno == buscado).count() as u32;
@@ -34,6 +40,15 @@ fn jugar(destreza: Destreza, semilla: u32, resumen: &mut Resumen) -> bool {
             vio_las_esclusas = true;
             resumen.golpes_en_las_esclusas += golpes;
         }
+        if simulacion.nivel.sector() == Sector::Laguna {
+            resumen.golpes_del_jefe += golpes;
+        }
+        if sucesos.contains(&Suceso::DrenadoraLlega) {
+            llegada = Some(cuadro);
+            resumen.laguna += 1;
+        }
+        resumen.patas += cuantos(Suceso::DrenadoraSeLevanta);
+        resumen.deposito += cuantos(Suceso::DrenadoraCae);
         resumen.golpes += golpes;
         resumen.trasplantadoras += cuantos(Suceso::TrasplantadoraDerribada);
         resumen.achicadoras += cuantos(Suceso::AchicadoraRota);
@@ -44,6 +59,9 @@ fn jugar(destreza: Destreza, semilla: u32, resumen: &mut Resumen) -> bool {
         if completa || sucesos.contains(&Suceso::NaveDerribada) {
             resumen.espejos += u32::from(vio_las_esclusas);
             resumen.completas += u32::from(completa);
+            if let (Some(llegada), true) = (llegada, completa) {
+                resumen.segundos_del_jefe += (cuadro - llegada) / 60;
+            }
             resumen.puntos += simulacion.puntaje.actual();
             return completa;
         }

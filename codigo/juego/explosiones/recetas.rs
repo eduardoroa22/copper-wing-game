@@ -65,8 +65,13 @@ impl Estallido {
             Suceso::TolvaDerribada
             | Suceso::TrasplantadoraDerribada
             | Suceso::PuntoDebilRoto
+            | Suceso::MangueraRota
+            | Suceso::RodillaRota
+            | Suceso::VisorRoto
             | Suceso::TamborAlDescubierto => Some(Self::DerriboGrande),
-            Suceso::JefeDerribado | Suceso::CosechadoraVencida => Some(Self::Colosal),
+            Suceso::JefeDerribado | Suceso::CosechadoraVencida | Suceso::DepositoRevienta => {
+                Some(Self::Colosal)
+            }
             _ => None,
         }
     }

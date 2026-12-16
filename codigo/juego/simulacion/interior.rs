@@ -5,6 +5,7 @@ use super::Simulacion;
 use crate::juego::arena::Arena;
 use crate::juego::arrozal::Arrozal;
 use crate::juego::cosechadora::Etapa;
+use crate::juego::drenadora::Drenadora;
 use crate::juego::incursion::{
     ActoInterior, BOMBAS_MINIMAS_EN_INCURSION, CASCO_MINIMO_EN_INCURSION, Incursion,
     PasoDeIncursion,
@@ -17,6 +18,7 @@ use crate::motor::{Entrada, Interfaz};
 const LUGAR_DE_LA_VICTORIA: Vec3 = Vec3::new(0.0, 8.0, -120.0);
 const NOMBRE_DE_LA_GARZA: &str = "CASCO DE LA GARZA";
 const NOMBRE_DEL_TRILLADOR: &str = "TRILLADOR";
+const NOMBRE_DE_LA_DRENADORA: &str = "LA DRENADORA";
 const NOMBRE_DE_LA_COSECHADORA: &str = "LA COSECHADORA";
 const CURACION_POR_EL_ANEXO: u32 = 2;
 const CUADRO_DE_DEPURACION: f32 = 1.0 / 60.0;
@@ -66,11 +68,14 @@ impl Simulacion {
             .max(del_trillador)
             .max(de_la_nodriza)
             .max(self.rescate.casco())
+            .max(self.drenadora.as_ref().map_or(0.0, Drenadora::vida))
     }
 
     pub fn nombre_en_la_barra(&self) -> &'static str {
         if self.rescate.esta_en_curso() {
             NOMBRE_DE_LA_GARZA
+        } else if self.drenadora.is_some() {
+            NOMBRE_DE_LA_DRENADORA
         } else if self.hay_trillador() {
             NOMBRE_DEL_TRILLADOR
         } else {

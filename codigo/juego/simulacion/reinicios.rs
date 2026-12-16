@@ -1,6 +1,7 @@
 use super::Simulacion;
 use crate::juego::arena::Arena;
 use crate::juego::arsenal::Arsenal;
+use crate::juego::drenadora::Drenadora;
 use crate::juego::estadisticas::Estadisticas;
 use crate::juego::hangar::Aeronave;
 use crate::juego::nave::Nave;
@@ -20,8 +21,12 @@ impl Simulacion {
 
     pub(super) fn reiniciar(&mut self) {
         let ante_el_jefe = self.arena.as_ref().is_some_and(Arena::llego_el_jefe);
+        let fase = self.drenadora.as_ref().map(Drenadora::fase_para_repetir);
         let nivel = self.nivel.repetir_desde(self.nivel.sector());
         self.reiniciar_con(nivel, self.puntos_del_sector);
+        if let Some(fase) = fase {
+            self.llamar_a_la_drenadora(fase);
+        }
         if ante_el_jefe {
             self.entrar_en(Arena::ante_el_trillador());
         }

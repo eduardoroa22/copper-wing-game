@@ -107,6 +107,21 @@ pub enum Suceso {
     HileraDorada,
     MinasSembradas,
     AchicadoraBombea,
+    DrenadoraLlega,
+    ChorroAPresion,
+    MangueraBarre,
+    MangueraRota,
+    DrenadoraSeLevanta,
+    PisadaColosal,
+    RodillaRota,
+    DrenadoraSeDesploma,
+    DrenadoraCae,
+    ValvulaAbierta,
+    ValvulaTrabada,
+    VisorRoto,
+    DepositoRevienta,
+    OlaGigante,
+    DrenadoraVencida,
 }
 
 impl Suceso {
@@ -117,6 +132,13 @@ impl Suceso {
                 | Suceso::DisparoDeBala
                 | Suceso::DisparoDeRemache
                 | Suceso::PulsoDelRayo
+        )
+    }
+
+    pub fn termina_un_intento(&self) -> bool {
+        matches!(
+            self,
+            Suceso::NaveDerribada | Suceso::CosechadoraVencida | Suceso::DrenadoraVencida
         )
     }
 
@@ -134,6 +156,9 @@ impl Suceso {
                 | Suceso::ReguladorRoto
                 | Suceso::TrasplantadoraDerribada
                 | Suceso::AchicadoraRota
+                | Suceso::MangueraRota
+                | Suceso::RodillaRota
+                | Suceso::VisorRoto
         )
     }
 }

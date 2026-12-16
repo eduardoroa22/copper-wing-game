@@ -44,6 +44,18 @@ pub const ESPEJOS: [(f32, Numero); 22] = [
     (130.0, Numero::HileraDorada),
 ];
 
+pub const LAGUNA: [(f32, Numero); 9] = [
+    (24.0, desde_atras(Lado::Derecha, EN_V)),
+    (46.0, desde_atras(Lado::Izquierda, EN_HELICE)),
+    (70.0, desde_atras(Lado::Derecha, EN_FILA)),
+    (94.0, desde_atras(Lado::Izquierda, EN_V)),
+    (118.0, desde_atras(Lado::Derecha, EN_HELICE)),
+    (142.0, desde_atras(Lado::Izquierda, EN_FILA)),
+    (166.0, desde_atras(Lado::Derecha, EN_V)),
+    (190.0, desde_atras(Lado::Izquierda, EN_HELICE)),
+    (214.0, desde_atras(Lado::Derecha, EN_FILA)),
+];
+
 pub const ESCLUSAS: [(f32, Numero); 12] = [
     (9.0, Numero::HileraDorada),
     (17.0, desde_atras(Lado::Derecha, EN_V)),

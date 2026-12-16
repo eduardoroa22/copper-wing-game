@@ -1,5 +1,6 @@
 use super::anillo;
 use super::arrozal::ModelosDelArrozal;
+use super::drenadora::ModelosDeLaDrenadora;
 use super::esclusas::ModelosDeLasEsclusas;
 use super::materiales::LAMINA_DE_MATERIALES;
 use super::modulo_de_silo::{VARIANTES, modulo_de_silo};
@@ -15,6 +16,7 @@ pub struct ModelosDelEscenario {
     pub modulos_de_silo: [IdModelo; VARIANTES],
     pub arrozal: ModelosDelArrozal,
     pub esclusas: ModelosDeLasEsclusas,
+    pub drenadora: ModelosDeLaDrenadora,
 }
 
 impl ModelosDelEscenario {
@@ -29,6 +31,7 @@ impl ModelosDelEscenario {
             }),
             arrozal: ModelosDelArrozal::cargar(almacen),
             esclusas: ModelosDeLasEsclusas::cargar(almacen),
+            drenadora: ModelosDeLaDrenadora::cargar(almacen),
         })
     }
 }

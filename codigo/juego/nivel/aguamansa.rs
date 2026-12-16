@@ -1,8 +1,10 @@
 use super::Sector;
 use super::guion::Frase;
 use super::guion_de_aguamansa::{
-    AVISO_DE_LAS_ESCLUSAS, AVISO_DEL_DRENAJE, ESCLUSAS, FINAL_DE_LAS_ESCLUSAS, LLEGADA_A_AGUAMANSA,
-    TITULO_DE_LAS_ESCLUSAS, TITULO_DE_LOS_ESPEJOS,
+    AVISO_DEL_DRENAJE, ESCLUSAS, LLEGADA_A_AGUAMANSA, TITULO_DE_LAS_ESCLUSAS, TITULO_DE_LOS_ESPEJOS,
+};
+use super::guion_de_la_drenadora::{
+    AVISO_DE_LA_LAGUNA, FINAL_DE_AGUAMANSA, LAGUNA, TITULO_DE_LA_LAGUNA,
 };
 use super::itinerario::{Itinerario, Presencias};
 use super::programa_de_aguamansa;
@@ -20,6 +22,7 @@ const DURACION_DE_LOS_ESPEJOS: f32 = 136.0;
 const DURACION_DE_LAS_ESCLUSAS: f32 = 112.0;
 const VELOCIDAD_EN_LAS_ESCLUSAS: f32 = 1.06;
 const CAMBIO_DE_VELOCIDAD: f32 = 6.0;
+const SEMILLAS_POR_REPARACION: u32 = 16;
 const UMBRALES: Umbrales = Umbrales {
     plata: 14_000,
     oro: 20_000,
@@ -40,7 +43,7 @@ impl Itinerario for Aguamansa {
     fn relevo(&self, sector: Sector, tiempo: f32, _con_tutorial: bool) -> Option<Sector> {
         let (siguiente, momento) = match sector {
             Sector::Espejos => (Sector::Esclusas, DURACION_DE_LOS_ESPEJOS),
-            Sector::Esclusas => (Sector::Final, DURACION_DE_LAS_ESCLUSAS),
+            Sector::Esclusas => (Sector::Laguna, DURACION_DE_LAS_ESCLUSAS),
             _ => return None,
         };
         (tiempo >= momento).then_some(siguiente)
@@ -70,7 +73,8 @@ impl Itinerario for Aguamansa {
         match sector {
             Sector::Espejos => vec![(0.0, &LLEGADA_A_AGUAMANSA)],
             Sector::Esclusas => vec![(0.0, &ESCLUSAS)],
-            Sector::Final => vec![(0.0, &FINAL_DE_LAS_ESCLUSAS)],
+            Sector::Laguna => vec![(0.0, &LAGUNA)],
+            Sector::Final => vec![(0.0, &FINAL_DE_AGUAMANSA)],
             _ => Vec::new(),
         }
     }
@@ -79,6 +83,7 @@ impl Itinerario for Aguamansa {
         match sector {
             Sector::Espejos => programa_de_aguamansa::ESPEJOS.to_vec(),
             Sector::Esclusas => programa_de_aguamansa::ESCLUSAS.to_vec(),
+            Sector::Laguna => programa_de_aguamansa::LAGUNA.to_vec(),
             _ => Vec::new(),
         }
     }
@@ -87,6 +92,7 @@ impl Itinerario for Aguamansa {
         match sector {
             Sector::Espejos => Some(TITULO_DE_LOS_ESPEJOS),
             Sector::Esclusas => Some(TITULO_DE_LAS_ESCLUSAS),
+            Sector::Laguna => Some(TITULO_DE_LA_LAGUNA),
             _ => None,
         }
     }
@@ -96,7 +102,7 @@ impl Itinerario for Aguamansa {
     }
 
     fn aviso_final(&self) -> &'static str {
-        AVISO_DE_LAS_ESCLUSAS
+        AVISO_DE_LA_LAGUNA
     }
 
     fn umbrales(&self) -> Umbrales {
@@ -109,6 +115,10 @@ impl Itinerario for Aguamansa {
 
     fn tiene_agua(&self) -> bool {
         true
+    }
+
+    fn semillas_por_reparacion(&self) -> u32 {
+        SEMILLAS_POR_REPARACION
     }
 
     fn logro(&self, estadisticas: &Estadisticas) -> (&'static str, String) {

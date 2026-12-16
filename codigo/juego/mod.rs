@@ -25,6 +25,7 @@ mod depuracion_de_retratos;
 mod derrape;
 mod destellos;
 mod doble_toque;
+mod drenadora;
 mod efectos;
 mod empacadoras;
 mod enjambre;

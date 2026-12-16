@@ -27,6 +27,7 @@ impl Simulacion {
             blancos.extend(arena.blancos());
         }
         blancos.extend(self.blancos_del_agua());
+        blancos.extend(self.blancos_de_la_drenadora());
         blancos
     }
 
@@ -40,6 +41,7 @@ impl Simulacion {
             incursion,
             arena,
             arrozal,
+            drenadora,
             rescate,
             silos,
             efectos,
@@ -55,6 +57,7 @@ impl Simulacion {
                 .or_else(|| amenazas.recibir_disparo(punto, RADIO_DEL_LASER))
                 .or_else(|| arena.as_mut()?.recibir_disparo(punto, RADIO_DEL_LASER))
                 .or_else(|| arrozal.as_mut()?.recibir_disparo(punto, RADIO_DEL_LASER))
+                .or_else(|| drenadora.as_mut()?.recibir_disparo(punto, RADIO_DEL_LASER))
                 .map(|baja| (baja.suceso, baja.lugar))
                 .or_else(|| {
                     let impacto = silos.recibir_disparo(punto, RADIO_DEL_LASER)?;
@@ -117,6 +120,9 @@ impl Simulacion {
                 arrozal.tomar_el_choque(self.nave.posicion(), RADIO_DE_CHOQUE)
         {
             golpes.push((alejamiento, Origen::Agua));
+        }
+        if let Some(alejamiento) = self.choque_con_la_drenadora() {
+            golpes.push((alejamiento, Origen::Embestida));
         }
         if let Some(choque) = self.incursion.evaluar_choque(lugar, RADIO_DE_CHOQUE)
             && !choque.es_roce

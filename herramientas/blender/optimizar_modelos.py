@@ -43,6 +43,8 @@ TRIANGULOS_OBJETIVO = {
     "dron": 3000,
     "trasplantadora": 9000,
     "achicadora": 6000,
+    "drenadora": 14000,
+    "drenadora_boca": 3000,
 }
 MIRAN_DE_LADO = {
     "misil_enjambre",
@@ -54,6 +56,10 @@ MIRAN_DE_LADO = {
 }
 LARGO_DE_LOS_QUE_VIENEN_DE_ESPALDAS = {
     "trasplantadora": 0.74,
+}
+ORIGEN_EN_EL_CENTRO = {
+    "drenadora",
+    "drenadora_boca",
 }
 TRIANGULOS_POR_DEFECTO = 10000
 LADO_MAXIMO_DE_TEXTURA = 2048
@@ -110,6 +116,17 @@ def dar_la_vuelta(mallas, largo):
         malla.data.transform(escala @ base)
 
 
+def centrar_el_origen(mallas):
+    for malla in mallas:
+        malla.data.transform(malla.matrix_world)
+        malla.matrix_world = Matrix.Identity(4)
+    minimo, maximo = medir_caja(mallas)
+    centrado = Matrix.Translation(-(minimo + maximo) / 2)
+    escala = Matrix.Scale(1 / max(maximo - minimo), 4)
+    for malla in mallas:
+        malla.data.transform(escala @ centrado)
+
+
 def reducir_texturas():
     for imagen in bpy.data.images:
         ancho, alto = imagen.size
@@ -144,6 +161,8 @@ def optimizar_modelo(ruta_entrada, carpeta_salida):
         poner_de_frente(mallas)
     if nombre in LARGO_DE_LOS_QUE_VIENEN_DE_ESPALDAS:
         dar_la_vuelta(mallas, LARGO_DE_LOS_QUE_VIENEN_DE_ESPALDAS[nombre])
+    if nombre in ORIGEN_EN_EL_CENTRO:
+        centrar_el_origen(mallas)
     reducir_texturas()
     despues = sum(contar_triangulos(malla) for malla in mallas)
     ruta_salida = carpeta_salida / f"{nombre}.glb"

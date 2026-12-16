@@ -45,8 +45,35 @@ pub fn empuje_sobre_el_agua(simulacion: &Simulacion, vista: f32) -> Vec2 {
     empuje * 3.0
 }
 
+pub fn empuje_de_la_drenadora(simulacion: &Simulacion) -> Vec2 {
+    let (Some(drenadora), Some(arrozal)) = (&simulacion.drenadora, &simulacion.arrozal) else {
+        return Vec2::ZERO;
+    };
+    drenadora.rumbo_seguro(simulacion.nave.posicion(), arrozal.nivel())
+}
+
+pub fn valvula_a_tiro(simulacion: &Simulacion, centro: Vec3) -> bool {
+    let alcance = 20.0;
+    simulacion.drenadora.as_ref().is_some_and(|drenadora| {
+        drenadora.pide_una_bomba()
+            && drenadora
+                .blancos()
+                .iter()
+                .any(|valvula| valvula.centro.distance(centro) < alcance)
+    })
+}
+
 pub fn blancos_sobre_el_agua(simulacion: &Simulacion) -> Option<Vec3> {
     let a_tiro = |blanco: &Vec3| blanco.z > -230.0 && blanco.z < -30.0;
+    let del_jefe = simulacion.drenadora.as_ref().map(|jefe| jefe.blancos());
+    let cercano = del_jefe
+        .into_iter()
+        .flatten()
+        .map(|blanco| blanco.centro)
+        .max_by(|uno, otro| uno.z.total_cmp(&otro.z));
+    if cercano.is_some() {
+        return cercano;
+    }
     simulacion
         .amenazas
         .blancos_flotantes()

@@ -2,6 +2,7 @@ use glam::{Mat4, Vec2};
 
 use super::Simulacion;
 use crate::juego::arena::{Arena, InicioDeArena, Orden, PasoDeArena};
+use crate::juego::drenadora::Fase;
 use crate::juego::maniobra::Maniobra;
 use crate::juego::nave::LIMITE_DEL_CAMPO;
 use crate::juego::nivel::{Aguamansa, Nivel, Sector};
@@ -24,6 +25,9 @@ impl Simulacion {
             InicioDeArena::Tambor => (Sector::Cosechadora, Arena::ante_el_tambor()),
             InicioDeArena::Agua => return Self::empezar(Nivel::de(&Aguamansa, false)),
             InicioDeArena::Esclusas => return Self::en_las_esclusas(),
+            InicioDeArena::Drenadora => return Self::ante_la_drenadora(Fase::Llegada),
+            InicioDeArena::Patas => return Self::ante_la_drenadora(Fase::SeLevanta),
+            InicioDeArena::Deposito => return Self::ante_la_drenadora(Fase::Caida),
             InicioDeArena::Bombas => return Self::entre_las_bombas(),
             InicioDeArena::Minas => return Self::empezar(Nivel::desde(Sector::Silos)),
             InicioDeArena::Escolta => {
@@ -61,6 +65,10 @@ impl Simulacion {
         }
         if sector == Sector::Esclusas {
             self.acercar_las_esclusas();
+        }
+        if sector == Sector::Laguna {
+            self.entrar_en_la_laguna(false);
+            self.tiros_enemigos.vaciar();
         }
         if sector == Sector::Cosechadora {
             self.preparar_el_asedio();

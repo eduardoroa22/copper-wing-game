@@ -6,8 +6,6 @@ use crate::juego::gestos::GestoDeRo::{Alerta, Decidida, Seria, Sonrisa};
 pub const TITULO_DE_LOS_ESPEJOS: &str = "AGUAMANSA · LOS ESPEJOS";
 pub const TITULO_DE_LAS_ESCLUSAS: &str = "AGUAMANSA · LAS ESCLUSAS";
 pub const AVISO_DEL_DRENAJE: &str = "AVISO 8-A · CORPORACIÓN LA COSECHADORA\n\nDRENAJE PROGRAMADO DE AGUAMANSA.\nEL AGUA NO DECLARADA SERÁ RETIRADA.\n\nGRACIAS POR SU CAUDAL.";
-pub const AVISO_DE_LAS_ESCLUSAS: &str =
-    "AVISO 8-A · ANEXO 1\n\nUSO NO AUTORIZADO DE ESCLUSAS.\n\nGRACIAS POR SU CAUDAL.";
 
 pub const LLEGADA_A_AGUAMANSA: [Frase; 6] = [
     mateo_con(
@@ -83,18 +81,4 @@ pub const ESCLUSAS: [Frase; 4] = [
         Roja,
         "Ojo: algunas compuertas perdieron el freno. Suben y bajan cada 2,6 segundos.",
     ),
-];
-
-pub const FINAL_DE_LAS_ESCLUSAS: [Frase; 3] = [
-    mateo_con(
-        1.0,
-        Apurado,
-        "Ahí empieza la laguna. Mira la orilla, vecina: sigue bajando.",
-    ),
-    brujula_con(
-        6.0,
-        Azul,
-        "Algo bombea desde el centro. Caudal estimado: un río entero, sin recibo.",
-    ),
-    ro_con(11.4, Decidida, "Pues a cobrarle."),
 ];
