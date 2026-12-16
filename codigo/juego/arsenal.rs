@@ -1,13 +1,21 @@
+mod disparo;
+
 use glam::{Mat4, Vec3};
+
+use disparo::Disparo;
+#[cfg(test)]
+pub use disparo::trayectoria_asistida;
 
 use super::amenazas::Blanco;
 use super::arena::Traslado;
+use super::armas::{Equipo, Mando};
 use super::bomba_semilla::{BOMBAS_MAXIMAS, BombasSemilla};
 use super::canion::Canion;
 use super::carga::{Carga, Gatillo, Liberacion, ModoDeDisparo, TirosCargados};
 use super::derrape::{CARGAS_MAXIMAS, Derrape};
 use super::doble_toque::{DobleToque, ToqueDeDerrape};
 use super::enredaderas::Ramaje;
+use super::hangar::Aeronave;
 use super::maniobra::Maniobra;
 use super::morro::{LineaDeTiro, Morro};
 use super::nave::Nave;
@@ -23,7 +31,6 @@ pub const VELOCIDAD_DEL_LASER: f32 = 240.0;
 pub const VIDA_DEL_LASER: f32 = 1.7;
 pub const RADIO_DEL_LASER: f32 = 0.7;
 pub const SALIDA_DEL_LASER: Vec3 = Vec3::new(1.05, -0.1, -1.6);
-const CONVERGENCIA: f32 = 250.0;
 const SALIDA_DE_LA_BOMBA: Vec3 = Vec3::new(0.0, -0.3, -2.0);
 pub const PUNTA_DEL_MORRO: Vec3 = Vec3::new(0.0, -0.1, -2.3);
 const DURACION_DEL_LASER_DOBLE: f32 = 20.0;
@@ -40,13 +47,16 @@ pub struct Arsenal {
     carga: Carga,
     tiros_cargados: TirosCargados,
     canion_prestado: f32,
+    equipo: Equipo,
 }
 
 impl Arsenal {
-    pub fn nuevo() -> Self {
-        Self {
-            canion: Canion::default(),
-            laseres: Proyectiles::nuevos(0.5, 8.0, VIDA_DEL_LASER),
+    pub fn de(aeronave: Aeronave) -> Self {
+        let tipo = aeronave.ficha().canion;
+        let municion = tipo.municion();
+        let mut arsenal = Self {
+            canion: Canion::con(tipo.cadencia()),
+            laseres: Proyectiles::nuevos(0.5, municion.largo, municion.vida),
             derrape: Derrape::default(),
             bombas: BombasSemilla::default(),
             doble_toque: DobleToque::default(),
@@ -55,7 +65,10 @@ impl Arsenal {
             carga: Carga::default(),
             tiros_cargados: TirosCargados::default(),
             canion_prestado: 0.0,
-        }
+            equipo: Equipo::de(aeronave),
+        };
+        arsenal.fijar_modo_de_disparo(ModoDeDisparo::default());
+        arsenal
     }
 
     pub fn actualizar(
@@ -72,7 +85,13 @@ impl Arsenal {
         let pulso = self.gatillo.leer(entrada, puede_actuar, delta);
         let linea = linea_de_tiro(lugar, morro);
         let destino = destino_asistido(linea, blancos);
-        self.disparar(pulso.dispara, lugar, morro, destino, delta, sucesos);
+        let disparo = Disparo {
+            lugar,
+            morro,
+            destino,
+            nave: nave.transformacion(),
+        };
+        self.disparar(pulso.dispara, &disparo, delta, sucesos);
         let admite = self.canion.admite_carga();
         let liberacion = self
             .carga
@@ -105,6 +124,16 @@ impl Arsenal {
             sucesos.push(Suceso::BombaFlorece);
         }
         self.laseres.actualizar(delta);
+        let mando = Mando {
+            entrada,
+            puede_actuar,
+            nave: nave.transformacion(),
+            linea,
+            destino,
+            blancos,
+            delta,
+        };
+        self.equipo.actualizar(&mando, sucesos);
         self.canion_prestado = (self.canion_prestado - delta).max(0.0);
     }
 
@@ -117,6 +146,7 @@ impl Arsenal {
                 Suceso::BidonRecogido => {
                     self.derrape.llenar();
                     self.canion.enfriar();
+                    self.equipo.recargar();
                 }
                 _ => {}
             }
@@ -128,6 +158,7 @@ impl Arsenal {
         self.tiros_cargados.trasladar(traslado);
         self.carga.trasladar(traslado);
         self.bombas.trasladar(traslado);
+        self.equipo.trasladar(traslado);
     }
 
     pub fn asegurar_bombas(&mut self, minimo: u32) {
@@ -156,7 +187,20 @@ impl Arsenal {
     }
 
     pub fn fijar_modo_de_disparo(&mut self, modo: ModoDeDisparo) {
-        self.gatillo.fijar_modo(modo);
+        let es_continuo = self.equipo.canion().es_continuo();
+        self.gatillo.fijar_modo(if es_continuo {
+            ModoDeDisparo::Continuo
+        } else {
+            modo
+        });
+    }
+
+    pub fn equipo(&self) -> &Equipo {
+        &self.equipo
+    }
+
+    pub fn equipo_mut(&mut self) -> &mut Equipo {
+        &mut self.equipo
     }
 
     pub fn carga(&self) -> &Carga {
@@ -234,35 +278,6 @@ impl Arsenal {
         self.tiros_cargados.lanzar(salida, rumbo, liberacion.blanco);
         sucesos.push(Suceso::TiroCargado);
     }
-
-    fn disparar(
-        &mut self,
-        gatillo: bool,
-        lugar: Vec3,
-        morro: Morro,
-        destino: Option<Vec3>,
-        delta: f32,
-        sucesos: &mut Vec<Suceso>,
-    ) {
-        let estaba_sobrecalentado = self.canion.esta_sobrecalentado();
-        if let Some(lado) = self.canion.actualizar(gatillo, delta) {
-            let (salida, velocidad) = trayectoria_asistida(lugar, morro, lado, destino);
-            self.laseres.lanzar(salida, velocidad);
-            if self.canion_prestado > 0.0 {
-                let (salida, velocidad) = trayectoria_asistida(lugar, morro, -lado, destino);
-                self.laseres.lanzar(salida, velocidad);
-                sucesos.push(Suceso::TiroDoble);
-            }
-            self.gatillo.contar_tiro();
-            sucesos.push(Suceso::Disparo);
-        }
-        if self.canion.esta_sobrecalentado() {
-            self.gatillo.cancelar_la_rafaga();
-        }
-        if self.canion.esta_sobrecalentado() && !estaba_sobrecalentado {
-            sucesos.push(Suceso::Sobrecalentamiento);
-        }
-    }
 }
 
 pub fn linea_de_tiro(lugar: Vec3, morro: Morro) -> LineaDeTiro {
@@ -270,16 +285,4 @@ pub fn linea_de_tiro(lugar: Vec3, morro: Morro) -> LineaDeTiro {
         origen: lugar + Vec3::Y * SALIDA_DEL_LASER.y,
         rumbo: morro.rumbo(),
     }
-}
-
-pub fn trayectoria_asistida(
-    lugar: Vec3,
-    morro: Morro,
-    lado: f32,
-    destino: Option<Vec3>,
-) -> (Vec3, Vec3) {
-    let salida = lugar + morro.orientacion() * (SALIDA_DEL_LASER * Vec3::new(lado, 1.0, 1.0));
-    let convergencia = destino.unwrap_or_else(|| linea_de_tiro(lugar, morro).punto_a(CONVERGENCIA));
-    let rumbo = (convergencia - salida).normalize_or(morro.rumbo());
-    (salida, rumbo * VELOCIDAD_DEL_LASER)
 }

@@ -1,5 +1,6 @@
 mod agua;
 mod arena;
+mod armamento;
 mod combate;
 #[cfg(test)]
 mod ensayo_de_la_arena;
@@ -28,6 +29,7 @@ use super::carga::ModoDeDisparo;
 use super::efectos::Efectos;
 use super::enjambre::Acoso;
 use super::estadisticas::Estadisticas;
+use super::hangar::Aeronave;
 use super::incursion::Incursion;
 use super::nave::Nave;
 use super::nivel::{Mando, Nivel, Sector, Verdeluz};
@@ -47,6 +49,7 @@ const TECLAS_DE_TURBO: [Tecla; 2] = [Tecla::ShiftLeft, Tecla::ShiftRight];
 const REPARACION_POR_TRILLADOR: u32 = 3;
 
 pub struct Simulacion {
+    pub(super) aeronave: Aeronave,
     pub(super) nivel: Nivel,
     pub(super) tunel: Tunel,
     pub(super) riego: AnillosDeRiego,
@@ -88,10 +91,11 @@ impl Simulacion {
             sector_conocido: nivel.sector(),
             puntos_del_sector: 0,
             nivel,
+            aeronave: Aeronave::default(),
             tunel: Tunel::default(),
             riego: AnillosDeRiego::default(),
-            nave: Nave::default(),
-            arsenal: Arsenal::nuevo(),
+            nave: Nave::de(Aeronave::default().ficha()),
+            arsenal: Arsenal::de(Aeronave::default()),
             turbo: Turbo::default(),
             silos: CampoDeSilos::nuevo(),
             amenazas: Amenazas::nuevas(),
@@ -155,6 +159,7 @@ impl Simulacion {
         self.rozar_el_agua(delta);
         self.resolver_laseres();
         self.resolver_tiros_cargados();
+        self.resolver_el_armamento(delta);
         self.resolver_las_minas();
         self.resolver_golpes_a_la_nave();
         let mut sucesos = self.cerrar_sucesos();

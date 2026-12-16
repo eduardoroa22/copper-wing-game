@@ -57,6 +57,8 @@ pub fn teclas_de(boton: Button) -> &'static [Tecla] {
         Button::LeftTrigger => &[Tecla::KeyQ],
         Button::RightTrigger => &[Tecla::KeyE],
         Button::LeftTrigger2 | Button::RightTrigger2 => &[Tecla::ShiftLeft],
+        Button::RightThumb => &[Tecla::KeyV],
+        Button::LeftThumb => &[Tecla::KeyG],
         Button::Start => &[Tecla::Pause],
         Button::Select => &[Tecla::Escape],
         Button::DPadUp => &[Tecla::ArrowUp],

@@ -1,6 +1,7 @@
 use glam::{Mat4, Vec3};
 
 use super::{Propulsor, Tobera, Vuelo, muestras_para};
+use crate::juego::hangar::Aeronave;
 use crate::motor::Escena;
 
 const CUADRO: f32 = 1.0 / 60.0;
@@ -8,6 +9,7 @@ const CUADRO: f32 = 1.0 / 60.0;
 fn vuelo(turbo: f32, acrobacia: bool) -> Vuelo {
     Vuelo {
         nave: Mat4::from_rotation_y(std::f32::consts::PI) * Mat4::from_scale(Vec3::splat(2.8)),
+        planta: &Aeronave::Cobre.ficha().planta,
         intensidad: 0.5,
         turbo,
         giro: 0.0,

@@ -1,6 +1,6 @@
 use super::sucesos::Suceso;
 
-pub const CON_ECO_EN_EL_INTERIOR: [&str; 8] = [
+pub const CON_ECO_EN_EL_INTERIOR: [&str; 12] = [
     "laser",
     "golpe",
     "explosion",
@@ -9,9 +9,13 @@ pub const CON_ECO_EN_EL_INTERIOR: [&str; 8] = [
     "bomba_florece",
     "teletipo",
     "impacto_en_enemigo",
+    "disparo_de_bala",
+    "disparo_de_remache",
+    "pulso_del_rayo",
+    "misil_estalla",
 ];
 
-pub const EFECTOS: [&str; 56] = [
+pub const EFECTOS: [&str; 66] = [
     "alarma",
     "alarma_de_expulsion",
     "apertura",
@@ -22,6 +26,7 @@ pub const EFECTOS: [&str; 56] = [
     "bomba_florece",
     "bomba_lanzada",
     "carga_iniciada",
+    "chasquido_estalla",
     "choque_con_el_agua",
     "cosecha",
     "crujido",
@@ -29,6 +34,11 @@ pub const EFECTOS: [&str; 56] = [
     "derribo",
     "despejado",
     "despresurizacion",
+    "disparo_de_bala",
+    "disparo_de_dron",
+    "disparo_de_remache",
+    "drones_fuera",
+    "drones_vuelven",
     "embestida",
     "escudo_roto",
     "estallido_cargado",
@@ -48,11 +58,14 @@ pub const EFECTOS: [&str; 56] = [
     "laser",
     "llave",
     "mecha",
+    "misil_estalla",
+    "misil_lanzado",
     "ojo",
     "pasada",
     "pasada_de_la_tolva",
     "perimetro",
     "premio",
+    "pulso_del_rayo",
     "refresco",
     "retirada",
     "sacacorchos",
@@ -65,6 +78,7 @@ pub const EFECTOS: [&str; 56] = [
     "tiro_cargado",
     "tiro_desviado",
     "tiro_en_el_agua",
+    "trueno_estalla",
     "victoria",
     "vuelta",
     "zumbido",
@@ -82,6 +96,7 @@ pub fn efecto_del_interior(suceso: Suceso) -> Option<&'static str> {
 
 pub fn efecto_de(suceso: Suceso) -> Option<&'static str> {
     del_vuelo(suceso)
+        .or_else(|| de_las_armas(suceso))
         .or_else(|| de_los_enemigos(suceso))
         .or_else(|| de_los_avisos(suceso))
 }
@@ -110,6 +125,22 @@ fn del_vuelo(suceso: Suceso) -> Option<&'static str> {
         Suceso::AguaEmbestida => "choque_con_el_agua",
         Suceso::TiroEnElAgua => "tiro_en_el_agua",
         Suceso::NaveHundida => "hundimiento",
+        _ => return None,
+    })
+}
+
+fn de_las_armas(suceso: Suceso) -> Option<&'static str> {
+    Some(match suceso {
+        Suceso::DisparoDeBala => "disparo_de_bala",
+        Suceso::DisparoDeRemache => "disparo_de_remache",
+        Suceso::PulsoDelRayo => "pulso_del_rayo",
+        Suceso::DisparoDeDron => "disparo_de_dron",
+        Suceso::MisilLanzado => "misil_lanzado",
+        Suceso::MisilEstalla => "misil_estalla",
+        Suceso::ChasquidoEstalla => "chasquido_estalla",
+        Suceso::TruenoEstalla => "trueno_estalla",
+        Suceso::DronesFuera => "drones_fuera",
+        Suceso::DronesVuelven => "drones_vuelven",
         _ => return None,
     })
 }
@@ -200,6 +231,9 @@ mod pruebas {
             Suceso::JefeSobrecalentado,
             Suceso::MateoSeRetira,
             Suceso::NaveHundida,
+            Suceso::DisparoDeBala,
+            Suceso::TruenoEstalla,
+            Suceso::DronesVuelven,
         ] {
             assert!(efecto_de(suceso).is_some_and(|nombre| EFECTOS.contains(&nombre)));
         }

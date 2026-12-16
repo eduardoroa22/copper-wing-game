@@ -2,12 +2,14 @@ use glam::Vec2;
 
 use crate::motor::{Alineacion, Escena, Texto};
 
-const FILAS: [(&str, &str, &str); 11] = [
+const FILAS: [(&str, &str, &str); 13] = [
     ("MOVER", "FLECHAS O WASD", "PALANCA IZQ."),
     ("AFINAR LA MIRA", "-", "PALANCA DER."),
     ("RÁFAGA", "TOCAR ESPACIO", "A"),
     ("TIRO CARGADO", "MANTENER ESPACIO", "MANTENER A"),
     ("BOMBA SEMILLA", "F", "B"),
+    ("MISILES", "V", "PALANCA DER. (PULSAR)"),
+    ("DRONES", "G", "PALANCA IZQ. (PULSAR)"),
     ("DERRAPE", "Q / E", "LB / RB"),
     ("SACACORCHOS", "DOBLE Q / E", "DOBLE LB / RB"),
     ("MEDIA VUELTA", "C (CAMPO ABIERTO)", "Y"),
@@ -21,8 +23,8 @@ const DISPARO_CONTINUO: &str =
 const COLUMNAS: [f32; 3] = [-0.68, -0.18, 0.32];
 const ALTURA_DE_LOS_ENCABEZADOS: f32 = 0.36;
 const PRIMERA_FILA: f32 = 0.28;
-const SEPARACION: f32 = 0.07;
-const ALTO_DE_LETRA: f32 = 0.04;
+const SEPARACION: f32 = 0.062;
+const ALTO_DE_LETRA: f32 = 0.037;
 const ALTO_DE_LA_NOTA: f32 = 0.03;
 const ANCHO_DE_COLUMNA: f32 = 0.5;
 const ANCHO_DE_LA_NOTA: f32 = 1.5;
@@ -103,6 +105,8 @@ mod pruebas {
             "RÁFAGA",
             "TIRO CARGADO",
             "BOMBA SEMILLA",
+            "MISILES",
+            "DRONES",
             "DERRAPE",
             "SACACORCHOS",
             "MEDIA VUELTA",

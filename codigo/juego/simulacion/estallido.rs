@@ -28,7 +28,11 @@ impl Simulacion {
                     self.anotar_la_baja(Suceso::SiloRoto, impacto.lugar);
                 }
             }
-            self.repartir_el_estallido(centro, RADIO_DEL_ESTALLIDO_DE_MINA);
+            self.repartir_el_estallido(
+                centro,
+                RADIO_DEL_ESTALLIDO_DE_MINA,
+                GOLPES_A_BLANCOS_FIRMES,
+            );
         }
     }
 
@@ -43,8 +47,20 @@ impl Simulacion {
     fn estallar_la_carga(&mut self, centro: Vec3) {
         self.efectos.estallar_la_carga(centro);
         self.sucesos.push(Suceso::EstallidoCargado);
-        let mut acierta = self.repartir_el_estallido(centro, RADIO_DEL_ESTALLIDO);
-        if let Some(impacto) = self.silos.recibir_disparo(centro, RADIO_DEL_ESTALLIDO) {
+        let mut acierta =
+            self.repartir_el_estallido(centro, RADIO_DEL_ESTALLIDO, GOLPES_A_BLANCOS_FIRMES);
+        acierta |= self.romper_silos(centro, RADIO_DEL_ESTALLIDO, 1);
+        if acierta {
+            self.estadisticas.acertar();
+        }
+    }
+
+    pub(super) fn romper_silos(&mut self, centro: Vec3, radio: f32, golpes: usize) -> bool {
+        let mut acierta = false;
+        for _ in 0..golpes {
+            let Some(impacto) = self.silos.recibir_disparo(centro, radio) else {
+                break;
+            };
             acierta = true;
             let suceso = if impacto.fue_destruido {
                 Suceso::SiloRoto
@@ -53,12 +69,10 @@ impl Simulacion {
             };
             self.anotar_la_baja(suceso, impacto.lugar);
         }
-        if acierta {
-            self.estadisticas.acertar();
-        }
+        acierta
     }
 
-    fn repartir_el_estallido(&mut self, centro: Vec3, radio: f32) -> bool {
+    pub(super) fn repartir_el_estallido(&mut self, centro: Vec3, radio: f32, golpes: u32) -> bool {
         let mut derribos = 0;
         let mut firmes = 0;
         let mut acierta = false;
@@ -81,7 +95,7 @@ impl Simulacion {
                 derribos += 1;
             } else {
                 firmes += 1;
-                if firmes >= GOLPES_A_BLANCOS_FIRMES {
+                if firmes >= golpes {
                     break;
                 }
             }
@@ -96,7 +110,7 @@ impl Simulacion {
         acierta
     }
 
-    fn anotar_la_baja(&mut self, suceso: Suceso, lugar: Vec3) {
+    pub(super) fn anotar_la_baja(&mut self, suceso: Suceso, lugar: Vec3) {
         repartir_la_baja(suceso, lugar, &mut self.recolectables, &mut self.efectos);
         self.sucesos.push(suceso);
     }

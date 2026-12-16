@@ -1,28 +1,20 @@
+mod pausa;
+
 use glam::Vec2;
 
 use super::cinematica::Cinematica;
-use super::controles::{altura_bajo_los_controles, escribir_controles};
+use super::hangar::{Hangar, Salida, empieza_en_el_hangar, hangar_de_depuracion};
 use super::lunas::{Destino, Luna, Mapa, inicio_en_el_mapa};
 use super::opciones::{Cambio, Opciones};
 use super::partida::Partida;
 use super::portada::{Eleccion, Portada};
-use crate::motor::{
-    Almacen, Altavoz, Calidad, Entrada, Escena, Estado, Juego, Panel, Tecla, Texto,
-};
+use super::sucesos::Suceso;
+use crate::motor::{Almacen, Altavoz, Calidad, Entrada, Escena, Estado, Juego, Panel, Tecla};
 use crate::utilidades::Resultado;
 
-const TECLA_PARA_SEGUIR: Tecla = Tecla::Enter;
 const TECLA_PARA_SALIR: Tecla = Tecla::Escape;
 const TECLA_DE_PAUSA: Tecla = Tecla::Pause;
-const VELO_DE_PAUSA: [f32; 4] = [0.01, 0.02, 0.04, 0.6];
 const VELO_DE_OPCIONES: [f32; 4] = [0.01, 0.02, 0.04, 0.5];
-const COLOR_DE_PAUSA: [f32; 4] = [0.95, 0.6, 0.3, 1.0];
-const COLOR_DE_LAS_OPCIONES: [f32; 4] = [0.95, 0.92, 0.82, 1.0];
-const PANEL_DE_PAUSA: Panel = Panel {
-    centro: Vec2::new(0.0, -0.02),
-    medio_tamanio: Vec2::new(0.8, 0.6),
-    resaltado: None,
-};
 const PANEL_DE_OPCIONES: Panel = Panel {
     centro: Vec2::new(0.0, -0.13),
     medio_tamanio: Vec2::new(0.78, 0.58),
@@ -32,6 +24,7 @@ const PANEL_DE_OPCIONES: Panel = Panel {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Momento {
     Portada,
+    Hangar,
     Cinematica,
     Mapa,
     Partida,
@@ -42,6 +35,7 @@ enum Momento {
 pub struct AlaDeCobre {
     momento: Momento,
     portada: Portada,
+    hangar: Hangar,
     cinematica: Cinematica,
     mapa: Mapa,
     partida: Partida,
@@ -55,6 +49,7 @@ impl AlaDeCobre {
         match self.portada.elegir(entrada) {
             Some(Eleccion::Salir) => return Estado::Termina,
             Some(Eleccion::Opciones) => self.momento = Momento::Opciones,
+            Some(Eleccion::Hangar) => self.momento = Momento::Hangar,
             Some(Eleccion::Jugar) if self.partida.cuaderno().esta_completada(Luna::Verdeluz) => {
                 self.abrir_el_mapa();
             }
@@ -62,6 +57,28 @@ impl AlaDeCobre {
             None => {}
         }
         Estado::Sigue
+    }
+
+    fn actualizar_el_hangar(&mut self, entrada: &Entrada, altavoz: &mut Altavoz, delta: f32) {
+        let granero = self.partida.granero_mut();
+        match self.hangar.actualizar(entrada, granero, delta) {
+            Some(Salida::Elegir(aeronave)) => {
+                self.partida.equipar(aeronave);
+                self.hangar.guardar();
+                self.momento = Momento::Portada;
+            }
+            Some(Salida::Comprada) => {
+                granero.guardar();
+                self.partida
+                    .sonidos()
+                    .anunciar(&[Suceso::BidonRecogido], altavoz);
+            }
+            Some(Salida::Volver) => {
+                self.hangar = Hangar::cargar(granero);
+                self.momento = Momento::Portada;
+            }
+            None => {}
+        }
     }
 
     fn mejor_puntaje(&self) -> u32 {
@@ -137,46 +154,6 @@ impl AlaDeCobre {
             self.momento = Momento::Partida;
         }
     }
-
-    fn actualizar_pausa(&mut self, entrada: &Entrada) {
-        if entrada.fue_pulsada(TECLA_PARA_SEGUIR) || entrada.fue_pulsada(TECLA_DE_PAUSA) {
-            self.momento = Momento::Partida;
-        } else if entrada.fue_pulsada(TECLA_PARA_SALIR) {
-            self.partida.volver_a_empezar();
-            self.momento = Momento::Portada;
-        }
-    }
-
-    fn componer_pausa(&self, escena: &mut Escena) {
-        self.partida.componer(escena);
-        escena.borrar_textos();
-        escena.retrato = None;
-        escena.quitar_ilustraciones();
-        escena.interfaz.transmision = None;
-        escena.interfaz.velo = VELO_DE_PAUSA;
-        escena.interfaz.oculta_indicadores = true;
-        escena.interfaz.panel = Some(PANEL_DE_PAUSA);
-        escribir_controles(escena);
-        let pie = altura_bajo_los_controles();
-        let opciones = [
-            ("PAUSA", 0.5, 0.1, COLOR_DE_PAUSA),
-            ("ENTER: SEGUIR", pie, 0.045, COLOR_DE_LAS_OPCIONES),
-            (
-                "ESC: VOLVER AL TÍTULO",
-                pie - 0.08,
-                0.045,
-                COLOR_DE_LAS_OPCIONES,
-            ),
-        ];
-        for (contenido, altura, alto, color) in opciones {
-            escena.escribir(Texto::centrado(
-                contenido,
-                Vec2::new(0.0, altura),
-                alto,
-                color,
-            ));
-        }
-    }
 }
 
 impl Juego for AlaDeCobre {
@@ -191,6 +168,8 @@ impl Juego for AlaDeCobre {
             .altavoz
             .fijar_niveles(opciones.nivel_de_musica(), opciones.nivel_de_efectos());
         partida.sonidos().empezar_musica(almacen.altavoz);
+        let hangar = hangar_de_depuracion().unwrap_or_else(|| Hangar::cargar(partida.granero()));
+        partida.equipar(hangar.elegida());
         let mut mapa = Mapa::nuevo();
         let en_el_mapa = inicio_en_el_mapa();
         if en_el_mapa {
@@ -203,6 +182,8 @@ impl Juego for AlaDeCobre {
         Ok(Self {
             momento: if Partida::arranca_directo() {
                 Momento::Partida
+            } else if empieza_en_el_hangar() {
+                Momento::Hangar
             } else if en_el_mapa {
                 Momento::Mapa
             } else if Cinematica::arranca_directo() {
@@ -211,6 +192,7 @@ impl Juego for AlaDeCobre {
                 Momento::Portada
             },
             portada: Portada::nueva(),
+            hangar,
             cinematica,
             mapa,
             partida,
@@ -228,6 +210,7 @@ impl Juego for AlaDeCobre {
             Momento::Opciones => return self.actualizar_opciones(entrada, altavoz, delta),
             Momento::Cinematica => self.actualizar_cinematica(entrada, altavoz, delta),
             Momento::Mapa => self.actualizar_el_mapa(entrada, delta),
+            Momento::Hangar => self.actualizar_el_hangar(entrada, altavoz, delta),
             Momento::Pausa => self.actualizar_pausa(entrada),
             Momento::Partida
                 if entrada.fue_pulsada(TECLA_PARA_SALIR) || entrada.fue_pulsada(TECLA_DE_PAUSA) =>
@@ -270,6 +253,11 @@ impl Juego for AlaDeCobre {
                 self.opciones.escribir(escena);
             }
             Momento::Cinematica => self.cinematica.componer(escena),
+            Momento::Hangar => {
+                let modelos = self.partida.modelos();
+                self.hangar
+                    .componer(escena, &modelos, self.partida.granero());
+            }
             Momento::Mapa => {
                 let modelos = self.partida.modelos();
                 self.mapa

@@ -4,8 +4,21 @@ use super::{Actuacion, Esqueleto, Movimiento, Paleta};
 use crate::motor::modelo::DatosModelo;
 use crate::motor::recursos::ruta_de_modelo;
 
-const MODELOS_CON_ESQUELETO: [&str; 2] = ["ro_piloto.glb", "piloto_arrozal.glb"];
-const ANIMACIONES: [&str; 5] = ["idle", "jump", "look_around", "run", "walk"];
+const MODELOS_CON_ESQUELETO: [&str; 2] = ["ro_piloto.glb", "mateo.glb"];
+const ANIMACIONES: [&[&str]; 2] = [
+    &["idle", "jump", "look_around", "run", "walk"],
+    &[
+        "conducir",
+        "contar",
+        "despedirse",
+        "hablar",
+        "idle",
+        "reir",
+        "saludar",
+        "sentarse",
+        "walk",
+    ],
+];
 
 fn cargar(nombre: &str) -> (DatosModelo, Esqueleto) {
     let mut datos = DatosModelo::desde_archivo(&ruta_de_modelo(nombre)).expect("modelo legible");
@@ -47,10 +60,10 @@ fn limites(puntos: &[Vec3]) -> (Vec3, Vec3) {
 
 #[test]
 fn los_dos_pilotos_traen_sus_animaciones() {
-    for modelo in MODELOS_CON_ESQUELETO {
+    for (modelo, animaciones) in MODELOS_CON_ESQUELETO.into_iter().zip(ANIMACIONES) {
         let (_, esqueleto) = cargar(modelo);
-        assert_eq!(esqueleto.huesos.len(), 65);
-        for nombre in ANIMACIONES {
+        assert!((50..=65).contains(&esqueleto.huesos.len()));
+        for nombre in animaciones {
             let clip = esqueleto.clip(nombre).expect("animacion presente");
             assert!(clip.fin - clip.inicio > 1.0);
         }
@@ -134,4 +147,37 @@ fn una_animacion_desconocida_deja_la_postura_de_reposo() {
     let (_, esqueleto) = cargar("ro_piloto.glb");
     let paleta = esqueleto.paleta(&actuacion("inexistente", 2.0));
     assert!(paleta.iter().all(|matriz| matriz.is_finite()));
+}
+
+#[test]
+fn mateo_pilota_sentado_y_el_bucle_no_salta() {
+    let (datos, esqueleto) = cargar("mateo.glb");
+    let altura = |puntos: &[Vec3]| {
+        let (minimo, maximo) = limites(puntos);
+        maximo.y - minimo.y
+    };
+    let de_pie = altura(&deformar(
+        &datos,
+        &esqueleto.paleta(&actuacion("idle", 1.0)),
+    ));
+    for nombre in ["conducir", "hablar", "despedirse"] {
+        let clip = esqueleto.clip(nombre).expect("animacion presente");
+        for paso in 0..6 {
+            let instante = (clip.fin - clip.inicio) * paso as f32 / 6.0;
+            let puntos = deformar(&datos, &esqueleto.paleta(&actuacion(nombre, instante)));
+            assert!(altura(&puntos) < de_pie * 0.95, "{nombre} {instante}");
+        }
+    }
+    for nombre in ["conducir", "hablar"] {
+        let clip = esqueleto.clip(nombre).expect("animacion presente");
+        let duracion = clip.fin - clip.inicio;
+        let [inicio, fin] = [0.0, duracion - 0.005]
+            .map(|instante| deformar(&datos, &esqueleto.paleta(&actuacion(nombre, instante))));
+        let salto = inicio
+            .iter()
+            .zip(&fin)
+            .map(|(uno, otro)| uno.distance(*otro))
+            .fold(0.0, f32::max);
+        assert!(salto < 0.02, "{nombre} {salto}");
+    }
 }
