@@ -173,8 +173,10 @@ conservando el aviso de licencia.
 
 Las contribuciones que envíes se publican bajo esas mismas dos licencias, salvo que digas lo contrario.
 
-### Gráficos y modelos 3D
+### Gráficos, modelos 3D y efectos de sonido
 
-Los modelos, texturas y animaciones de `recursos/` se publican bajo
+Los modelos, texturas, animaciones y efectos de sonido de `recursos/` se publican bajo
 [Creative Commons Atribución 4.0 (CC BY 4.0)](LICENSE-RECURSOS): puedes usarlos, modificarlos y
 venderlos, también en proyectos comerciales, citando «Ala de Cobre / Copper Wing, de Eduardo Roa».
+
+La música no entra en esa licencia: se creó con Google Flow Music y solo se distribuye como parte del juego.
