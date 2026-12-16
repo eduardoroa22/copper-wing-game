@@ -8,10 +8,11 @@ const VELO_DE_PAUSA: [f32; 4] = [0.01, 0.02, 0.04, 0.6];
 const COLOR_DE_PAUSA: [f32; 4] = [0.95, 0.6, 0.3, 1.0];
 const COLOR_DE_LAS_OPCIONES: [f32; 4] = [0.95, 0.92, 0.82, 1.0];
 const PANEL_DE_PAUSA: Panel = Panel {
-    centro: Vec2::new(0.0, -0.02),
-    medio_tamanio: Vec2::new(0.8, 0.6),
+    centro: Vec2::new(0.0, -0.035),
+    medio_tamanio: Vec2::new(0.8, 0.615),
     resaltado: None,
 };
+const AIRE_BAJO_EL_PANEL: f32 = 0.05;
 const TECLA_PARA_SEGUIR: Tecla = Tecla::Enter;
 
 impl AlaDeCobre {
@@ -34,7 +35,7 @@ impl AlaDeCobre {
         escena.interfaz.oculta_indicadores = true;
         escena.interfaz.panel = Some(PANEL_DE_PAUSA);
         escribir_controles(escena);
-        let pie = altura_bajo_los_controles();
+        let pie = altura_bajo_los_controles() - AIRE_BAJO_EL_PANEL;
         let opciones = [
             ("PAUSA", 0.5, 0.1, COLOR_DE_PAUSA),
             ("ENTER: SEGUIR", pie, 0.045, COLOR_DE_LAS_OPCIONES),

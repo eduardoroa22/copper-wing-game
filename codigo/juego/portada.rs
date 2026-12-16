@@ -36,8 +36,8 @@ const ALTURA_DEL_MENU: f32 = -0.41;
 const SEPARACION_DEL_MENU: f32 = 0.095;
 const ALTO_DEL_MENU: f32 = 0.055;
 const PANEL_DEL_MENU: Panel = Panel {
-    centro: Vec2::new(0.0, -0.555),
-    medio_tamanio: Vec2::new(0.42, 0.205),
+    centro: Vec2::new(0.0, -0.58),
+    medio_tamanio: Vec2::new(0.42, 0.23),
     resaltado: None,
 };
 const PANEL_CON_RECORD: Panel = Panel {
