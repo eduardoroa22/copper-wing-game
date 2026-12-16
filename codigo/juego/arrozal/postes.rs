@@ -116,6 +116,11 @@ impl Postes {
     }
 
     #[cfg(test)]
+    pub fn lugares(&self) -> impl Iterator<Item = Vec2> + '_ {
+        self.lista.iter().map(|poste| poste.lugar)
+    }
+
+    #[cfg(test)]
     pub fn mas_cercano(&self) -> Option<Vec2> {
         self.lista
             .iter()

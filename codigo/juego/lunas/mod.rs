@@ -42,6 +42,17 @@ impl Luna {
         }
     }
 
+    pub fn de(itinerario: &dyn Itinerario) -> Self {
+        let mismo_comienzo = |luna: &Self| {
+            luna.itinerario()
+                .is_some_and(|otro| otro.primer_sector() == itinerario.primer_sector())
+        };
+        Self::TODAS
+            .into_iter()
+            .find(mismo_comienzo)
+            .unwrap_or(Self::Verdeluz)
+    }
+
     pub fn tiene_historia(self) -> bool {
         self == Self::Verdeluz
     }

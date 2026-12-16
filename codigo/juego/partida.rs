@@ -130,7 +130,6 @@ impl Partida {
 
 impl Partida {
     pub fn crear(almacen: &mut Almacen) -> Resultado<Self> {
-        let luna = Luna::Verdeluz;
         let cuaderno = cuaderno_de_depuracion().unwrap_or_else(Cuaderno::cargar);
         let inicio = inicio_de_depuracion();
         let mut simulacion = match (inicio, inicio_en_la_arena()) {
@@ -138,6 +137,7 @@ impl Partida {
             (None, Some(inicio)) => Simulacion::desde_la_arena(inicio),
             (None, None) => Simulacion::nueva(),
         };
+        let luna = Luna::de(simulacion.nivel.itinerario());
         simulacion.puntaje = Puntaje::con_mejor(cuaderno.marca(luna).puntaje);
         if let Some(forzado) = gesto_de_depuracion() {
             forzar_gesto(&mut simulacion.transmisiones, forzado);

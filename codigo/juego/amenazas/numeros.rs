@@ -15,6 +15,7 @@ pub enum Numero {
     Trasplantadora,
     Achicadora,
     Bagre,
+    HileraDorada,
 }
 
 impl Amenazas {
@@ -39,6 +40,7 @@ impl Amenazas {
             Numero::PilotoAliado => sucesos.push(Suceso::MateoPideAyuda),
             Numero::Guia => sucesos.push(Suceso::MateoGuia),
             Numero::Bagre => sucesos.push(Suceso::PasaElBagre),
+            Numero::HileraDorada => sucesos.push(Suceso::HileraDorada),
             Numero::Trasplantadora => {
                 sucesos.push(Suceso::TrasplantadoraLlega);
                 self.flotantes.lanzar_trasplantadora(objetivo);

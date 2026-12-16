@@ -5,9 +5,19 @@ use super::{Arrozal, NIVEL_DEL_AGUA};
 use crate::juego::amenazas::{Baja, Blanco};
 use crate::juego::esclusas::Esclusas;
 
+const ALTURA_A_RAS: f32 = 4.5;
+const ALTURA_EN_LAS_ESCLUSAS: f32 = -4.0;
+
 impl Arrozal {
     pub fn nivel(&self) -> f32 {
         self.caudal.nivel()
+    }
+
+    pub fn altura_de_la_hilera(&self) -> f32 {
+        match self.esclusas {
+            Some(_) => ALTURA_EN_LAS_ESCLUSAS,
+            None => NIVEL_DEL_AGUA + ALTURA_A_RAS,
+        }
     }
 
     pub fn crecida(&self) -> f32 {
@@ -32,6 +42,11 @@ impl Arrozal {
         self.postes.arrancar();
         self.levantar(Esclusas::ya_dentro());
         self.caudal.llenar_hasta(NIVEL_DEL_AGUA);
+    }
+
+    #[cfg(test)]
+    pub fn postes(&self) -> impl Iterator<Item = glam::Vec2> + '_ {
+        self.postes.lugares()
     }
 
     pub fn soltar_el_bagre(&mut self, columna: f32) {

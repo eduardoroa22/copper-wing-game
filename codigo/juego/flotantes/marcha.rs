@@ -15,6 +15,7 @@ pub struct Plan {
     pub amplitud: f32,
     pub ritmo: f32,
     pub calado: f32,
+    pub base: f32,
 }
 
 pub struct Marcha {
@@ -82,7 +83,7 @@ impl Marcha {
         Mat4::from_scale_rotation_translation(
             Vec3::splat(tamanio),
             Quat::from_rotation_y(giro) * Quat::from_rotation_z(balanceo),
-            self.lugar,
+            self.lugar + Vec3::Y * (self.plan.base - self.plan.calado),
         )
     }
 }

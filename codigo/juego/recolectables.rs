@@ -12,6 +12,9 @@ const PROFUNDIDAD_DE_ENTRADA: f32 = -420.0;
 const PROFUNDIDAD_EN_CAMPO_ABIERTO: f32 = -220.0;
 const ALCANCE_EN_CAMPO_ABIERTO: f32 = 320.0;
 const ZONA_DE_BIDONES: Vec2 = Vec2::new(26.0, 14.0);
+const SEMILLAS_POR_HILERA: usize = 4;
+const PASO_DE_LA_HILERA: f32 = 16.0;
+const LADEO_DE_LA_HILERA: f32 = 3.0;
 const SEMILLAS_POR_SILO: usize = 4;
 const DISPERSION_DE_SEMILLAS: f32 = 3.5;
 const RADIO_DE_RECOGIDA: f32 = 3.0;
@@ -173,6 +176,20 @@ impl Recolectables {
                 semilla.posicion,
             )
         })
+    }
+
+    pub fn tender_una_hilera(&mut self, altura: f32) {
+        let columna = self.azar.entre(-ZONA_DE_BIDONES.x, ZONA_DE_BIDONES.x);
+        let ladeo = self.azar.entre(-LADEO_DE_LA_HILERA, LADEO_DE_LA_HILERA);
+        for puesto in 0..SEMILLAS_POR_HILERA {
+            let paso = puesto as f32;
+            let lugar = Vec3::new(
+                columna + ladeo * paso,
+                altura,
+                PROFUNDIDAD_DE_ENTRADA - PASO_DE_LA_HILERA * paso,
+            );
+            self.agregar(Clase::Semilla, lugar);
+        }
     }
 
     pub fn soltar_bidon(&mut self, lugar: Vec3) {

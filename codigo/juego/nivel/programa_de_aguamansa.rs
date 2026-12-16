@@ -19,27 +19,42 @@ const SOBRE_LA_BOMBA: Numero = cruce(
     EN_TIJERA,
 );
 
-pub const ESPEJOS: [(f32, Numero); 13] = [
+pub const ESPEJOS: [(f32, Numero); 22] = [
     (0.6, Numero::Guia),
+    (7.0, Numero::HileraDorada),
+    (18.0, Numero::HileraDorada),
     (20.0, A_RAS),
+    (28.0, Numero::HileraDorada),
     (30.0, Numero::Achicadora),
     (37.0, SOBRE_LA_BOMBA),
     (43.0, desde_atras(Lado::Izquierda, EN_V)),
+    (50.0, Numero::HileraDorada),
     (54.0, Numero::Trasplantadora),
+    (66.0, Numero::HileraDorada),
     (74.0, desde_atras(Lado::Derecha, EN_HELICE)),
     (80.0, A_RAS),
+    (83.0, Numero::HileraDorada),
     (PASO_DEL_BAGRE, Numero::Bagre),
+    (94.0, Numero::HileraDorada),
     (97.0, Numero::Achicadora),
     (103.0, SOBRE_LA_BOMBA),
     (108.0, Numero::Empacadora(Lado::Derecha)),
+    (113.0, Numero::HileraDorada),
     (116.0, Numero::Trasplantadora),
+    (130.0, Numero::HileraDorada),
 ];
 
-pub const ESCLUSAS: [(f32, Numero); 6] = [
+pub const ESCLUSAS: [(f32, Numero); 12] = [
+    (9.0, Numero::HileraDorada),
     (17.0, desde_atras(Lado::Derecha, EN_V)),
+    (21.0, Numero::HileraDorada),
     (33.0, desde_atras(Lado::Izquierda, EN_HELICE)),
+    (40.0, Numero::HileraDorada),
     (48.0, desde_atras(Lado::Derecha, EN_FILA)),
+    (55.0, Numero::HileraDorada),
     (62.0, desde_atras(Lado::Izquierda, EN_V)),
+    (70.0, Numero::HileraDorada),
     (76.0, desde_atras(Lado::Derecha, EN_HELICE)),
+    (84.0, Numero::HileraDorada),
     (88.0, desde_atras(Lado::Izquierda, EN_V)),
 ];

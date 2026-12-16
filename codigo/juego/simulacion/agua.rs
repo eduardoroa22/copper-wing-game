@@ -52,6 +52,10 @@ impl Simulacion {
         if self.sucesos.contains(&Suceso::PasaElBagre) {
             arrozal.soltar_el_bagre(self.nave.posicion().x);
         }
+        if self.sucesos.contains(&Suceso::HileraDorada) {
+            self.recolectables
+                .tender_una_hilera(arrozal.altura_de_la_hilera());
+        }
         for lugar in self.amenazas.barrer_con_los_chorros() {
             self.anotar_la_baja(Suceso::SegadorDerribado, lugar);
         }

@@ -4,6 +4,9 @@ use super::simulacion::Simulacion;
 
 const MARGEN_DE_UNA_MINA: f32 = 7.0;
 const ALTURA_SOBRE_EL_AGUA: f32 = 4.0;
+const ALTURA_DE_LOS_POSTES: f32 = -9.0;
+const MARGEN_DE_UN_POSTE: f32 = 6.0;
+const VISTA_DE_LOS_POSTES: f32 = -75.0;
 const VISTA_DE_LAS_MINAS: f32 = 1.15;
 const FUERZA_HACIA_EL_PASO: f32 = 0.45;
 
@@ -19,6 +22,15 @@ pub fn empuje_sobre_el_agua(simulacion: &Simulacion, vista: f32) -> Vec2 {
         let distancia = separacion.length();
         if distancia < MARGEN_DE_UNA_MINA {
             empuje += separacion.normalize_or(Vec2::Y) * (1.0 - distancia / MARGEN_DE_UNA_MINA);
+        }
+    }
+    if yo.y < ALTURA_DE_LOS_POSTES {
+        for poste in arrozal.postes() {
+            let separacion = yo.x - poste.x;
+            let cerca = separacion.abs() < MARGEN_DE_UN_POSTE;
+            if cerca && poste.y > VISTA_DE_LOS_POSTES && poste.y < 2.0 {
+                empuje.x += separacion.signum() * (1.0 - separacion.abs() / MARGEN_DE_UN_POSTE);
+            }
         }
     }
     let hondura = arrozal.nivel() + ALTURA_SOBRE_EL_AGUA - yo.y;

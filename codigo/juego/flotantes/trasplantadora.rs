@@ -10,6 +10,7 @@ use crate::juego::piezas::{
 };
 use crate::juego::sucesos::Suceso;
 use crate::juego::trampa::{Trampa, atrapa};
+use crate::motor::Resplandor;
 
 pub const VIDA: u32 = 26;
 const TAMANIO: f32 = 25.0;
@@ -19,8 +20,15 @@ const PLAN: Plan = Plan {
     permanencia: 17.0,
     amplitud: 13.0,
     ritmo: 0.7,
-    calado: 4.2,
+    calado: 4.6,
+    base: -0.9,
 };
+const CARRILES: [f32; 4] = [-0.2, -0.07, 0.07, 0.2];
+const SENSOR: Vec3 = Vec3::new(0.0, 0.465, 0.27);
+const ALTO_DE_LA_RAMPA: f32 = 0.4;
+const BAJADA_DE_LA_RAMPA: f32 = 0.24;
+const FONDO_DE_LA_RAMPA: f32 = 0.45;
+const LUZ_DE_LAS_MINAS: [f32; 4] = [1.3, 0.14, 0.05, 0.3];
 const ESPERA_ENTRE_HILERAS: f32 = 2.5;
 const PRIMERA_ESPERA: f32 = 0.6;
 const COLUMNAS: [f32; 5] = [-26.0, -13.0, 0.0, 13.0, 26.0];
@@ -129,6 +137,22 @@ impl Trasplantadora {
             self.marcha.forma(TAMANIO, PI),
             fuerza_del_destello(self.destello),
         ));
+    }
+
+    pub fn luces(&self) -> impl Iterator<Item = Resplandor> {
+        let forma = self.marcha.forma(TAMANIO, PI);
+        let carga = 1.0 - (self.espera / ESPERA_ENTRE_HILERAS).clamp(0.0, 1.0);
+        let en_la_rampa = CARRILES.into_iter().map(move |carril| {
+            let bajada = carga * carga;
+            let lugar = Vec3::new(
+                carril,
+                ALTO_DE_LA_RAMPA - BAJADA_DE_LA_RAMPA * bajada,
+                0.08 - FONDO_DE_LA_RAMPA * bajada,
+            );
+            Resplandor::redondo(forma.transform_point3(lugar), 1.5, LUZ_DE_LAS_MINAS)
+        });
+        let sensor = Resplandor::redondo(forma.transform_point3(SENSOR), 2.0, LUZ_DE_LAS_MINAS);
+        en_la_rampa.chain([sensor])
     }
 
     #[cfg(test)]

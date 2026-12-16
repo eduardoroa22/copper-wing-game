@@ -13,14 +13,15 @@ use crate::motor::Resplandor;
 
 pub const VIDA: u32 = 22;
 pub const METROS_QUE_ACHICA: f32 = 11.0;
-const TAMANIO: f32 = 19.0;
-const RADIO: f32 = 7.0;
+const TAMANIO: f32 = 26.0;
+const RADIO: f32 = 8.0;
 const PLAN: Plan = Plan {
     puesto: -150.0,
     permanencia: 16.0,
     amplitud: 4.0,
     ritmo: 0.5,
     calado: 6.0,
+    base: -9.4,
 };
 const COLUMNA_MAXIMA: f32 = 20.0;
 const COLUMNA_MINIMA: f32 = 11.0;
@@ -31,7 +32,7 @@ const GIRO_DEL_REMOLINO: f32 = 1.1;
 const COLOR_DEL_REMOLINO: [f32; 4] = [0.42, 0.56, 0.54, 0.34];
 const GOTAS_DEL_VERTIDO: usize = 12;
 const COLOR_DEL_VERTIDO: [f32; 4] = [0.5, 0.62, 0.6, 0.4];
-const BOCA_DEL_TUBO: Vec3 = Vec3::new(3.0, 7.5, 0.0);
+const BOCA_DEL_TUBO: Vec3 = Vec3::new(7.0, 8.3, 0.0);
 
 pub struct Achicadora {
     marcha: Marcha,

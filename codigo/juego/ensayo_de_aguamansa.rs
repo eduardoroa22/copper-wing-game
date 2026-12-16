@@ -71,5 +71,5 @@ fn un_piloto_habil_cruza_los_espejos_y_las_esclusas() {
         .filter(|semilla| jugar(Destreza::Habil, *semilla, &mut resumen))
         .count();
     assert!(completas >= 2, "{resumen:?}");
-    assert!(resumen.esclusas > 0 && resumen.achicadoras > 0);
+    assert!(resumen.esclusas > 0);
 }

@@ -32,7 +32,7 @@ fn el_agua_nunca_inunda_el_paso_por_el_que_hay_que_volar() {
 #[test]
 fn cuatro_golpes_en_la_rueda_apartan_la_plancha_del_todo() {
     let mut esclusas = Esclusas::ya_dentro();
-    esclusas.actualizar(AVANCE, CUADRO);
+    esclusas.actualizar(AVANCE, 1.0);
     let rueda = esclusas.blancos(AVANCE).next().map(|blanco| blanco.centro);
     let rueda = rueda.unwrap_or_default();
     let sucesos: Vec<_> = (0..GOLPES_PARA_ABRIR)

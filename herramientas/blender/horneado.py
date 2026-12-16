@@ -3,6 +3,8 @@ from mathutils import Vector
 
 LADO_DE_TEXTURA = 2048
 MARGEN_DE_HORNEADO = 48
+SEPARACION_ENTRE_ISLAS = 0.0015
+DISTANCIA_DE_SOLDADURA = 0.00002
 PROPORCION_DE_EXTRUSION = 0.012
 PROPORCION_DE_DISTANCIA_DE_RAYO = 0.05
 
@@ -46,12 +48,20 @@ def medir_radio(objeto):
     return (maximo - minimo).length / 2
 
 
+def soldar_costuras(objeto):
+    seleccionar_solo([objeto], objeto)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.remove_doubles(threshold=DISTANCIA_DE_SOLDADURA)
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+
 def crear_copia_reducida(alto, proporcion):
     bajo = alto.copy()
     bajo.data = alto.data.copy()
     bajo.name = f"{alto.name}_bajo"
     bpy.context.collection.objects.link(bajo)
-    seleccionar_solo([bajo], bajo)
+    soldar_costuras(bajo)
     modificador = bajo.modifiers.new(name="reducir", type="DECIMATE")
     modificador.decimate_type = "COLLAPSE"
     modificador.ratio = proporcion
@@ -67,7 +77,7 @@ def desplegar_uv(objeto):
     seleccionar_solo([objeto], objeto)
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.01)
+    bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=SEPARACION_ENTRE_ISLAS)
     bpy.ops.object.mode_set(mode="OBJECT")
 
 

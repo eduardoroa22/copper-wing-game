@@ -133,6 +133,7 @@ impl Flotantes {
         self.achicadoras
             .iter()
             .flat_map(|bomba| bomba.brillos(self.nivel))
+            .chain(self.trasplantadoras.iter().flat_map(Trasplantadora::luces))
             .chain(self.chorros.iter().flat_map(Chorro::brillos))
     }
 
