@@ -87,9 +87,29 @@ pub enum Suceso {
     AguaEmbestida,
     TiroEnElAgua,
     NaveHundida,
+    DisparoDeBala,
+    DisparoDeRemache,
+    PulsoDelRayo,
+    DisparoDeDron,
+    MisilLanzado,
+    MisilEstalla,
+    ChasquidoEstalla,
+    TruenoEstalla,
+    DronesFuera,
+    DronesVuelven,
 }
 
 impl Suceso {
+    pub fn es_disparo(&self) -> bool {
+        matches!(
+            self,
+            Suceso::Disparo
+                | Suceso::DisparoDeBala
+                | Suceso::DisparoDeRemache
+                | Suceso::PulsoDelRayo
+        )
+    }
+
     pub fn es_derribo(&self) -> bool {
         matches!(
             self,

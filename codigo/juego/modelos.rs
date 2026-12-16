@@ -1,6 +1,7 @@
 use super::cosechadora::forma_del_tambor;
 use super::enredaderas::ModelosDeEnredadera;
 use super::escenario::ModelosDelEscenario;
+use super::hangar::ModelosDeAeronaves;
 use super::incursion::ModelosDelInterior;
 use super::laminas::Laminas;
 use super::lunas::ModelosDeLasLunas;
@@ -31,6 +32,7 @@ pub struct ModelosDelTrillador {
 #[derive(Clone, Copy)]
 pub struct Modelos {
     pub nave: IdModelo,
+    pub aeronaves: ModelosDeAeronaves,
     pub ro: IdModelo,
     pub brujula: IdModelo,
     pub mateo: IdModelo,
@@ -62,8 +64,10 @@ pub struct Modelos {
 
 impl Modelos {
     pub fn cargar(almacen: &mut Almacen) -> Resultado<Self> {
+        let nave = almacen.cargar_modelo("nave_cobre.glb")?;
         Ok(Self {
-            nave: almacen.cargar_modelo("nave_cobre.glb")?,
+            nave,
+            aeronaves: ModelosDeAeronaves::cargar(almacen, nave)?,
             ro: almacen.cargar_modelo("ro_piloto.glb")?,
             brujula: almacen.cargar_modelo("brujula.glb")?,
             mateo: almacen.cargar_modelo("mateo.glb")?,

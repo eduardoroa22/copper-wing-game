@@ -5,15 +5,15 @@ mod humo;
 mod pruebas;
 mod tobera;
 
-use glam::Mat4;
+use glam::{Mat4, Vec3};
 
 use anillos::Anillos;
-pub use estelas::PUNTAS_DEL_MODELO;
 use estelas::{Estelas, Puntas};
-use humo::{CHIMENEA_DEL_MODELO, Chimenea, Humo};
-pub use tobera::{Empuje, TOBERA_DEL_MODELO, Tobera, componer_tobera};
+use humo::{Chimenea, Humo};
+pub use tobera::{COLOR_EXTERIOR, Empuje, TOBERA_DEL_MODELO, Tobera, componer_tobera};
 
 use crate::juego::arena::Traslado;
+use crate::juego::hangar::Planta;
 use crate::motor::Escena;
 
 const FRACCION_DEL_AVANCE: f32 = 0.12;
@@ -29,6 +29,7 @@ const PASOS_DE_SUAVIZADO: usize = 2;
 
 pub struct Vuelo {
     pub nave: Mat4,
+    pub planta: &'static Planta,
     pub intensidad: f32,
     pub turbo: f32,
     pub giro: f32,
@@ -47,7 +48,7 @@ pub struct Propulsor {
     estelas: Estelas,
     anillos: Anillos,
     humo: Humo,
-    tobera: Option<Tobera>,
+    toberas: Vec<Tobera>,
     intensidad: f32,
     turbo: f32,
     tiempo: f32,
@@ -61,7 +62,7 @@ impl Default for Propulsor {
             estelas: Estelas::default(),
             anillos: Anillos::default(),
             humo: Humo::default(),
-            tobera: None,
+            toberas: Vec::new(),
             intensidad: 0.0,
             turbo: 0.0,
             tiempo: 0.0,
@@ -85,7 +86,13 @@ impl Propulsor {
     pub fn actualizar(&mut self, vuelo: Option<&Vuelo>, velocidad_de_avance: f32, delta: f32) {
         let retroceso = velocidad_de_avance * FRACCION_DEL_AVANCE;
         self.tiempo += delta;
-        let tobera = vuelo.map(|vuelo| Tobera::de_la_nave(vuelo.nave));
+        self.toberas = vuelo.map_or_else(Vec::new, |vuelo| {
+            let motores = vuelo.planta.motores.iter();
+            motores
+                .map(|motor| Tobera::del_motor(vuelo.nave, motor))
+                .collect()
+        });
+        let tamanio = vuelo.map_or(1.0, |vuelo| vuelo.nave.transform_vector3(Vec3::X).length());
         if let Some(vuelo) = vuelo {
             if self.turbo < UMBRAL_DEL_TURBO && vuelo.turbo >= UMBRAL_DEL_TURBO {
                 self.anillos.arrancar();
@@ -97,22 +104,24 @@ impl Propulsor {
                 (VELOCIDAD_DE_LA_CORRIENTE + CORRIENTE_EXTRA_DEL_TURBO * vuelo.turbo) * delta;
         }
         let puntas = vuelo.map(|vuelo| Puntas {
-            lugares: PUNTAS_DEL_MODELO.map(|punta| vuelo.nave.transform_point3(punta)),
+            lugares: vuelo
+                .planta
+                .puntas
+                .map(|punta| vuelo.nave.transform_point3(punta)),
             fuerza: vuelo.fuerza_de_estela(),
-            tamanio: tobera.map_or(1.0, |tobera| tobera.tamanio),
+            tamanio,
         });
         let intervalo = INTERVALO_DE_MUESTRA / self.densidad;
         self.estelas
             .actualizar(puntas.as_ref(), retroceso, intervalo, delta);
-        self.anillos.actualizar(tobera.as_ref(), retroceso, delta);
+        self.anillos.actualizar(&self.toberas, retroceso, delta);
         let chimenea = vuelo.map(|vuelo| Chimenea {
-            lugar: vuelo.nave.transform_point3(CHIMENEA_DEL_MODELO),
-            tamanio: tobera.map_or(1.0, |tobera| tobera.tamanio),
+            lugar: vuelo.nave.transform_point3(vuelo.planta.chimenea),
+            tamanio,
             turbo: vuelo.turbo,
         });
         self.humo
             .actualizar(chimenea.as_ref(), retroceso, self.densidad, delta);
-        self.tobera = tobera;
     }
 
     pub fn componer(&self, escena: &mut Escena) {
@@ -125,7 +134,7 @@ impl Propulsor {
             escena.agregar_cinta(cinta);
         }
         escena.agregar_resplandores(self.humo.resplandores());
-        if let Some(tobera) = &self.tobera {
+        for tobera in &self.toberas {
             componer_tobera(escena, tobera, &self.empuje());
         }
     }

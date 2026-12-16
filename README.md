@@ -52,6 +52,8 @@ cargo run --release
 | Doble Q / E | Doble botón superior | Sacacorchos: desvía tiros y gasta las dos cargas de derrape |
 | C | Y | Media vuelta, solo en campo abierto |
 | F | B | Bomba semilla |
+| V | Pulsar la palanca derecha | Misiles |
+| G | Pulsar la palanca izquierda | Drones |
 | Enter | A | Empezar, seguir y volver a volar |
 | W / S o flechas | Cruceta | Elegir en los menús |
 | A / D o flechas | Cruceta | Cambiar volumen y calidad en las opciones |

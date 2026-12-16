@@ -1,7 +1,9 @@
 import sys
+from math import pi
 from pathlib import Path
 
 import bpy
+from mathutils import Matrix
 
 sys.path.append(str(Path(__file__).resolve().parent))
 
@@ -32,6 +34,21 @@ TRIANGULOS_OBJETIVO = {
     "nave_condor": 14000,
     "nave_garza": 16000,
     "helice_garza": 2400,
+    "misil_buscador": 900,
+    "misil_enjambre": 1100,
+    "misil_trueno": 2200,
+    "misil_racimo": 2600,
+    "ametralladora": 2600,
+    "remachador": 2400,
+    "dron": 3000,
+}
+MIRAN_DE_LADO = {
+    "misil_enjambre",
+    "misil_trueno",
+    "misil_racimo",
+    "remachador",
+    "nave_buey",
+    "nave_libelula",
 }
 TRIANGULOS_POR_DEFECTO = 10000
 LADO_MAXIMO_DE_TEXTURA = 2048
@@ -59,6 +76,12 @@ def mallas_de_la_escena():
 
 def contar_triangulos(objeto):
     return sum(len(poligono.vertices) - 2 for poligono in objeto.data.polygons)
+
+
+def poner_de_frente(mallas):
+    for malla in mallas:
+        malla.data.transform(Matrix.Rotation(pi / 2, 4, "Z") @ malla.matrix_world)
+        malla.matrix_world = Matrix.Identity(4)
 
 
 def reducir_texturas():
@@ -91,6 +114,8 @@ def optimizar_modelo(ruta_entrada, carpeta_salida):
     antes = sum(contar_triangulos(malla) for malla in mallas)
     if antes > objetivo:
         mallas = [hornear_version_ligera(mallas, objetivo, contar_triangulos)]
+    if nombre in MIRAN_DE_LADO:
+        poner_de_frente(mallas)
     reducir_texturas()
     despues = sum(contar_triangulos(malla) for malla in mallas)
     ruta_salida = carpeta_salida / f"{nombre}.glb"

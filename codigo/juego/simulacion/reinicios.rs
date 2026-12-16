@@ -1,6 +1,9 @@
 use super::Simulacion;
 use crate::juego::arena::Arena;
+use crate::juego::arsenal::Arsenal;
 use crate::juego::estadisticas::Estadisticas;
+use crate::juego::hangar::Aeronave;
+use crate::juego::nave::Nave;
 use crate::juego::nivel::{Itinerario, Nivel};
 use crate::juego::puntaje::Puntaje;
 
@@ -24,10 +27,21 @@ impl Simulacion {
         }
     }
 
+    pub fn equipar(&mut self, aeronave: Aeronave) {
+        if self.aeronave != aeronave {
+            self.aeronave = aeronave;
+            self.nave = Nave::de(aeronave.ficha());
+            self.arsenal = Arsenal::de(aeronave);
+            self.fijar_modo_de_disparo(self.modo_de_disparo);
+            self.fijar_sensibilidad(self.sensibilidad);
+        }
+    }
+
     fn reiniciar_con(&mut self, nivel: Nivel, puntos: u32) {
         let mut puntaje = std::mem::take(&mut self.puntaje);
         puntaje.volver_a(puntos);
         let estadisticas = self.estadisticas;
+        let aeronave = self.aeronave;
         let modo_de_disparo = self.modo_de_disparo;
         let presupuesto = self.presupuesto;
         let efectos_de_velocidad = self.efectos_de_velocidad;
@@ -39,6 +53,7 @@ impl Simulacion {
             efectos_de_velocidad,
             ..Self::empezar(nivel)
         };
+        self.equipar(aeronave);
         self.aplicar_presupuesto(presupuesto);
         self.fijar_sensibilidad(sensibilidad);
         self.fijar_modo_de_disparo(modo_de_disparo);

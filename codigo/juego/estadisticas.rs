@@ -15,7 +15,8 @@ impl Estadisticas {
         for suceso in sucesos {
             match suceso {
                 Suceso::MateoSalvado => self.mateo_a_salvo = true,
-                Suceso::Disparo | Suceso::TiroCargado | Suceso::TiroDoble => self.disparos += 1,
+                Suceso::TiroCargado | Suceso::TiroDoble => self.disparos += 1,
+                suceso if suceso.es_disparo() => self.disparos += 1,
                 Suceso::SemillaRecogida => self.semillas += 1,
                 Suceso::Cosecha(cantidad) => self.combo_maximo = self.combo_maximo.max(*cantidad),
                 suceso if suceso.es_derribo() => self.derribos += 1,

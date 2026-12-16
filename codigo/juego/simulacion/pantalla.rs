@@ -19,6 +19,7 @@ impl Simulacion {
         let vuela = !nave.esta_derribada() && !self.nivel.esta_terminado();
         vuela.then(|| Vuelo {
             nave: nave.transformacion(),
+            planta: &self.aeronave.ficha().planta,
             intensidad: nave.empuje(),
             turbo: self.turbo.nivel(),
             giro: nave.empuje(),

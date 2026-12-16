@@ -3,7 +3,8 @@ use std::f32::consts::TAU;
 use glam::{Mat4, Vec3};
 
 use super::super::brillos::de_la_tobera;
-use crate::motor::{Escena, Pluma};
+use crate::juego::hangar::Motor;
+use crate::motor::{Escena, Pluma, Resplandor};
 
 pub const TOBERA_DEL_MODELO: Vec3 = Vec3::new(0.0, -0.13, -0.42);
 const HUNDIMIENTO: f32 = 0.03;
@@ -12,7 +13,7 @@ const LARGO_EXTERIOR: f32 = 0.8;
 const LARGO_EXTRA_POR_EMPUJE: f32 = 0.25;
 const RADIO_DEL_NUCLEO: f32 = 0.07;
 const LARGO_DEL_NUCLEO: f32 = 0.32;
-const COLOR_EXTERIOR: [f32; 3] = [0.1, 0.78, 0.7];
+pub const COLOR_EXTERIOR: [f32; 3] = [0.1, 0.78, 0.7];
 const COLOR_DEL_NUCLEO: [f32; 3] = [1.0, 0.98, 0.9];
 const BRILLO_MINIMO: f32 = 0.75;
 const RITMO_DEL_LATIDO: f32 = 6.5;
@@ -20,6 +21,7 @@ const FUERZA_DEL_LATIDO: f32 = 0.07;
 const TURBULENCIA_EXTERIOR: f32 = 0.7;
 const TURBULENCIA_DEL_NUCLEO: f32 = 0.35;
 const ATENUACION_DEL_HALO: f32 = 0.7;
+const TAMANIO_DE_REFERENCIA: f32 = 2.8;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Tobera {
@@ -28,6 +30,7 @@ pub struct Tobera {
     pub derecha: Vec3,
     pub arriba: Vec3,
     pub tamanio: f32,
+    pub color: [f32; 3],
 }
 
 impl Tobera {
@@ -47,6 +50,16 @@ impl Tobera {
                 .transform_vector3(Vec3::Y)
                 .normalize_or(Vec3::Y),
             tamanio: eje_x.length(),
+            color: COLOR_EXTERIOR,
+        }
+    }
+
+    pub fn del_motor(transformacion: Mat4, motor: &Motor) -> Self {
+        let tobera = Self::en_el_modelo(transformacion, motor.lugar);
+        Self {
+            tamanio: tobera.tamanio * motor.tamanio,
+            color: motor.color,
+            ..tobera
         }
     }
 }
@@ -73,7 +86,7 @@ pub fn plumas_de_la_tobera(tobera: &Tobera, empuje: &Empuje) -> [Pluma; 2] {
         base,
         tobera.atras * largo_exterior,
         RADIO_EXTERIOR * tamanio * latido,
-        aditivo(COLOR_EXTERIOR, brillo),
+        aditivo(tobera.color, brillo),
     )
     .con_fase(empuje.fase)
     .con_turbulencia(TURBULENCIA_EXTERIOR)
@@ -95,7 +108,20 @@ pub fn componer_tobera(escena: &mut Escena, tobera: &Tobera, empuje: &Empuje) {
         escena.agregar_pluma(pluma);
     }
     let fuerza = empuje.intensidad.max(empuje.turbo);
-    escena.agregar_resplandor(de_la_tobera(tobera.lugar, fuerza).atenuado(ATENUACION_DEL_HALO));
+    let halo = de_la_tobera(tobera.lugar, fuerza);
+    let [rojo, verde, azul] = tobera.color;
+    escena.agregar_resplandor(
+        Resplandor {
+            radio: halo.radio * (tobera.tamanio / TAMANIO_DE_REFERENCIA).min(1.0),
+            color: if tobera.color == COLOR_EXTERIOR {
+                halo.color
+            } else {
+                [rojo, verde, azul, 0.0]
+            },
+            ..halo
+        }
+        .atenuado(ATENUACION_DEL_HALO),
+    );
 }
 
 fn aditivo(color: [f32; 3], brillo: f32) -> [f32; 4] {

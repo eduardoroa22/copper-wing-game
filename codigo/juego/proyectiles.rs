@@ -17,6 +17,7 @@ struct Proyectil {
     vida: f32,
 }
 
+#[derive(Default)]
 pub struct Proyectiles {
     lista: Vec<Proyectil>,
     forma: Vec3,

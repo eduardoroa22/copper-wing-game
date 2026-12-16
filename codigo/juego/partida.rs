@@ -1,14 +1,15 @@
 use super::arena::inicio_en_la_arena;
+use super::armas::{componer_el_armamento, escribir_el_armamento};
 use super::arrozal::{Arrozal, componer_el_arrozal};
 use super::brillos;
 use super::carga::ModoDeDisparo;
 use super::depuracion_de_retratos::{forzar_gesto, gesto_de_depuracion};
+use super::hangar::{Aeronave, Figura, componer_la_aeronave};
 use super::incursion::{componer_incursion, inicio_de_depuracion};
 use super::lunas::{Cuaderno, Luna, cuaderno_de_depuracion};
 use super::medallas::Medalla;
 use super::mira::EstadoDeLaMira;
 use super::modelos::Modelos;
-use super::nave::CASCO_COMPLETO;
 use super::pantalla_de_resultados::{Balance, componer_resultados};
 use super::puntaje::Puntaje;
 use super::resaltes::{
@@ -102,6 +103,10 @@ impl Partida {
         self.simulacion.fijar_modo_de_disparo(modo);
     }
 
+    pub fn equipar(&mut self, aeronave: Aeronave) {
+        self.simulacion.equipar(aeronave);
+    }
+
     pub fn volver_a_empezar(&mut self) {
         self.guardar_el_record();
         self.simulacion.volver_a_empezar();
@@ -132,7 +137,7 @@ impl Partida {
             avisos_de_borde: simulacion.nave.avisos_de_borde(),
             destello: simulacion.efectos.destello(),
             barra: simulacion.nave.casco_restante(),
-            segmentos_de_barra: CASCO_COMPLETO,
+            segmentos_de_barra: simulacion.nave.casco_completo(),
             barra_superior: simulacion.vida_del_jefe(),
             marcador: simulacion.puntaje.actual(),
             marcador_secundario: simulacion.puntaje.mejor(),
@@ -213,11 +218,16 @@ impl Partida {
         escena.ambiente = simulacion.ambiente();
         modelos.laminas.poner_gigante_en_el_horizonte(escena);
         let nave = &simulacion.nave;
-        escena.agregar_resaltado(
-            modelos.nave,
-            nave.transformacion(),
-            resalte_de_cobre(nave.marca_del_golpe()),
-        );
+        let figura = Figura {
+            aeronave: simulacion.aeronave,
+            forma: nave.transformacion(),
+            tiempo: nave.tiempo_de_vuelo(),
+            resalte: resalte_de_cobre(nave.marca_del_golpe()),
+            retroceso: self.mira.retroceso(),
+        };
+        componer_la_aeronave(&figura, modelos, escena);
+        componer_el_armamento(arsenal.equipo(), figura.forma, modelos, escena);
+        escribir_el_armamento(arsenal.equipo(), escena);
         componer_el_rescate(&simulacion.rescate, modelos, escena);
         simulacion.efectos.propulsor().componer(escena);
         componer_la_cosechadora(simulacion, modelos, horizonte_de(simulacion), escena);
@@ -250,11 +260,19 @@ impl Partida {
         escena.agregar_resplandores(recolectables.brillos());
         escena.agregar_resplandores(amenazas.balizas());
         escena.agregar_resplandores(amenazas.humo());
-        escena.agregar_resplandores(brillos::de_laseres(arsenal.rayos()));
+        escena.agregar_resplandores(brillos::de_la_municion(
+            arsenal.equipo().canion(),
+            arsenal.rayos(),
+        ));
         escena.agregar_resplandores(brillos::de_tiros_enemigos(
             simulacion.tiros_enemigos.trazos(),
         ));
         escena.agregar_resplandores(simulacion.efectos.brillos());
+        let explosiones = simulacion.efectos.explosiones();
+        explosiones
+            .cintas()
+            .for_each(|onda| escena.agregar_cinta(onda));
+        escena.agregar_varios(modelos.chatarra, explosiones.metralla());
         componer_la_carga(simulacion, escena);
         simulacion.transmisiones.escribir(escena);
         if let Some(semblante) = simulacion.transmisiones.semblante() {

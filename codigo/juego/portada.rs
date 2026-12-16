@@ -25,15 +25,15 @@ const COLOR_DE_LAS_OPCIONES: [f32; 3] = [0.95, 0.92, 0.82];
 const COLOR_DEL_RECORD: [f32; 4] = [1.0, 0.82, 0.3, 1.0];
 const TITULO: &str = "ALA DE COBRE";
 const SUBTITULO: &str = "COPPER WING";
-const RENGLONES: [&str; 3] = ["JUGAR", "OPCIONES", "SALIR"];
+const RENGLONES: [&str; 4] = ["JUGAR", "HANGAR", "OPCIONES", "SALIR"];
 const TECLAS_ARRIBA: [Tecla; 2] = [Tecla::KeyW, Tecla::ArrowUp];
 const TECLAS_ABAJO: [Tecla; 2] = [Tecla::KeyS, Tecla::ArrowDown];
 const TECLAS_PARA_ACEPTAR: [Tecla; 2] = [Tecla::Enter, Tecla::Space];
 const COLOR_ELEGIDO: [f32; 3] = [1.0, 0.82, 0.3];
 const ALTURA_DEL_LOGO: f32 = 0.63;
 const ANCHO_DEL_LOGO: f32 = 2.1;
-const ALTURA_DEL_MENU: f32 = -0.42;
-const SEPARACION_DEL_MENU: f32 = 0.11;
+const ALTURA_DEL_MENU: f32 = -0.41;
+const SEPARACION_DEL_MENU: f32 = 0.095;
 const ALTO_DEL_MENU: f32 = 0.055;
 const PANEL_DEL_MENU: Panel = Panel {
     centro: Vec2::new(0.0, -0.555),
@@ -49,6 +49,7 @@ const PANEL_CON_RECORD: Panel = Panel {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Eleccion {
     Jugar,
+    Hangar,
     Opciones,
     Salir,
 }
@@ -95,7 +96,8 @@ impl Portada {
         }
         Some(match self.seleccion {
             0 => Eleccion::Jugar,
-            1 => Eleccion::Opciones,
+            1 => Eleccion::Hangar,
+            2 => Eleccion::Opciones,
             _ => Eleccion::Salir,
         })
     }

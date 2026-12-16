@@ -1,22 +1,24 @@
+mod consultas;
+
 use std::f32::consts::PI;
 
 use glam::{EulerRot, Mat4, Vec2, Vec3};
 
+use super::hangar::Ficha;
 use super::maniobra::{Ejecucion, Maniobra};
 use super::morro::Morro;
 use super::paredes::Paredes;
 use crate::utilidades::factor_de_suavizado;
 
 pub const RADIO_DE_CHOQUE: f32 = 1.0;
+#[cfg(test)]
 pub const CASCO_COMPLETO: u32 = 5;
 
 const VELOCIDAD_MAXIMA: f32 = 22.0;
 const RAPIDEZ_DE_RESPUESTA: f32 = 4.5;
 pub const LIMITE_DEL_CAMPO: Vec2 = Vec2::new(34.0, 20.0);
-const MARGEN_DE_AVISO: f32 = 7.0;
 const FUERZA_DE_RETORNO: f32 = 5.0;
 const ALABEO_MAXIMO: f32 = 0.75;
-const TAMANIO: f32 = 2.8;
 const GIRO_DEL_MODELO: f32 = PI;
 const RITMO_DE_FLOTACION: f32 = 2.0;
 const ALTURA_DE_FLOTACION: f32 = 0.08;
@@ -25,8 +27,6 @@ const TIEMPO_INVULNERABLE: f32 = 1.6;
 const VELOCIDAD_DE_DERRAPE: f32 = 58.0;
 const DURACION_DEL_DERRAPE: f32 = 0.35;
 const ALABEO_DEL_DERRAPE: f32 = 0.55;
-const RITMO_DE_PULSO: f32 = 14.0;
-const PULSO_MINIMO: f32 = 0.35;
 const GRAVEDAD_DE_CAIDA: f32 = 26.0;
 const GIRO_DE_CAIDA: f32 = 7.0;
 const DURACION_DE_CAIDA: f32 = 2.4;
@@ -44,15 +44,18 @@ pub struct Nave {
     morro: Morro,
     maniobra: Option<Ejecucion>,
     inclinacion: f32,
+    casco_completo: u32,
+    agilidad: f32,
+    tamanio: f32,
 }
 
-impl Default for Nave {
-    fn default() -> Self {
+impl Nave {
+    pub fn de(ficha: &Ficha) -> Self {
         Self {
             posicion: Vec2::ZERO,
             velocidad: Vec2::ZERO,
             tiempo_de_vuelo: 0.0,
-            casco: CASCO_COMPLETO,
+            casco: ficha.casco,
             tiempo_invulnerable: 0.0,
             tiempo_de_caida: 0.0,
             tiempo_de_derrape: 0.0,
@@ -61,11 +64,12 @@ impl Default for Nave {
             morro: Morro::default(),
             maniobra: None,
             inclinacion: 0.0,
+            casco_completo: ficha.casco,
+            agilidad: ficha.agilidad,
+            tamanio: ficha.tamanio,
         }
     }
-}
 
-impl Nave {
     pub fn actualizar(&mut self, direccion: Vec2, desvio_de_la_mira: Vec2, delta: f32) {
         self.tiempo_de_vuelo += delta;
         if self.esta_derribada() {
@@ -74,7 +78,8 @@ impl Nave {
             return;
         }
         self.morro.actualizar(direccion, desvio_de_la_mira, delta);
-        let velocidad_deseada = direccion * VELOCIDAD_MAXIMA - self.exceso() * FUERZA_DE_RETORNO;
+        let velocidad_deseada =
+            direccion * VELOCIDAD_MAXIMA * self.agilidad - self.exceso() * FUERZA_DE_RETORNO;
         let avance = factor_de_suavizado(RAPIDEZ_DE_RESPUESTA, delta);
         self.velocidad = self.velocidad.lerp(velocidad_deseada, avance);
         self.seguir_la_maniobra(delta);
@@ -168,24 +173,28 @@ impl Nave {
 
     pub fn reparar(&mut self) {
         if !self.esta_derribada() {
-            self.casco = CASCO_COMPLETO;
+            self.casco = self.casco_completo;
         }
     }
 
     pub fn curar(&mut self) {
         if !self.esta_derribada() {
-            self.casco = (self.casco + 1).min(CASCO_COMPLETO);
+            self.casco = (self.casco + 1).min(self.casco_completo);
         }
     }
 
     pub fn asegurar_casco(&mut self, minimo: u32) {
         if !self.esta_derribada() {
-            self.casco = self.casco.max(minimo.min(CASCO_COMPLETO));
+            self.casco = self.casco.max(minimo.min(self.casco_completo));
         }
     }
 
     pub fn empuje(&self) -> f32 {
         (self.velocidad.length() / VELOCIDAD_MAXIMA).min(1.0)
+    }
+
+    pub fn tiempo_de_vuelo(&self) -> f32 {
+        self.tiempo_de_vuelo
     }
 
     pub fn posicion(&self) -> Vec2 {
@@ -201,7 +210,11 @@ impl Nave {
     }
 
     pub fn casco_restante(&self) -> f32 {
-        self.casco as f32 / CASCO_COMPLETO as f32
+        self.casco as f32 / self.casco_completo as f32
+    }
+
+    pub fn casco_completo(&self) -> u32 {
+        self.casco_completo
     }
 
     pub fn esta_derribada(&self) -> bool {
@@ -210,25 +223,6 @@ impl Nave {
 
     pub fn termino_de_caer(&self) -> bool {
         self.tiempo_de_caida >= DURACION_DE_CAIDA
-    }
-
-    pub fn marca_del_golpe(&self) -> f32 {
-        if self.esta_derribada() || self.tiempo_invulnerable <= 0.0 {
-            return 0.0;
-        }
-        let restante = self.tiempo_invulnerable / TIEMPO_INVULNERABLE;
-        let transcurrido = TIEMPO_INVULNERABLE - self.tiempo_invulnerable;
-        let pulso = 0.5 + 0.5 * (transcurrido * RITMO_DE_PULSO).cos();
-        restante * (PULSO_MINIMO + (1.0 - PULSO_MINIMO) * pulso)
-    }
-
-    pub fn avisos_de_borde(&self) -> [f32; 4] {
-        [
-            aviso_de_borde(-self.posicion.x, self.limite.x),
-            aviso_de_borde(self.posicion.x, self.limite.x),
-            aviso_de_borde(self.posicion.y, self.limite.y),
-            aviso_de_borde(-self.posicion.y, self.limite.y),
-        ]
     }
 
     pub fn transformacion(&self) -> Mat4 {
@@ -256,7 +250,7 @@ impl Nave {
         Mat4::from_translation(lugar)
             * actitud
             * Mat4::from_rotation_y(GIRO_DEL_MODELO)
-            * Mat4::from_scale(Vec3::splat(TAMANIO))
+            * Mat4::from_scale(Vec3::splat(self.tamanio))
     }
 
     fn exceso(&self) -> Vec2 {
@@ -285,8 +279,11 @@ impl Nave {
     }
 }
 
-fn aviso_de_borde(coordenada: f32, limite: f32) -> f32 {
-    ((coordenada - (limite - MARGEN_DE_AVISO)) / (MARGEN_DE_AVISO * 2.0)).clamp(0.0, 1.0)
+#[cfg(test)]
+impl Default for Nave {
+    fn default() -> Self {
+        Self::de(super::hangar::Aeronave::Cobre.ficha())
+    }
 }
 
 #[cfg(test)]
