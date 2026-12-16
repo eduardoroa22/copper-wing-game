@@ -1,6 +1,7 @@
 mod bagre;
 mod caudal;
 mod espuma;
+mod laguna;
 mod obras;
 mod orilla;
 mod parcelas;
@@ -17,6 +18,7 @@ use glam::{Vec2, Vec3};
 use self::bagre::Bagre;
 use self::caudal::Caudal;
 use self::espuma::Espuma;
+use self::laguna::Laguna;
 use self::orilla::Orilla;
 use self::postes::Postes;
 use self::rasante::{Contacto, cercania_al_agua, contacto_con_el_agua};
@@ -54,6 +56,7 @@ pub struct Arrozal {
     orilla: Orilla,
     esclusas: Option<Esclusas>,
     bagre: Option<Bagre>,
+    laguna: Option<Laguna>,
 }
 
 impl Arrozal {

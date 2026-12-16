@@ -1,11 +1,13 @@
 use glam::Vec3;
 
 use super::bagre::Bagre;
+use super::laguna::Laguna;
 use super::{Arrozal, NIVEL_DEL_AGUA};
 use crate::juego::amenazas::{Baja, Blanco};
 use crate::juego::esclusas::Esclusas;
 
 const ALTURA_A_RAS: f32 = 4.5;
+const ORILLA_DE_LA_LAGUNA: f32 = 620.0;
 const ALTURA_EN_LAS_ESCLUSAS: f32 = -4.0;
 
 impl Arrozal {
@@ -29,7 +31,7 @@ impl Arrozal {
     }
 
     pub fn achicar(&mut self, metros: f32) {
-        if self.esclusas.is_none() {
+        if self.esclusas.is_none() && self.laguna.is_none() {
             self.caudal.fijar_meta(NIVEL_DEL_AGUA - metros);
         }
     }
@@ -51,6 +53,21 @@ impl Arrozal {
 
     pub fn soltar_el_bagre(&mut self, columna: f32) {
         self.bagre = Some(Bagre::bajo(columna));
+    }
+
+    pub fn abrir_la_laguna(&mut self, ya_dentro: bool) {
+        let orilla = if ya_dentro { 0.0 } else { ORILLA_DE_LA_LAGUNA };
+        self.postes.arrancar();
+        self.orilla.cerrar_en(self.avance);
+        self.laguna = Some(Laguna::desde(self.avance + orilla));
+        self.esclusas = None;
+    }
+
+    pub fn beber(&mut self, metros: f32, prisa: f32) {
+        if self.laguna.is_some() {
+            self.caudal.apurar(prisa);
+            self.caudal.fijar_meta(NIVEL_DEL_AGUA - metros);
+        }
     }
 
     pub fn recibir_disparo(&mut self, punto: Vec3, radio: f32) -> Option<Baja> {

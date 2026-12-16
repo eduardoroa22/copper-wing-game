@@ -1,12 +1,14 @@
 mod anillo;
 mod arrozal;
 mod barro;
+mod drenadora;
 mod esclusas;
 mod espantapajaros;
 mod fumigador;
 pub mod materiales;
 mod modelos_del_escenario;
 mod modulo_de_silo;
+mod nenufares;
 mod paleta;
 mod roca_de_la_terraza;
 mod terraza_flotante;

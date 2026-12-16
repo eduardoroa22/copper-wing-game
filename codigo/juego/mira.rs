@@ -153,7 +153,10 @@ fn acierto_de(suceso: &Suceso) -> Option<Acierto> {
         | Suceso::TamborAlDescubierto
         | Suceso::JefeDerribado
         | Suceso::ReguladorRoto
-        | Suceso::CosechadoraVencida => Some(Acierto::Derribo),
+        | Suceso::CosechadoraVencida
+        | Suceso::MangueraRota
+        | Suceso::RodillaRota
+        | Suceso::VisorRoto => Some(Acierto::Derribo),
         _ => None,
     }
 }

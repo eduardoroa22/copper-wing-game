@@ -6,6 +6,7 @@ mod combate;
 mod ensayo_de_la_arena;
 mod estallido;
 mod interior;
+mod laguna;
 mod pantalla;
 #[cfg(test)]
 mod pruebas;
@@ -26,6 +27,7 @@ use super::banco_de_niebla::BancoDeNiebla;
 use super::bitacora::Bitacora;
 use super::campo_de_silos::CampoDeSilos;
 use super::carga::ModoDeDisparo;
+use super::drenadora::Drenadora;
 use super::efectos::Efectos;
 use super::enjambre::Acoso;
 use super::estadisticas::Estadisticas;
@@ -61,6 +63,8 @@ pub struct Simulacion {
     pub(super) incursion: Incursion,
     pub(super) arena: Option<Arena>,
     pub(super) arrozal: Option<Arrozal>,
+    pub(super) drenadora: Option<Drenadora>,
+    grietas: u32,
     pub(super) rescate: Rescate,
     pub(super) tiros_enemigos: Proyectiles,
     pub(super) recolectables: Recolectables,
@@ -107,6 +111,8 @@ impl Simulacion {
             incursion: Incursion::nueva(),
             arena: None,
             arrozal: None,
+            drenadora: None,
+            grietas: 0,
             rescate: Rescate::default(),
             tiros_enemigos: Proyectiles::nuevos(0.45, 2.6, 5.0),
             recolectables: Recolectables::nuevos(),
@@ -132,6 +138,7 @@ impl Simulacion {
             Sector::Arena => simulacion.preparar_la_arena(),
             Sector::Cosechadora => simulacion.preparar_el_asedio(),
             Sector::Esclusas => simulacion.entrar_en_las_esclusas(),
+            Sector::Laguna => simulacion.entrar_en_la_laguna(true),
             _ => {}
         }
         simulacion
@@ -164,6 +171,7 @@ impl Simulacion {
         self.mover_el_mundo(delta);
         self.rozar_el_agua(delta);
         self.seguir_el_caudal();
+        self.pelear_con_la_drenadora(delta);
         self.resolver_laseres();
         self.resolver_tiros_cargados();
         self.resolver_el_armamento(delta);
@@ -261,7 +269,10 @@ impl Simulacion {
     fn cerrar_sucesos(&mut self) -> Vec<Suceso> {
         let sucesos = std::mem::take(&mut self.sucesos);
         self.reaccionar_a_la_incursion(&sucesos);
-        if sucesos.contains(&Suceso::CosechadoraVencida) {
+        let vencio = [Suceso::CosechadoraVencida, Suceso::DrenadoraVencida]
+            .iter()
+            .any(|victoria| sucesos.contains(victoria));
+        if vencio {
             self.nave.reparar();
             self.tiros_enemigos.vaciar();
         }

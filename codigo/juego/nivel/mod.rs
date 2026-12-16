@@ -3,6 +3,7 @@ mod avisos;
 mod guion;
 mod guion_de_aguamansa;
 mod guion_de_la_arena;
+mod guion_de_la_drenadora;
 mod guion_de_la_incursion;
 mod guion_de_los_ataques;
 mod guion_del_asedio;
@@ -52,6 +53,7 @@ pub enum Sector {
     Final,
     Espejos,
     Esclusas,
+    Laguna,
 }
 
 pub struct Mando<'a> {
@@ -138,7 +140,9 @@ impl Nivel {
                 Suceso::CamaraDeCarga => self.interrumpir_con(&CAMARA),
                 Suceso::CompuertaDeFuga => self.interrumpir_con(&FUGA),
                 Suceso::EngranajeAtascado => self.intercalar(&DIENTE_TRABADO),
-                Suceso::CosechadoraVencida => self.entrar(Sector::Final),
+                Suceso::CosechadoraVencida | Suceso::DrenadoraVencida => {
+                    self.entrar(Sector::Final);
+                }
                 Suceso::ArenaAbierta if self.sector == Sector::Arena => {
                     self.interrumpir_con(&RUMBO_LIBRE);
                 }
@@ -222,6 +226,11 @@ impl Nivel {
     fn intercalar(&mut self, bloque: &'static [Frase]) {
         self.programar(self.tiempo, bloque);
         self.frases[self.dichas..].sort_by(|una, otra| una.0.total_cmp(&otra.0));
+    }
+
+    pub fn callar(&mut self) {
+        self.frases.clear();
+        self.dichas = 0;
     }
 
     fn programar(&mut self, inicio: f32, bloque: &'static [Frase]) {

@@ -91,6 +91,7 @@ impl Simulacion {
             .or_else(|| self.amenazas.recibir_disparo(punto, radio))
             .or_else(|| self.arena.as_mut()?.recibir_disparo(punto, radio))
             .or_else(|| self.arrozal.as_mut()?.recibir_disparo(punto, radio))
+            .or_else(|| self.drenadora.as_mut()?.recibir_disparo(punto, radio))
             .filter(|baja| baja.suceso != Suceso::TiroEnTierra)
     }
 }

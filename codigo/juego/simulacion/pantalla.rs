@@ -1,5 +1,6 @@
 use super::Simulacion;
 use crate::juego::ambiente::ambiente_del_interior;
+use crate::juego::drenadora::Drenadora;
 use crate::juego::fumigadores::PROFUNDIDAD_DEL_FUMIGADOR;
 use crate::juego::propulsor::Vuelo;
 use crate::motor::{Ambiente, Camara, Cielo, Interfaz};
@@ -36,7 +37,8 @@ impl Simulacion {
         let encendido = (self.persecucion.tiempo() * RITMO_DEL_PARPADEO).fract() < PARTE_ENCENDIDA;
         let intensidad = if encendido { 1.0 } else { INTENSIDAD_APAGADA };
         self.anotar_la_arena_en(interfaz, intensidad);
-        if let Some(lugar) = self.amenazas.aviso_trasero() {
+        let del_jefe = self.drenadora.as_ref().and_then(Drenadora::aviso_trasero);
+        if let Some(lugar) = self.amenazas.aviso_trasero().or(del_jefe) {
             let relativa = (lugar.x - self.persecucion.centro().x) / ANCHO_DE_LA_RETAGUARDIA;
             interfaz.retaguardia = intensidad;
             interfaz.lado_de_retaguardia = relativa.clamp(-1.0, 1.0);

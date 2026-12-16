@@ -86,6 +86,8 @@ impl Efectos {
             Suceso::TolvaDerribada => (140, 45.0, 20.0),
             Suceso::PuntoDebilRoto | Suceso::TamborAlDescubierto => (140, 45.0, 20.0),
             Suceso::JefeDerribado => (220, 45.0, 24.0),
+            Suceso::DepositoRevienta => (260, 60.0, 40.0),
+            Suceso::MangueraRota | Suceso::RodillaRota | Suceso::VisorRoto => (90, 36.0, 13.0),
             Suceso::CosechadoraVencida => (300, 65.0, 45.0),
             Suceso::SalidaAlCielo => (180, 70.0, 60.0),
             _ => (22, 20.0, 7.0),
@@ -109,7 +111,10 @@ impl Efectos {
         if suceso.es_derribo() || suceso == Suceso::SiloRoto {
             self.fogonazos.encender(lugar, radio);
         }
-        if suceso == Suceso::CosechadoraVencida {
+        if matches!(
+            suceso,
+            Suceso::CosechadoraVencida | Suceso::DepositoRevienta
+        ) {
             self.lluvia.empezar();
         }
         if suceso == Suceso::FumigadorDerribadoATiempo {

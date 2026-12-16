@@ -5,7 +5,7 @@ use glam::{Mat4, Vec2};
 
 use super::piloto_de_la_arena::PilotoDeLaArena;
 use super::punteria_de_ensayo::{Objetivo, Punteria, elegir_blanco, esta_casi_recto, lugar};
-use super::rumbo_sobre_el_agua::empuje_sobre_el_agua;
+use super::rumbo_sobre_el_agua::{empuje_de_la_drenadora, empuje_sobre_el_agua, valvula_a_tiro};
 use super::simulacion::Simulacion;
 use crate::motor::{Entrada, Tecla};
 use crate::utilidades::Azar;
@@ -18,6 +18,7 @@ const BOMBA_AL_ENGRANAJE: (f32, f32) = (-122.0, -100.0);
 const VUELO_DE_LA_BOMBA: f32 = 64.0;
 const MORRO_RECTO_PARA_LA_BOMBA: f32 = 0.35;
 const EMPUJE_PARA_ESQUIVAR: f32 = 0.2;
+const PERICIA_DEL_NOVATO: f32 = 0.3;
 const VISTA_DE_TIROS: f32 = -60.0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -100,6 +101,8 @@ impl Piloto {
         self.disparar(simulacion, &mut entrada);
         if self.destreza == Destreza::Habil {
             self.usar_derrape(simulacion, &mut entrada);
+        }
+        if self.destreza == Destreza::Habil || simulacion.drenadora.is_some() {
             self.usar_bomba(simulacion, &mut entrada);
         }
         entrada
@@ -162,6 +165,12 @@ impl Piloto {
             }
         }
         empuje += empuje_sobre_el_agua(simulacion, self.vista_del_interior());
+        let pericia = if self.destreza == Destreza::Novato {
+            PERICIA_DEL_NOVATO
+        } else {
+            1.0
+        };
+        empuje += empuje_de_la_drenadora(simulacion) * pericia;
         let desvio = Vec2::new(self.azar.entre(-1.5, 1.5), self.azar.entre(-1.5, 1.5));
         let vista_interior = self.vista_del_interior();
         let seguro = simulacion
@@ -237,7 +246,7 @@ impl Piloto {
             .count();
         let (desde, hasta) = BOMBA_AL_ENGRANAJE;
         let engranaje_a_tiro = simulacion.incursion.engranaje_a_tiro_de_bomba(desde, hasta);
-        if segadores_a_tiro >= 3 || engranaje_a_tiro {
+        if segadores_a_tiro >= 3 || engranaje_a_tiro || valvula_a_tiro(simulacion, centro) {
             entrada.pulsar(Tecla::KeyF);
             self.espera_de_bomba = DESCANSO_DE_LA_BOMBA;
         }

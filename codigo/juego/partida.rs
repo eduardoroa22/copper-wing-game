@@ -5,6 +5,7 @@ use super::armas::{componer_el_armamento, escribir_el_armamento};
 use super::arrozal::{Arrozal, componer_el_arrozal};
 use super::brillos;
 use super::depuracion_de_retratos::{forzar_gesto, gesto_de_depuracion};
+use super::drenadora::componer_la_drenadora;
 use super::esclusas::componer_las_esclusas;
 use super::hangar::{Figura, Granero, componer_la_aeronave};
 use super::incursion::{componer_incursion, inicio_de_depuracion};
@@ -20,7 +21,6 @@ use super::resaltes::{
 use super::retratos::poner_retrato;
 use super::simulacion::Simulacion;
 use super::sonidos::Sonidos;
-use super::sucesos::Suceso;
 use super::tablero::escribir_nombre_del_jefe;
 use super::vista_de_la_arena::{componer_la_arena, horizonte_de};
 use super::vista_de_la_carga::componer_la_carga;
@@ -166,9 +166,7 @@ impl Partida {
         if self.granero.recoger_de(&sucesos) {
             self.granero.guardar();
         }
-        let termino_un_intento = sucesos
-            .iter()
-            .any(|suceso| matches!(suceso, Suceso::NaveDerribada | Suceso::CosechadoraVencida));
+        let termino_un_intento = sucesos.iter().any(|suceso| suceso.termina_un_intento());
         if termino_un_intento {
             self.guardar_el_record();
         }
@@ -223,6 +221,7 @@ impl Partida {
         componer_la_arena(simulacion, modelos, escena);
         componer_el_arrozal(simulacion, modelos, escena);
         componer_las_esclusas(simulacion, modelos, escena);
+        componer_la_drenadora(simulacion, modelos, escena);
         componer_los_silos(simulacion, modelos, escena);
         componer_incursion(simulacion, modelos, escena);
         escena.agregar_varios_resaltados(

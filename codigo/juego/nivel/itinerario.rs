@@ -30,6 +30,10 @@ pub trait Itinerario: Sync {
         false
     }
 
+    fn semillas_por_reparacion(&self) -> u32 {
+        7
+    }
+
     fn aviso_inicial(&self) -> Option<&'static str> {
         None
     }

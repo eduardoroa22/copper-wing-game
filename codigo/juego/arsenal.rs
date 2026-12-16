@@ -142,7 +142,9 @@ impl Arsenal {
             match suceso {
                 Suceso::JefeDerribado => self.bombas.reponer(BOMBAS_POR_JEFE),
                 Suceso::MateoSalvado => self.canion_prestado = DURACION_DEL_LASER_DOBLE,
-                Suceso::CosechadoraVencida => self.bombas.reponer(BOMBAS_MAXIMAS),
+                Suceso::CosechadoraVencida | Suceso::DrenadoraVencida => {
+                    self.bombas.reponer(BOMBAS_MAXIMAS)
+                }
                 Suceso::BidonRecogido => {
                     self.derrape.llenar();
                     self.canion.enfriar();

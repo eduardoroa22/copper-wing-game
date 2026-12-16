@@ -4,6 +4,7 @@ use glam::{Quat, Vec3};
 
 use super::barro::{barca, barro};
 use super::materiales::{LAMINA_DE_MATERIALES, LATON, ROJO, liso, tabla, veta};
+use super::nenufares::mata_de_nenufares;
 use super::paleta::LUZ_TEAL;
 use crate::motor::{Almacen, DatosModelo, IdModelo, Moldeador, Revestidor, Tinte};
 use crate::utilidades::Azar;
@@ -38,6 +39,7 @@ pub struct ModelosDelArrozal {
     pub farol: IdModelo,
     pub barro: IdModelo,
     pub barca: IdModelo,
+    pub nenufares: IdModelo,
 }
 
 impl ModelosDelArrozal {
@@ -48,6 +50,7 @@ impl ModelosDelArrozal {
             poste: almacen.crear_malla_revestida(&poste(), LAMINA_DE_MATERIALES),
             casa: almacen.crear_malla_revestida(&casa(), LAMINA_DE_MATERIALES),
             farol: almacen.crear_malla(&farol()),
+            nenufares: almacen.crear_malla(&mata_de_nenufares()),
             barro: almacen.crear_malla(&barro()),
             barca: almacen.crear_malla_revestida(&barca(), LAMINA_DE_MATERIALES),
         }
