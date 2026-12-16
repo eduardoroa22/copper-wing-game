@@ -5,12 +5,12 @@ use super::medidas::{Postura, RADIO_DE_LA_VALVULA, RADIO_DEL_VISOR, VALVULA, VIS
 use crate::juego::piezas::{DURACION_DEL_DESTELLO, apagar_destello};
 use crate::juego::sucesos::Suceso;
 
-pub const VIDA_DE_UN_VISOR: u32 = 26;
+pub const VIDA_DE_UN_VISOR: u32 = 32;
 const RESPIRO: f32 = 6.5;
 const CERRADA: f32 = 3.4;
 const ABIERTA: f32 = 4.2;
 const TRABADA: f32 = 8.5;
-const ESPERA_DEL_ABANICO: f32 = 1.3;
+const ESPERA_DEL_ABANICO: f32 = 1.15;
 const ESPERA_CON_LA_VALVULA_TRABADA: f32 = 1.9;
 const TIROS_DEL_ABANICO: i32 = 2;
 const ANGULO_DEL_ABANICO: f32 = 0.16;

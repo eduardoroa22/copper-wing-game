@@ -4,16 +4,23 @@ use glam::{Quat, Vec3};
 
 use super::materiales::{Chapa, HIERRO, LAMINA_DE_MATERIALES, liso};
 use crate::motor::{Almacen, DatosModelo, IdModelo, Moldeador, Revestidor, Tinte};
+use crate::utilidades::Azar;
 
 const ACERO: Tinte = Tinte::mate([74, 78, 88]);
 const ACERO_OSCURO: Tinte = Tinte::mate([38, 40, 46]);
 const NARANJA: Tinte = Tinte::mate([238, 128, 40]);
 const BRASA: Tinte = Tinte::luminoso([255, 74, 30]);
-const AGUA_OSCURA: Tinte = Tinte::mate([38, 108, 112]);
-const AGUA_CLARA: Tinte = Tinte::mate([92, 176, 170]);
-const ESPUMA: Tinte = Tinte::mate([232, 244, 240]);
+const AGUAS: [Tinte; 5] = [
+    Tinte::mate([44, 112, 116]),
+    Tinte::mate([50, 121, 124]),
+    Tinte::mate([57, 130, 132]),
+    Tinte::mate([65, 140, 140]),
+    Tinte::mate([142, 200, 194]),
+];
+const ESPUMA: Tinte = Tinte::mate([198, 222, 218]);
 const LADOS: usize = 10;
-const PANIOS_DE_LA_OLA: usize = 26;
+const PANIOS_DE_LA_OLA: usize = 84;
+const SEMILLA_DE_LA_OLA: u32 = 313;
 const MEDIO_ANCHO_DE_LA_OLA: f32 = 190.0;
 
 #[derive(Clone, Copy)]
@@ -126,35 +133,48 @@ fn tramo_de_manguera() -> DatosModelo {
 
 fn ola() -> DatosModelo {
     let mut moldeador = Moldeador::nuevo();
+    let mut azar = Azar::nuevo(SEMILLA_DE_LA_OLA);
     let perfil = [
-        (Vec3::new(0.0, -0.3, -3.4), AGUA_OSCURA),
-        (Vec3::new(0.0, 0.45, -1.5), AGUA_OSCURA),
-        (Vec3::new(0.0, 0.88, -0.45), AGUA_CLARA),
-        (Vec3::new(0.0, 1.0, 0.1), ESPUMA),
-        (Vec3::new(0.0, 0.9, 0.42), ESPUMA),
-        (Vec3::new(0.0, 0.5, 0.2), AGUA_CLARA),
-        (Vec3::new(0.0, -0.3, 0.9), AGUA_OSCURA),
+        Vec3::new(0.0, -0.3, -3.4),
+        Vec3::new(0.0, 0.3, -2.0),
+        Vec3::new(0.0, 0.66, -1.1),
+        Vec3::new(0.0, 0.9, -0.4),
+        Vec3::new(0.0, 1.0, 0.12),
+        Vec3::new(0.0, 0.9, 0.4),
+        Vec3::new(0.0, 0.68, 0.3),
+        Vec3::new(0.0, 0.36, 0.24),
+        Vec3::new(0.0, -0.3, 0.7),
     ];
-    let punto = |panio: usize, vertice: usize| {
+    let onda = |panio: usize, fila: usize| {
+        let paso = panio as f32;
+        let alto = (paso * 0.9 + fila as f32).sin() * 0.018 + (paso * 2.3).sin() * 0.014;
+        let hondo = (paso * 0.55).sin() * 0.16 + (paso * 1.7 + fila as f32 * 0.8).sin() * 0.06;
+        Vec3::new(0.0, alto, hondo)
+    };
+    let punto = |panio: usize, fila: usize| {
         let x = (panio as f32 / PANIOS_DE_LA_OLA as f32 * 2.0 - 1.0) * MEDIO_ANCHO_DE_LA_OLA;
-        let vaiven = (panio as f32 * 1.9).sin() * 0.06;
-        let alto = if vertice == 0 || vertice == perfil.len() - 1 {
-            0.0
-        } else {
-            vaiven
-        };
-        perfil[vertice].0 + Vec3::new(x, alto, (panio as f32 * 0.8).sin() * 0.5)
+        let borde = fila == 0 || fila == perfil.len() - 1;
+        let vaiven = if borde { Vec3::ZERO } else { onda(panio, fila) };
+        perfil[fila] + vaiven + Vec3::X * x
     };
     for panio in 0..PANIOS_DE_LA_OLA {
-        for vertice in 0..perfil.len() - 1 {
+        for fila in 0..perfil.len() - 1 {
+            let tinte = match fila {
+                3 | 4 => ESPUMA,
+                2 | 5 => AGUAS[4],
+                _ => {
+                    let hondura = fila.min(perfil.len() - 2 - fila);
+                    AGUAS[(hondura + azar.indice(2)).min(3)]
+                }
+            };
             let cara = [
-                punto(panio, vertice),
-                punto(panio + 1, vertice),
-                punto(panio + 1, vertice + 1),
-                punto(panio, vertice + 1),
+                punto(panio, fila),
+                punto(panio + 1, fila),
+                punto(panio + 1, fila + 1),
+                punto(panio, fila + 1),
             ];
             let interior = Vec3::new(cara[0].x, 0.3, -0.6);
-            moldeador.poligono(perfil[vertice + 1].1, &cara, interior);
+            moldeador.poligono(tinte, &cara, interior);
         }
     }
     moldeador.terminar()
@@ -171,14 +191,10 @@ mod pruebas {
 
     #[test]
     fn las_piezas_del_jefe_son_ligeras_y_los_huesos_miden_uno() {
-        for modelo in [
-            pie(),
-            rodilla(Tinte::mate([1; 3])),
-            tramo_de_manguera(),
-            ola(),
-        ] {
+        for modelo in [pie(), rodilla(Tinte::mate([1; 3])), tramo_de_manguera()] {
             assert!(triangulos(&modelo) < 420, "{}", triangulos(&modelo));
         }
+        assert!(triangulos(&ola()) < 1_500);
         for vertice in &hueso(5.0, 4.0).piezas[0].vertices {
             assert!((-0.01..=1.01).contains(&vertice.posicion[1]));
         }

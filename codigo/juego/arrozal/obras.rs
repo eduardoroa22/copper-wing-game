@@ -63,8 +63,9 @@ impl Arrozal {
         self.esclusas = None;
     }
 
-    pub fn beber(&mut self, metros: f32) {
+    pub fn beber(&mut self, metros: f32, prisa: f32) {
         if self.laguna.is_some() {
+            self.caudal.apurar(prisa);
             self.caudal.fijar_meta(NIVEL_DEL_AGUA - metros);
         }
     }

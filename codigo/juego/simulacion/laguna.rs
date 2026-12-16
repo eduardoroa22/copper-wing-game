@@ -3,6 +3,7 @@ use glam::Vec3;
 use super::Simulacion;
 use crate::juego::amenazas::Blanco;
 use crate::juego::drenadora::{Drenadora, Fase, PasoDeDrenadora};
+use crate::juego::explosiones::Estallido;
 use crate::juego::nave::RADIO_DE_CHOQUE;
 use crate::juego::nivel::{Aguamansa, Nivel, Sector};
 use crate::juego::sucesos::Suceso;
@@ -28,6 +29,9 @@ impl Simulacion {
     }
 
     pub(super) fn llamar_a_la_drenadora(&mut self, fase: Fase) {
+        if fase != Fase::Llegada {
+            self.nivel.callar();
+        }
         self.drenadora = Some(Drenadora::desde(fase));
     }
 
@@ -47,7 +51,7 @@ impl Simulacion {
             disparos: &mut self.tiros_enemigos,
             sucesos: &mut self.sucesos,
         });
-        arrozal.beber(drenadora.metros_bebidos());
+        arrozal.beber(drenadora.metros_bebidos(), drenadora.prisa_del_agua());
         self.contar_la_pelea();
     }
 
@@ -63,6 +67,13 @@ impl Simulacion {
                     if let Some(arrozal) = &mut self.arrozal {
                         arrozal.salpicar(LUGAR_DEL_REVENTON, SALPICADURA_DE_UNA_PISADA);
                     }
+                }
+                Suceso::GrietaEnElDeposito => {
+                    self.grietas += 1;
+                    let vuelta = self.grietas as f32 * 2.4;
+                    let desvio = Vec3::new(vuelta.cos() * 26.0, vuelta.sin().abs() * 14.0, 0.0);
+                    self.efectos
+                        .encender(Estallido::DerriboMediano, LUGAR_DEL_REVENTON + desvio);
                 }
                 Suceso::DepositoRevienta => {
                     self.tiros_enemigos.vaciar();

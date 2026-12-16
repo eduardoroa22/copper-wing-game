@@ -68,7 +68,7 @@ impl Pelea {
 #[test]
 fn la_pelea_va_de_las_mangueras_a_las_patas_y_al_deposito() {
     let mut pelea = Pelea::desde(Fase::Llegada);
-    pelea.pasar(Vec2::ZERO, 9.0);
+    pelea.pasar(Vec2::ZERO, 6.6);
     assert_eq!(pelea.drenadora.fase(), Fase::Mangueras);
     assert_eq!(pelea.drenadora.blancos().len(), 3);
     assert_eq!(pelea.drenadora.metros_bebidos(), 0.0);

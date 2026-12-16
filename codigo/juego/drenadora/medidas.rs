@@ -1,23 +1,32 @@
 use glam::{Mat4, Quat, Vec3};
 
 pub const TAMANIO: f32 = 92.0;
-pub const VALVULA: Vec3 = Vec3::new(0.0, -0.12, 0.44);
+pub const VALVULA: Vec3 = Vec3::new(-0.011, -0.098, 0.49);
 pub const RADIO_DE_LA_VALVULA: f32 = 9.0;
 pub const VISORES: [Vec3; 3] = [
-    Vec3::new(-0.2, 0.08, 0.36),
-    Vec3::new(0.0, 0.1, 0.38),
-    Vec3::new(0.2, 0.08, 0.36),
+    Vec3::new(-0.121, 0.071, 0.3),
+    Vec3::new(0.01, 0.069, 0.32),
+    Vec3::new(0.141, 0.071, 0.29),
 ];
-pub const RADIO_DEL_VISOR: f32 = 6.5;
-pub const SENSORES: [Vec3; 2] = [Vec3::new(-0.1, 0.19, 0.25), Vec3::new(0.1, 0.19, 0.25)];
-pub const CHIMENEAS: [Vec3; 2] = [Vec3::new(-0.2, 0.24, -0.15), Vec3::new(0.2, 0.24, -0.15)];
+pub const RADIO_DEL_VISOR: f32 = 6.0;
+pub const SENSORES: [Vec3; 2] = [
+    Vec3::new(-0.047, 0.147, 0.27),
+    Vec3::new(0.078, 0.146, 0.263),
+];
+pub const CHIMENEAS: [Vec3; 2] = [
+    Vec3::new(-0.199, 0.22, -0.03),
+    Vec3::new(0.195, 0.22, -0.039),
+];
 pub const ANCLAJES: [Vec3; 4] = [
-    Vec3::new(-0.33, -0.17, 0.28),
-    Vec3::new(0.33, -0.17, 0.28),
-    Vec3::new(-0.33, -0.17, -0.28),
-    Vec3::new(0.33, -0.17, -0.28),
+    Vec3::new(-0.337, -0.205, 0.354),
+    Vec3::new(0.323, -0.205, 0.363),
+    Vec3::new(-0.397, -0.205, -0.292),
+    Vec3::new(0.405, -0.205, -0.281),
 ];
-pub const MEDIO_CUERPO: Vec3 = Vec3::new(46.0, 22.0, 41.0);
+const ALTURA_DEL_ANILLO: f32 = 2.5;
+const RADIO_DEL_ANILLO: f32 = 43.0;
+const RADIO_DE_LA_CUPULA: f32 = 28.5;
+pub const MEDIO_CUERPO: Vec3 = Vec3::new(46.0, 20.5, 45.0);
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Postura {
@@ -40,7 +49,12 @@ impl Postura {
     }
 
     pub fn blinda(&self, punto: Vec3) -> bool {
-        ((punto - self.lugar) / MEDIO_CUERPO).length_squared() <= 1.0
+        let local = punto - self.lugar;
+        let en_planta = local.x.hypot(local.z);
+        if local.y <= ALTURA_DEL_ANILLO {
+            return local.y >= -MEDIO_CUERPO.y && en_planta <= RADIO_DEL_ANILLO;
+        }
+        (en_planta / RADIO_DE_LA_CUPULA).hypot(local.y / MEDIO_CUERPO.y) <= 1.0
     }
 
     pub fn aplasta(&self, nave: Vec3, radio: f32) -> bool {

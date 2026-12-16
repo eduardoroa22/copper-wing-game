@@ -7,6 +7,7 @@ const RAPIDEZ_MAXIMA: f32 = 9.0;
 pub struct Caudal {
     nivel: f32,
     meta: f32,
+    prisa: f32,
 }
 
 impl Default for Caudal {
@@ -14,6 +15,7 @@ impl Default for Caudal {
         Self {
             nivel: NIVEL_DEL_AGUA,
             meta: NIVEL_DEL_AGUA,
+            prisa: 1.0,
         }
     }
 }
@@ -23,14 +25,18 @@ impl Caudal {
         self.meta = meta;
     }
 
+    pub fn apurar(&mut self, prisa: f32) {
+        self.prisa = prisa;
+    }
+
     pub fn llenar_hasta(&mut self, nivel: f32) {
         self.nivel = nivel;
         self.meta = nivel;
     }
 
     pub fn actualizar(&mut self, delta: f32) {
-        let paso = (self.meta - self.nivel) * factor_de_suavizado(AGILIDAD, delta);
-        let tope = RAPIDEZ_MAXIMA * delta;
+        let paso = (self.meta - self.nivel) * factor_de_suavizado(AGILIDAD * self.prisa, delta);
+        let tope = RAPIDEZ_MAXIMA * self.prisa * delta;
         self.nivel += paso.clamp(-tope, tope);
     }
 

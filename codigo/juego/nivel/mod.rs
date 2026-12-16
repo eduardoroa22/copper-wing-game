@@ -228,6 +228,11 @@ impl Nivel {
         self.frases[self.dichas..].sort_by(|una, otra| una.0.total_cmp(&otra.0));
     }
 
+    pub fn callar(&mut self) {
+        self.frases.clear();
+        self.dichas = 0;
+    }
+
     fn programar(&mut self, inicio: f32, bloque: &'static [Frase]) {
         self.frases
             .extend(bloque.iter().map(|frase| (inicio + frase.momento, frase)));

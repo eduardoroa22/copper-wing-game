@@ -220,6 +220,7 @@ fn de_la_drenadora(suceso: Suceso) -> Option<&'static str> {
         Suceso::ValvulaAbierta => "jefe_vapor",
         Suceso::ValvulaTrabada => "valvula_trabada",
         Suceso::VisorRoto => "escudo_roto",
+        Suceso::GrietaEnElDeposito => "crujido",
         Suceso::DepositoRevienta => "deposito_revienta",
         Suceso::OlaGigante => "ola_gigante",
         Suceso::DrenadoraVencida => "premio",

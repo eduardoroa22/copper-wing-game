@@ -4,7 +4,7 @@ use super::deposito::Valvula;
 use super::mangueras::TRAMOS;
 use super::medidas::{CHIMENEAS, SENSORES, VALVULA, VISORES};
 use super::patas::Pata;
-use super::{Drenadora, Fase};
+use super::{Drenadora, Fase, HUNDIMIENTO};
 use crate::juego::modelos::Modelos;
 use crate::juego::piezas::fuerza_del_destello;
 use crate::juego::resaltes::{RESALTE_DEL_CAMPO, RESALTE_ENEMIGO, resalte_con_impacto};
@@ -17,9 +17,10 @@ const TEAL: [f32; 4] = [0.1, 0.75, 0.7, 0.1];
 const NUCLEO: [f32; 3] = [1.0, 0.85, 0.65];
 const HUMO: [f32; 4] = [0.12, 0.11, 0.12, 0.42];
 const BOCANADAS: usize = 6;
-const ESPUMA: [f32; 4] = [0.6, 0.72, 0.7, 0.42];
-const MOTAS_DE_LA_CRESTA: usize = 22;
+const ESPUMA: [f32; 4] = [0.34, 0.42, 0.41, 0.36];
+const MOTAS_DE_LA_CRESTA: usize = 46;
 const TAMANIO_DE_LA_BOCA: f32 = 11.0;
+const GOTAS_POR_FUGA: usize = 14;
 const PUNTOS_DE_LA_MARCA: usize = 12;
 
 pub fn componer_la_drenadora(simulacion: &Simulacion, modelos: &Modelos, escena: &mut Escena) {
@@ -35,7 +36,8 @@ pub fn componer_la_drenadora(simulacion: &Simulacion, modelos: &Modelos, escena:
                 .into_iter(),
         );
     }
-    if matches!(drenadora.fase, Fase::Ola | Fase::Vencida) {
+    let ya_se_hundio = drenadora.fase == Fase::Ola && drenadora.reloj > HUNDIMIENTO;
+    if ya_se_hundio || drenadora.fase == Fase::Vencida {
         return;
     }
     drenadora.componer_el_cuerpo(modelos, escena);
@@ -78,6 +80,9 @@ impl Drenadora {
                     .atenuado(0.25 + 0.75 * apertura * latido),
             );
         }
+        if self.fase == Fase::Reventon {
+            brillos.extend(self.fugas_de_agua());
+        }
         for (indice, chimenea) in CHIMENEAS.iter().enumerate() {
             for bocanada in 0..BOCANADAS {
                 let puesto = bocanada as f32 / BOCANADAS as f32 + indice as f32 * 0.13;
@@ -90,6 +95,20 @@ impl Drenadora {
             }
         }
         escena.agregar_resplandores(brillos.into_iter());
+    }
+
+    fn fugas_de_agua(&self) -> impl Iterator<Item = Resplandor> + '_ {
+        let fuerza = (self.reloj * 0.8).min(1.0);
+        (0..VISORES.len() * GOTAS_POR_FUGA).map(move |indice| {
+            let visor = VISORES[indice % VISORES.len()];
+            let puesto = (indice / VISORES.len()) as f32 / GOTAS_POR_FUGA as f32;
+            let edad = (puesto + self.tiempo * 1.7).fract();
+            let lado = visor.x.signum() * 18.0 * edad;
+            let caida = 8.0 * edad - 40.0 * edad * edad;
+            let chorro = Vec3::new(lado, caida, 52.0 * edad) * fuerza;
+            Resplandor::redondo(self.postura.punto(visor) + chorro, 2.4 + 3.2 * edad, ESPUMA)
+                .alargado(Vec3::new(lado * 0.1, -2.0 * edad, 4.0))
+        })
     }
 
     fn componer_las_mangueras(&self, nivel: f32, modelos: &Modelos, escena: &mut Escena) {
@@ -138,7 +157,8 @@ impl Drenadora {
     fn componer_una_pata(&self, pata: &Pata, nivel: f32, modelos: &Modelos, escena: &mut Escena) {
         let piezas = modelos.escenario.drenadora;
         let huesos = pata.huesos(&self.postura);
-        let resalte = resalte_con_impacto(RESALTE_ENEMIGO, fuerza_del_destello(pata.destello));
+        let impacto = resalte_con_impacto(RESALTE_ENEMIGO, fuerza_del_destello(pata.destello));
+        let resalte = RESALTE_ENEMIGO;
         escena.agregar_resaltado(piezas.muslo, entre(huesos.cadera, huesos.rodilla), resalte);
         escena.agregar_resaltado(piezas.canilla, entre(huesos.rodilla, huesos.pie), resalte);
         escena.agregar_resaltado(piezas.pie, Mat4::from_translation(huesos.pie), resalte);
@@ -149,7 +169,7 @@ impl Drenadora {
                 .con_nucleo(NUCLEO, 0.28);
             (piezas.rodilla, Some(brillo))
         };
-        escena.agregar_resaltado(rodilla, Mat4::from_translation(huesos.rodilla), resalte);
+        escena.agregar_resaltado(rodilla, Mat4::from_translation(huesos.rodilla), impacto);
         escena.agregar_resplandores(luz.into_iter());
         if let Some(marca) = pata.marca() {
             escena.agregar_resplandores((0..PUNTOS_DE_LA_MARCA).map(|punto| {
@@ -178,7 +198,7 @@ fn espuma_de_la_cresta(lejania: f32, altura: f32, tiempo: f32) -> Vec<Resplandor
             let x = (puesto * 2.0 - 1.0) * 92.0;
             let vaiven = (tiempo * 6.0 + mota as f32 * 2.3).sin();
             let lugar = Vec3::new(x, altura + 0.6 + vaiven, lejania + 1.5);
-            Resplandor::redondo(lugar, 2.6 + vaiven * 0.6, ESPUMA).alargado(Vec3::X * 3.0)
+            Resplandor::redondo(lugar, 3.4 + vaiven * 0.9, ESPUMA).alargado(Vec3::X * 2.6)
         })
         .collect()
 }

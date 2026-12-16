@@ -24,9 +24,9 @@ const VELOCIDAD_EN_LAS_ESCLUSAS: f32 = 1.06;
 const CAMBIO_DE_VELOCIDAD: f32 = 6.0;
 const SEMILLAS_POR_REPARACION: u32 = 16;
 const UMBRALES: Umbrales = Umbrales {
-    plata: 14_000,
-    oro: 20_000,
-    cobre_s: 26_000,
+    plata: 24_000,
+    oro: 32_000,
+    cobre_s: 40_000,
 };
 
 pub struct Aguamansa;

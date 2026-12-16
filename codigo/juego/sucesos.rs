@@ -119,6 +119,7 @@ pub enum Suceso {
     ValvulaAbierta,
     ValvulaTrabada,
     VisorRoto,
+    GrietaEnElDeposito,
     DepositoRevienta,
     OlaGigante,
     DrenadoraVencida,

@@ -21,6 +21,7 @@ use self::medidas::Postura;
 use self::olas::Olas;
 use self::paseo::{LEJANIA_DE_LA_MARCHA, Paseo, Tramo};
 use self::patas::Patas;
+use super::piezas::apagar_destello;
 use super::proyectiles::Proyectiles;
 use super::sucesos::Suceso;
 use super::trampa::{Trampa, atrapa};
@@ -33,11 +34,14 @@ const LLEGADA: f32 = 5.0;
 const LEVANTARSE: f32 = 4.0;
 const CAIDA: f32 = 3.4;
 const REVENTON: f32 = 2.4;
+const ENTRE_GRIETAS: f32 = 0.45;
+const HUNDIMIENTO: f32 = 1.5;
 const OLA: f32 = 6.5;
 const LEJANIA_SUMERGIDA: f32 = -205.0;
 const ALTURA_SUMERGIDA: f32 = -29.0;
 const ALTURA_DE_PIE: f32 = 33.0;
 const ALTURA_CAIDA: f32 = -11.0;
+const ALTURA_HUNDIDA: f32 = -70.0;
 const LEJANIA_CAIDA: f32 = -116.0;
 const PISADAS_POR_OLA: u32 = 2;
 const TECHO_DE_LA_OLA_FINAL: f32 = 4.0;
@@ -159,6 +163,7 @@ impl Drenadora {
                 }
             }
             Fase::Reventon => {
+                self.resquebrajar(&mut paso);
                 if self.pasar_si(REVENTON, Fase::Ola) {
                     self.olas
                         .levantar_la_grande(LEJANIA_CAIDA, TECHO_DE_LA_OLA_FINAL);
@@ -173,6 +178,14 @@ impl Drenadora {
             Fase::Vencida => {}
         }
         self.acomodar(&paso);
+    }
+
+    fn resquebrajar(&mut self, paso: &mut PasoDeDrenadora) {
+        apagar_destello(&mut self.deposito.destello, paso.delta);
+        let toca = |reloj: f32| (reloj / ENTRE_GRIETAS).floor();
+        if toca(self.reloj) > toca(self.reloj - paso.delta) {
+            paso.sucesos.push(Suceso::GrietaEnElDeposito);
+        }
     }
 
     fn pasar_si(&mut self, duracion: f32, fase: Fase) -> bool {
@@ -241,6 +254,7 @@ impl Drenadora {
                 (paseo, 5.0)
             }
             Fase::Caida => (Vec3::new(0.0, ALTURA_CAIDA, LEJANIA_CAIDA), 1.9),
+            Fase::Ola | Fase::Vencida => (Vec3::new(0.0, ALTURA_HUNDIDA, LEJANIA_CAIDA), 1.6),
             _ => (Vec3::new(0.0, ALTURA_CAIDA, LEJANIA_CAIDA), 4.0),
         };
         let suavizado = factor_de_suavizado(ritmo, paso.delta);
@@ -252,6 +266,7 @@ impl Drenadora {
             Fase::Patas => self.patas.rotas() as f32 * ESCORA_POR_PATA,
             Fase::Caida => 0.2 * (avance_entre(self.reloj, 0.0, CAIDA) * PI).sin(),
             Fase::Reventon => (self.tiempo * 46.0).sin() * 0.025,
+            Fase::Ola => 0.35,
             _ => vaiven * 0.02,
         };
         self.postura.alabeo += (escora - self.postura.alabeo) * suavizado;

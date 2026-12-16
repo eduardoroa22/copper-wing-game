@@ -9,7 +9,8 @@ use crate::juego::amenazas::{Baja, Blanco};
 use crate::juego::sucesos::Suceso;
 
 const LEJANIA_MINIMA_DE_UN_BLANCO: f32 = -14.0;
-const RETRASO_DEL_AGUA_AL_VOLVER: f32 = 1.6;
+const RETRASO_DEL_AGUA_AL_VOLVER: f32 = 0.7;
+const PRISA_DE_LA_OLA: f32 = 2.6;
 
 impl Drenadora {
     #[cfg(test)]
@@ -32,6 +33,14 @@ impl Drenadora {
             Fase::Caida | Fase::Deposito | Fase::Reventon => AGUA_SECA,
             Fase::Ola if self.reloj < RETRASO_DEL_AGUA_AL_VOLVER => AGUA_SECA,
             Fase::Ola | Fase::Vencida => AGUA_LLENA,
+        }
+    }
+
+    pub fn prisa_del_agua(&self) -> f32 {
+        if matches!(self.fase, Fase::Ola | Fase::Vencida) {
+            PRISA_DE_LA_OLA
+        } else {
+            1.0
         }
     }
 

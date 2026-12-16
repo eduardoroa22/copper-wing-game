@@ -6,7 +6,7 @@ use super::medidas::{ANCLAJES, Postura};
 use crate::juego::piezas::{DURACION_DEL_DESTELLO, apagar_destello};
 use crate::utilidades::factor_de_suavizado;
 
-pub const VIDA_DE_UNA_RODILLA: u32 = 20;
+pub const VIDA_DE_UNA_RODILLA: u32 = 19;
 pub const RADIO_DE_LA_RODILLA: f32 = 6.0;
 const MUSLO: f32 = 27.0;
 const CANILLA: f32 = 31.0;
