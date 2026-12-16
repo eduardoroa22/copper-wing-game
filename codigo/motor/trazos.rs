@@ -1,3 +1,4 @@
+use super::capa_de_agua::CapaDeAgua;
 use super::capa_de_animados::CapaDeAnimados;
 use super::capa_de_brillo::CapaDeBrillo;
 use super::capa_de_efectos::CapaDeEfectos;
@@ -12,6 +13,7 @@ use super::tuberias;
 pub struct Trazos {
     pub cielo: wgpu::RenderPipeline,
     pub modelos: wgpu::RenderPipeline,
+    pub agua: CapaDeAgua,
     pub animados: CapaDeAnimados,
     pub resplandor: CapaDeResplandor,
     pub efectos: CapaDeEfectos,
@@ -44,6 +46,7 @@ impl Trazos {
                 false,
                 &[Some(camara), Some(textura)],
             ),
+            agua: CapaDeAgua::crear(dispositivo, (formato, muestras), camara, textura),
             animados: CapaDeAnimados::crear(dispositivo, (formato, muestras), camara, textura),
             resplandor: CapaDeResplandor::crear(dispositivo, formato, muestras, camara),
             efectos: CapaDeEfectos::crear(dispositivo, (formato, muestras), camara),

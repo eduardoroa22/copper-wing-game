@@ -1,3 +1,4 @@
+use super::arrozales::AGUA;
 use super::guion_de_la_arena::{CAMPO_DESPEJADO, LLEGADA, PERIMETRO, RUMBO_LIBRE};
 use super::guion_de_la_incursion::{CAMARA, DIENTE_TRABADO, FUGA, INCURSION, SUCCION};
 use super::guion_de_los_ataques::{CONTACTO_A_LAS_SEIS, EMPACADORA, TOLVA, TOLVA_DERRIBADA};
@@ -150,7 +151,8 @@ pub const AVISO_FINAL: &str = "AVISO 7-C · CORPORACIÓN LA COSECHADORA\n\nVERDE
 pub const COBRE_DERRIBADA: &str = "COBRE DERRIBADA";
 
 pub fn todas_las_frases() -> impl Iterator<Item = &'static Frase> {
-    let bloques: [&'static [Frase]; 34] = [
+    let bloques: [&'static [Frase]; 35] = [
+        &AGUA,
         &LLEGADA,
         &RUMBO_LIBRE,
         &PERIMETRO,
@@ -192,6 +194,7 @@ pub fn todas_las_frases() -> impl Iterator<Item = &'static Frase> {
 #[cfg(test)]
 mod pruebas {
     use super::{COSECHADORA, CULTIVOS, FINAL, FUMIGADORES, Frase, GRAN_COSECHA, SILOS, TUTORIAL};
+    use crate::juego::nivel::arrozales::AGUA;
     use crate::juego::nivel::guion_de_la_arena::{CAMPO_DESPEJADO, LLEGADA, RUMBO_LIBRE};
     use crate::juego::nivel::guion_de_la_incursion::{CAMARA, FUGA, INCURSION, SUCCION};
     use crate::juego::nivel::guion_de_los_ataques::{
@@ -204,8 +207,9 @@ mod pruebas {
     use crate::juego::nivel::guion_del_trillador::{NUCLEO_ABIERTO, PUAS, TRILLADOR};
     use crate::juego::transmisiones::Hablante;
 
-    fn bloques() -> [&'static [Frase]; 31] {
+    fn bloques() -> [&'static [Frase]; 32] {
         [
+            &AGUA,
             &LLEGADA,
             &RUMBO_LIBRE,
             &CAMPO_DESPEJADO,

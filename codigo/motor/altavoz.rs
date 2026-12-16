@@ -4,7 +4,7 @@ use std::time::Duration;
 use kira::sound::static_sound::{StaticSoundData, StaticSoundHandle, StaticSoundSettings};
 use kira::{AudioManager, AudioManagerSettings, DefaultBackend, Frame, Tween};
 
-use super::recursos::ruta_de_musica;
+use super::recursos::{ruta_de_musica, ruta_de_sonido};
 use crate::utilidades::FRECUENCIA_DE_MUESTREO;
 
 const VOLUMEN_DE_LA_MUSICA_EN_DECIBELIOS: f32 = -11.0;
@@ -45,6 +45,22 @@ impl Altavoz {
 
     pub fn registrar_bucle(&mut self, onda: &[f32]) -> IdSonido {
         self.guardar(onda, StaticSoundSettings::new().loop_region(..))
+    }
+
+    pub fn cargar(&mut self, nombre: &str) -> IdSonido {
+        self.cargar_con(nombre, StaticSoundSettings::new())
+    }
+
+    pub fn cargar_bucle(&mut self, nombre: &str) -> IdSonido {
+        self.cargar_con(nombre, StaticSoundSettings::new().loop_region(..))
+    }
+
+    fn cargar_con(&mut self, nombre: &str, ajustes: StaticSoundSettings) -> IdSonido {
+        let Ok(leido) = StaticSoundData::from_file(ruta_de_sonido(nombre)) else {
+            return self.guardar(&[0.0], ajustes);
+        };
+        self.sonidos.push(leido.with_settings(ajustes));
+        IdSonido(self.sonidos.len() - 1)
     }
 
     pub fn fijar_niveles(&mut self, musica: f32, efectos: f32) {

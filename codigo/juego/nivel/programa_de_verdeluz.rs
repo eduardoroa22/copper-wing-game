@@ -10,7 +10,7 @@ use crate::juego::enjambre::Escuadra;
 pub const MOMENTO_DEL_RESCATE: f32 = 67.0;
 pub const ADELANTO_SIN_TUTORIAL: f32 = 35.0;
 
-const fn desde_atras(lado: Lado, formacion: Formacion) -> Numero {
+pub(super) const fn desde_atras(lado: Lado, formacion: Formacion) -> Numero {
     Numero::Segadores(Escuadra {
         maniobra: Maniobra::DesdeAtras {
             lado,
@@ -32,7 +32,7 @@ const fn junto_a_la_pared(lado: Lado) -> Numero {
     })
 }
 
-const fn cruce(desde: Vec2, hasta: Vec2, comba: Vec2, formacion: Formacion) -> Numero {
+pub(super) const fn cruce(desde: Vec2, hasta: Vec2, comba: Vec2, formacion: Formacion) -> Numero {
     Numero::Segadores(Escuadra {
         maniobra: Maniobra::Cruce(Cruce {
             desde,
@@ -101,6 +101,6 @@ pub fn programa_de(sector: Sector, con_tutorial: bool) -> Vec<(f32, Numero)> {
             .map(|(momento, numero)| (momento - adelanto, *numero))
             .collect(),
         Sector::Silos => SILOS.to_vec(),
-        Sector::Arena | Sector::Cosechadora | Sector::Incursion | Sector::Final => Vec::new(),
+        _ => Vec::new(),
     }
 }

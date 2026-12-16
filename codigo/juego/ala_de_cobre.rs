@@ -240,10 +240,16 @@ impl Juego for AlaDeCobre {
             }
             Momento::Partida => self.partida.actualizar(entrada, altavoz, delta),
         }
-        let intensidad = match self.momento {
-            Momento::Partida => self.partida.intensidad_del_motor(),
-            _ => None,
+        let (intensidad, cercania) = match self.momento {
+            Momento::Partida => (
+                self.partida.intensidad_del_motor(),
+                self.partida.fuerza_del_roce(),
+            ),
+            _ => (None, 0.0),
         };
+        self.partida
+            .sonidos()
+            .ajustar_el_roce_del_agua(altavoz, cercania);
         self.partida.sonidos().ajustar_motor(altavoz, intensidad);
         Estado::Sigue
     }

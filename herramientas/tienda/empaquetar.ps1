@@ -46,7 +46,7 @@ function Build-Ejecutable {
 
 function Copy-Recursos {
     $destino = Join-Path $Contenido "recursos"
-    foreach ($carpeta in "modelos", "texturas", "musica", "iconos") {
+    foreach ($carpeta in "modelos", "texturas", "musica", "sonidos", "iconos") {
         $nueva = New-Item -ItemType Directory -Path (Join-Path $destino $carpeta) -Force
         Get-ChildItem (Join-Path $Raiz "recursos\$carpeta") -File |
             Where-Object { $ModelosSinUsar -notcontains $_.Name } |

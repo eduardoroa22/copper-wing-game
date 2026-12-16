@@ -3,6 +3,7 @@ use std::path::PathBuf;
 const CARPETA_DE_ICONOS: &str = "recursos/iconos";
 const CARPETA_DE_MODELOS: &str = "recursos/modelos";
 const CARPETA_DE_MUSICA: &str = "recursos/musica";
+const CARPETA_DE_SONIDOS: &str = "recursos/sonidos";
 const CARPETA_DE_TEXTURAS: &str = "recursos/texturas";
 
 pub fn ruta_de_modelo(nombre: &str) -> PathBuf {
@@ -11,6 +12,10 @@ pub fn ruta_de_modelo(nombre: &str) -> PathBuf {
 
 pub fn ruta_de_musica(nombre: &str) -> PathBuf {
     ruta_de_recurso(CARPETA_DE_MUSICA, nombre)
+}
+
+pub fn ruta_de_sonido(nombre: &str) -> PathBuf {
+    ruta_de_recurso(CARPETA_DE_SONIDOS, nombre)
 }
 
 pub fn ruta_de_textura(nombre: &str) -> PathBuf {

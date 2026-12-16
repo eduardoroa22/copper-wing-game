@@ -82,6 +82,11 @@ pub enum Suceso {
     TiroDoble,
     TamborAlDescubierto,
     TamborFrenado,
+    AguaRozada,
+    AguaGolpeada,
+    AguaEmbestida,
+    TiroEnElAgua,
+    NaveHundida,
 }
 
 impl Suceso {

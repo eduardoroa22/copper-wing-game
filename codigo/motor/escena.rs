@@ -1,5 +1,6 @@
 use glam::{Mat4, Vec2, Vec3};
 
+use super::agua::Agua;
 use super::animacion::Actuacion;
 use super::cielo::Cielo;
 use super::cinta::Cinta;
@@ -24,6 +25,7 @@ pub struct Ambiente {
     pub banco_de_niebla: f32,
     pub interior: f32,
     pub cielo: Cielo,
+    pub agua: Option<Agua>,
 }
 
 impl Default for Ambiente {
@@ -36,6 +38,7 @@ impl Default for Ambiente {
             banco_de_niebla: 0.0,
             interior: 0.0,
             cielo: Cielo::default(),
+            agua: None,
         }
     }
 }

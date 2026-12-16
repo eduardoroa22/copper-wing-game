@@ -105,6 +105,11 @@ impl Nave {
         self.posicion = contenida;
     }
 
+    pub fn rebotar_hacia_arriba(&mut self, altura: f32, impulso: f32) {
+        self.posicion.y = self.posicion.y.max(altura);
+        self.velocidad.y = impulso;
+    }
+
     pub fn aplicar_deriva(&mut self, empuje: Vec2, delta: f32) {
         if !self.esta_derribada() {
             self.posicion += empuje * delta;

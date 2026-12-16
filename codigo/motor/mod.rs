@@ -1,10 +1,12 @@
 mod adaptador;
+mod agua;
 mod altavoz;
 mod animacion;
 mod aplicacion;
 mod aviso;
 mod calidad;
 mod camara;
+mod capa_de_agua;
 mod capa_de_animados;
 mod capa_de_brillo;
 mod capa_de_efectos;
@@ -54,6 +56,7 @@ mod trazos;
 mod tuberias;
 mod tuberias_de_efectos;
 
+pub use agua::Agua;
 pub use altavoz::{Altavoz, IdBucle, IdSonido};
 pub use animacion::{Actuacion, Movimiento};
 pub use aplicacion::ejecutar;
@@ -73,6 +76,8 @@ pub use pintor::Almacen;
 pub use pluma::Pluma;
 pub use radar::{Contacto, Radar};
 pub use recursos::ruta_de_modelo;
+#[cfg(test)]
+pub use recursos::ruta_de_sonido;
 pub use resalte::Resalte;
 pub use resplandor::Resplandor;
 pub use revestidor::{Retal, Revestidor};

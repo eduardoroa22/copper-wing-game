@@ -11,6 +11,7 @@ pub struct DatosDeCamara {
     niebla: [f32; 4],
     pantalla: [f32; 4],
     cielo: [f32; 4],
+    agua: [f32; 4],
 }
 
 impl DatosDeCamara {
@@ -28,6 +29,7 @@ impl DatosDeCamara {
                 .to_array(),
             pantalla: [ancho, alto, ambiente.tormenta, ambiente.banco_de_niebla],
             cielo: ambiente.cielo.datos(camara.campo_visual),
+            agua: ambiente.agua.map_or([0.0; 4], |agua| agua.datos()),
         }
     }
 }

@@ -1,3 +1,4 @@
+mod agua;
 mod arena;
 mod combate;
 #[cfg(test)]
@@ -12,11 +13,13 @@ mod pruebas_de_la_arena;
 #[cfg(test)]
 mod pruebas_de_paredes;
 mod reacciones;
+mod reinicios;
 mod rescate;
 
 use super::amenazas::Amenazas;
 use super::anillos_de_riego::AnillosDeRiego;
 use super::arena::Arena;
+use super::arrozal::Arrozal;
 use super::arsenal::Arsenal;
 use super::banco_de_niebla::BancoDeNiebla;
 use super::bitacora::Bitacora;
@@ -27,7 +30,7 @@ use super::enjambre::Acoso;
 use super::estadisticas::Estadisticas;
 use super::incursion::Incursion;
 use super::nave::Nave;
-use super::nivel::{Itinerario, Mando, Nivel, Sector, Verdeluz};
+use super::nivel::{Mando, Nivel, Sector, Verdeluz};
 use super::persecucion::Persecucion;
 use super::proyectiles::Proyectiles;
 use super::puntaje::Puntaje;
@@ -54,6 +57,7 @@ pub struct Simulacion {
     pub(super) amenazas: Amenazas,
     pub(super) incursion: Incursion,
     pub(super) arena: Option<Arena>,
+    pub(super) arrozal: Option<Arrozal>,
     pub(super) rescate: Rescate,
     pub(super) tiros_enemigos: Proyectiles,
     pub(super) recolectables: Recolectables,
@@ -93,6 +97,7 @@ impl Simulacion {
             amenazas: Amenazas::nuevas(),
             incursion: Incursion::nueva(),
             arena: None,
+            arrozal: None,
             rescate: Rescate::default(),
             tiros_enemigos: Proyectiles::nuevos(0.45, 2.6, 5.0),
             recolectables: Recolectables::nuevos(),
@@ -110,6 +115,9 @@ impl Simulacion {
             sensibilidad: 1.0,
             modo_de_disparo: ModoDeDisparo::default(),
         };
+        if simulacion.nivel.itinerario().tiene_agua() {
+            simulacion.inundar();
+        }
         match simulacion.nivel.sector() {
             Sector::Incursion => simulacion.preparar_la_boca(),
             Sector::Arena => simulacion.preparar_la_arena(),
@@ -126,6 +134,9 @@ impl Simulacion {
             .ajustar_densidad(presupuesto.densidad_de_particulas);
         self.incursion
             .ajustar_densidad(presupuesto.densidad_de_particulas);
+        if let Some(arrozal) = &mut self.arrozal {
+            arrozal.ajustar_densidad(presupuesto.densidad_de_particulas);
+        }
         if let Some(arena) = &mut self.arena {
             arena.ajustar_densidad(presupuesto.densidad_de_particulas);
         }
@@ -141,6 +152,7 @@ impl Simulacion {
         self.arsenal
             .actualizar(entrada, &mut self.nave, &blancos, delta, &mut self.sucesos);
         self.mover_el_mundo(delta);
+        self.rozar_el_agua(delta);
         self.resolver_laseres();
         self.resolver_tiros_cargados();
         self.resolver_las_minas();
@@ -160,45 +172,6 @@ impl Simulacion {
         sucesos
     }
 
-    pub fn volver_a_empezar(&mut self) {
-        self.empezar_en(self.nivel.itinerario(), self.puntaje.mejor());
-    }
-
-    pub fn empezar_en(&mut self, itinerario: &'static dyn Itinerario, mejor: u32) {
-        self.puntaje = Puntaje::con_mejor(mejor);
-        self.estadisticas = Estadisticas::default();
-        self.reiniciar_con(Nivel::de(itinerario, false), 0);
-    }
-
-    fn reiniciar(&mut self) {
-        let ante_el_jefe = self.arena.as_ref().is_some_and(Arena::llego_el_jefe);
-        let nivel = self.nivel.repetir_desde(self.nivel.sector());
-        self.reiniciar_con(nivel, self.puntos_del_sector);
-        if ante_el_jefe {
-            self.entrar_en(Arena::ante_el_trillador());
-        }
-    }
-
-    fn reiniciar_con(&mut self, nivel: Nivel, puntos: u32) {
-        let mut puntaje = std::mem::take(&mut self.puntaje);
-        puntaje.volver_a(puntos);
-        let estadisticas = self.estadisticas;
-        let modo_de_disparo = self.modo_de_disparo;
-        let presupuesto = self.presupuesto;
-        let efectos_de_velocidad = self.efectos_de_velocidad;
-        let sensibilidad = self.sensibilidad;
-        *self = Self {
-            puntaje,
-            estadisticas,
-            puntos_del_sector: puntos,
-            efectos_de_velocidad,
-            ..Self::empezar(nivel)
-        };
-        self.aplicar_presupuesto(presupuesto);
-        self.fijar_sensibilidad(sensibilidad);
-        self.fijar_modo_de_disparo(modo_de_disparo);
-    }
-
     fn regular_turbo(&mut self, entrada: &Entrada, delta: f32) {
         let pide_turbo = TECLAS_DE_TURBO
             .iter()
@@ -211,7 +184,11 @@ impl Simulacion {
         let velocidad_de_avance = self.velocidad_de_avance();
         let en_la_arena = self.vuela_en_la_arena();
         let trampa = self.arsenal.trampa();
-        if !self.incursion.en_interior() && !en_la_arena && !self.hay_asedio() {
+        if !self.incursion.en_interior()
+            && !en_la_arena
+            && !self.hay_asedio()
+            && self.arrozal.is_none()
+        {
             self.silos.actualizar(velocidad_de_avance, delta);
         }
         self.tunel.actualizar(velocidad_de_avance, delta);

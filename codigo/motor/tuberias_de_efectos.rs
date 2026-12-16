@@ -1,10 +1,10 @@
 use super::cinta::disposicion_de_cintas;
 use super::plano::Plano;
 use super::pluma::disposicion_de_plumas;
+use super::tuberias::{ENTRADA_COMUN, FRAGMENTO_COMUN};
 
 pub(super) const SOMBREADOR_DE_PLUMAS: &str = include_str!("../../sombreadores/pluma.wgsl");
 pub(super) const SOMBREADOR_DE_CINTAS: &str = include_str!("../../sombreadores/cinta.wgsl");
-const ENTRADA: &str = "vertice";
 
 pub fn crear_tuberia_de_plumas(
     dispositivo: &wgpu::Device,
@@ -14,10 +14,11 @@ pub fn crear_tuberia_de_plumas(
     let plano = Plano {
         muestras,
         codigo: SOMBREADOR_DE_PLUMAS,
-        entrada: ENTRADA,
+        entrada: ENTRADA_COMUN,
         formato,
         disposiciones,
         bufers: &[Some(disposicion_de_plumas())],
+        fragmento: FRAGMENTO_COMUN,
         caras_ocultas: Some(wgpu::Face::Front),
         escribe_profundidad: false,
         comparacion: wgpu::CompareFunction::Less,
@@ -34,10 +35,11 @@ pub fn crear_tuberia_de_cintas(
     let plano = Plano {
         muestras,
         codigo: SOMBREADOR_DE_CINTAS,
-        entrada: ENTRADA,
+        entrada: ENTRADA_COMUN,
         formato,
         disposiciones,
         bufers: &[Some(disposicion_de_cintas())],
+        fragmento: FRAGMENTO_COMUN,
         caras_ocultas: None,
         escribe_profundidad: false,
         comparacion: wgpu::CompareFunction::Less,

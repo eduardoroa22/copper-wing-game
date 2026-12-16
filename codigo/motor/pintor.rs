@@ -251,16 +251,25 @@ impl Pintor {
         pase.draw(0..3, 0..1);
         self.trazos.ilustraciones.dibujar_astro(pase, lote);
         pase.set_pipeline(&self.trazos.modelos);
+        let mut dibujados = Vec::new();
         for (indice, modelo) in self.modelos.iter().enumerate() {
             let mut instancias = escena.instancias_de(IdModelo(indice));
             if modelo.esqueleto().is_none() {
                 instancias.extend(escena.animados_de(IdModelo(indice)));
             }
-            modelo.dibujar(&lienzo.cola, pase, &instancias);
+            let cantidad = modelo.dibujar(&lienzo.cola, pase, &instancias);
+            if cantidad > 0 {
+                dibujados.push((modelo, cantidad));
+            }
         }
         self.trazos
             .animados
             .dibujar_mundo(&lienzo.cola, pase, escena, &self.modelos);
+        if escena.ambiente.agua.is_some() {
+            let con_reflejos = lienzo.calidad().refleja_los_modelos();
+            let reflejados = if con_reflejos { &dibujados[..] } else { &[] };
+            self.trazos.agua.dibujar(pase, reflejados);
+        }
         self.trazos
             .efectos
             .dibujar(&lienzo.cola, pase, escena.cintas(), escena.plumas());

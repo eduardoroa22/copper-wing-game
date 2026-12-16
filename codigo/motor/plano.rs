@@ -4,6 +4,7 @@ pub struct Plano<'a> {
     pub muestras: u32,
     pub codigo: &'a str,
     pub entrada: &'a str,
+    pub fragmento: &'a str,
     pub formato: wgpu::TextureFormat,
     pub disposiciones: &'a [Option<&'a wgpu::BindGroupLayout>],
     pub bufers: &'a [Option<wgpu::VertexBufferLayout<'a>>],
@@ -63,7 +64,7 @@ impl Plano<'_> {
             },
             fragment: Some(wgpu::FragmentState {
                 module: &modulo,
-                entry_point: Some("fragmento"),
+                entry_point: Some(self.fragmento),
                 compilation_options: Default::default(),
                 targets: &[Some(wgpu::ColorTargetState {
                     format: self.formato,

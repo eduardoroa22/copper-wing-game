@@ -24,4 +24,8 @@ pub trait Itinerario: Sync {
     fn aviso_final(&self) -> &'static str;
     fn umbrales(&self) -> Umbrales;
     fn ambiente(&self) -> Ambiente;
+
+    fn tiene_agua(&self) -> bool {
+        false
+    }
 }

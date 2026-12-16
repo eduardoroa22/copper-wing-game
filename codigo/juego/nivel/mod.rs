@@ -1,3 +1,4 @@
+mod arrozales;
 mod avisos;
 mod guion;
 mod guion_de_la_arena;
@@ -18,6 +19,7 @@ mod verdeluz;
 
 use glam::Vec2;
 
+pub use self::arrozales::Arrozales;
 pub use self::guion::todas_las_frases;
 
 use self::guion::Frase;
@@ -46,6 +48,7 @@ pub enum Sector {
     Cosechadora,
     Incursion,
     Final,
+    Espejos,
 }
 
 pub struct Mando<'a> {

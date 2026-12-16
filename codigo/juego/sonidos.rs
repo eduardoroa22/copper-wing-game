@@ -6,6 +6,7 @@ use super::sonidos_de_la_arena::SonidosDeLaArena;
 use super::sonidos_de_la_carga::SonidosDeLaCarga;
 use super::sonidos_de_los_encuentros::SonidosDeLosEncuentros;
 use super::sonidos_de_los_jefes::SonidosDeLosJefes;
+use super::sonidos_del_agua::SonidosDelAgua;
 use super::sucesos::Suceso;
 use crate::motor::{Altavoz, IdBucle, IdSonido};
 use crate::utilidades::{Azar, Pasada, barrido, estallido, mezclar, pasada, ronroneo, zumbido};
@@ -66,6 +67,7 @@ pub struct Sonidos {
     arena: SonidosDeLaArena,
     jefes: SonidosDeLosJefes,
     encuentros: SonidosDeLosEncuentros,
+    agua: SonidosDelAgua,
     dentro: bool,
 }
 
@@ -168,6 +170,7 @@ impl Sonidos {
             arena: SonidosDeLaArena::crear(altavoz, &mut azar),
             jefes: SonidosDeLosJefes::crear(altavoz, &mut azar),
             encuentros: SonidosDeLosEncuentros::crear(altavoz, &mut azar),
+            agua: SonidosDelAgua::crear(altavoz),
             dentro: false,
         }
     }
@@ -189,6 +192,10 @@ impl Sonidos {
         altavoz.ajustar_bucle(motor, volumen, ritmo);
         self.interior
             .ajustar_horno(altavoz, self.dentro && intensidad.is_some());
+    }
+
+    pub fn ajustar_el_roce_del_agua(&self, altavoz: &mut Altavoz, cercania: f32) {
+        self.agua.ajustar_el_roce(altavoz, cercania);
     }
 
     pub fn seguir_el_interior(&mut self, dentro: bool) {
@@ -263,7 +270,8 @@ impl Sonidos {
                     .de(suceso)
                     .or_else(|| self.arena.de(suceso))
                     .or_else(|| self.jefes.de(suceso))
-                    .or_else(|| self.encuentros.de(suceso));
+                    .or_else(|| self.encuentros.de(suceso))
+                    .or_else(|| self.agua.de(suceso));
             }
         };
         Some(sonido)

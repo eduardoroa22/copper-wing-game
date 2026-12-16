@@ -1,4 +1,5 @@
 use super::arena::inicio_en_la_arena;
+use super::arrozal::{Arrozal, componer_el_arrozal};
 use super::brillos;
 use super::carga::ModoDeDisparo;
 use super::depuracion_de_retratos::{forzar_gesto, gesto_de_depuracion};
@@ -55,6 +56,13 @@ impl Partida {
                 .nivel()
                 .max(simulacion.nave.empuje() * PESO_DEL_MOVIMIENTO)
         })
+    }
+
+    pub fn fuerza_del_roce(&self) -> f32 {
+        self.simulacion
+            .arrozal
+            .as_ref()
+            .map_or(0.0, Arrozal::fuerza_del_roce)
     }
 
     pub fn cuaderno(&self) -> &Cuaderno {
@@ -221,6 +229,7 @@ impl Partida {
         );
         componer_piezas(&amenazas.piezas(), modelos, escena);
         componer_la_arena(simulacion, modelos, escena);
+        componer_el_arrozal(simulacion, modelos, escena);
         componer_los_silos(simulacion, modelos, escena);
         componer_incursion(simulacion, modelos, escena);
         escena.agregar_varios_resaltados(
