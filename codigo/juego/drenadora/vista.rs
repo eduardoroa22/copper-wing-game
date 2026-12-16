@@ -54,7 +54,7 @@ pub fn componer_la_drenadora(simulacion: &Simulacion, modelos: &Modelos, escena:
 impl Drenadora {
     fn componer_el_cuerpo(&self, modelos: &Modelos, escena: &mut Escena) {
         let destello = fuerza_del_destello(self.deposito.destello);
-        let resalte = resalte_con_impacto(RESALTE_ENEMIGO, destello * 0.6);
+        let resalte = resalte_con_impacto(RESALTE_ENEMIGO, destello * 0.2);
         let cuerpo = modelos.enemigos.drenadora;
         let forma = self.postura.forma();
         escena.agregar_resaltado(cuerpo.id, forma * cuerpo.ajuste, resalte);

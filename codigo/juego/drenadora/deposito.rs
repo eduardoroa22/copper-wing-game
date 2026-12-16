@@ -11,10 +11,10 @@ const CERRADA: f32 = 3.4;
 const ABIERTA: f32 = 4.2;
 const TRABADA: f32 = 8.5;
 const ESPERA_DEL_ABANICO: f32 = 1.15;
-const ESPERA_CON_LA_VALVULA_TRABADA: f32 = 1.9;
+const ESPERA_CON_LA_VALVULA_TRABADA: f32 = 1.6;
 const TIROS_DEL_ABANICO: i32 = 2;
 const ANGULO_DEL_ABANICO: f32 = 0.16;
-const RAPIDEZ_DEL_ABANICO: f32 = 92.0;
+const RAPIDEZ_DEL_ABANICO: f32 = 98.0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Valvula {
