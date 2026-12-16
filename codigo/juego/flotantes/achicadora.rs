@@ -11,7 +11,7 @@ use crate::juego::sucesos::Suceso;
 use crate::juego::trampa::{Trampa, atrapa};
 use crate::motor::Resplandor;
 
-pub const VIDA: u32 = 22;
+pub const VIDA: u32 = 14;
 pub const METROS_QUE_ACHICA: f32 = 11.0;
 const TAMANIO: f32 = 26.0;
 const RADIO: f32 = 8.0;

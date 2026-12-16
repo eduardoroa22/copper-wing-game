@@ -73,3 +73,35 @@ fn un_piloto_habil_cruza_los_espejos_y_las_esclusas() {
     assert!(completas >= 2, "{resumen:?}");
     assert!(resumen.esclusas > 0);
 }
+
+#[test]
+#[ignore = "ensayo de las maquinas flotantes: imprime un informe, no comprueba nada"]
+fn ensayo_de_las_maquinas_flotantes() {
+    for destreza in [Destreza::Novato, Destreza::Habil] {
+        let mut rotas = [0, 0];
+        let mut segundos = [0.0, 0.0];
+        for partida in 0..PARTIDAS {
+            let mut simulacion = Simulacion::entre_las_bombas();
+            let mut piloto = Piloto::nuevo(destreza, 1000 + partida * 7919);
+            for cuadro in 0..(26.0 / CUADRO) as u32 {
+                let entrada = piloto.pilotar(&simulacion, CUADRO);
+                for suceso in simulacion.avanzar(&entrada, CUADRO) {
+                    let cual = match suceso {
+                        Suceso::AchicadoraRota => 0,
+                        Suceso::TrasplantadoraDerribada => 1,
+                        _ => continue,
+                    };
+                    rotas[cual] += 1;
+                    segundos[cual] += cuadro as f32 * CUADRO;
+                }
+            }
+        }
+        for (nombre, cual) in [("achicadora", 0), ("trasplantadora", 1)] {
+            let media = segundos[cual] / rotas[cual].max(1) as f32;
+            println!(
+                "== {destreza:?} {nombre}: {} de {PARTIDAS}, a los {media:.1} s",
+                rotas[cual]
+            );
+        }
+    }
+}

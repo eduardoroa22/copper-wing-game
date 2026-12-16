@@ -12,7 +12,7 @@ use crate::juego::sucesos::Suceso;
 use crate::juego::trampa::{Trampa, atrapa};
 use crate::motor::Resplandor;
 
-pub const VIDA: u32 = 26;
+pub const VIDA: u32 = 16;
 const TAMANIO: f32 = 25.0;
 const RADIO: f32 = 9.0;
 const PLAN: Plan = Plan {

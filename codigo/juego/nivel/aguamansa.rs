@@ -14,7 +14,8 @@ use crate::motor::Ambiente;
 use crate::utilidades::avance_entre;
 
 const PRIMERAS_OLEADAS: f32 = 12.0;
-const FUMIGADORES: std::ops::Range<f32> = 60.0..92.0;
+const CALMA_PARA_LA_SIEMBRA: [std::ops::Range<f32>; 2] = [50.0..71.0, 112.0..133.0];
+const FUMIGADORES: std::ops::Range<f32> = 74.0..96.0;
 const DURACION_DE_LOS_ESPEJOS: f32 = 136.0;
 const DURACION_DE_LAS_ESCLUSAS: f32 = 112.0;
 const VELOCIDAD_EN_LAS_ESCLUSAS: f32 = 1.06;
@@ -47,8 +48,11 @@ impl Itinerario for Aguamansa {
 
     fn presencias(&self, sector: Sector, tiempo: f32, _con_tutorial: bool) -> Presencias {
         let en_los_espejos = sector == Sector::Espejos;
+        let hay_calma = CALMA_PARA_LA_SIEMBRA
+            .iter()
+            .any(|calma| calma.contains(&tiempo));
         Presencias {
-            oleadas: en_los_espejos && tiempo >= PRIMERAS_OLEADAS,
+            oleadas: en_los_espejos && tiempo >= PRIMERAS_OLEADAS && !hay_calma,
             fumigadores: en_los_espejos && FUMIGADORES.contains(&tiempo),
             ..Presencias::default()
         }

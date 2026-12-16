@@ -13,7 +13,7 @@ impl Simulacion {
         Self::empezar(Nivel::de(&Aguamansa, false).repetir_desde(Sector::Esclusas))
     }
 
-    pub(super) fn entre_las_bombas() -> Self {
+    pub fn entre_las_bombas() -> Self {
         let mut simulacion = Self::empezar(Nivel::de(&Aguamansa, false));
         for numero in [Numero::Achicadora, Numero::Trasplantadora] {
             simulacion
