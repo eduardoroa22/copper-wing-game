@@ -21,11 +21,17 @@ TRIANGULOS_OBJETIVO = {
     "semilla_dorada": 4000,
     "terraza_flotante": 12000,
     "regulador_de_carga": 10000,
-    "nave_arrozal": 12000,
-    "piloto_arrozal": 12000,
     "desgranadora": 10000,
     "empacadora": 12000,
     "tolva": 24000,
+    "nave_colibri": 14000,
+    "nave_avispa": 18000,
+    "nave_cobre_doble": 14000,
+    "nave_buey": 18000,
+    "nave_libelula": 16000,
+    "nave_condor": 14000,
+    "nave_garza": 16000,
+    "helice_garza": 2400,
 }
 TRIANGULOS_POR_DEFECTO = 10000
 LADO_MAXIMO_DE_TEXTURA = 2048
