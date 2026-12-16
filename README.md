@@ -60,6 +60,10 @@ cargo run --release
 | Esc | Start / Select | Pausa; en el título, salir (Select) |
 | F11 | | Pantalla completa |
 
+### Hangar
+
+Las semillas doradas que recoges se guardan entre partidas. En el hangar, desde el título, las cambias por naves nuevas, cada una con su cañón, sus misiles y sus drones.
+
 ### Calidad gráfica
 
 El juego elige solo un nivel según la tarjeta gráfica (**automática**) y se puede fijar otro en las

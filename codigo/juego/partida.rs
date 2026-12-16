@@ -1,10 +1,11 @@
+mod ajustes;
+
 use super::arena::inicio_en_la_arena;
 use super::armas::{componer_el_armamento, escribir_el_armamento};
 use super::arrozal::{Arrozal, componer_el_arrozal};
 use super::brillos;
-use super::carga::ModoDeDisparo;
 use super::depuracion_de_retratos::{forzar_gesto, gesto_de_depuracion};
-use super::hangar::{Aeronave, Figura, componer_la_aeronave};
+use super::hangar::{Figura, Granero, componer_la_aeronave};
 use super::incursion::{componer_incursion, inicio_de_depuracion};
 use super::lunas::{Cuaderno, Luna, cuaderno_de_depuracion};
 use super::medallas::Medalla;
@@ -24,7 +25,7 @@ use super::vista_de_la_arena::{componer_la_arena, horizonte_de};
 use super::vista_de_la_carga::componer_la_carga;
 use super::vista_de_las_amenazas::{componer_el_rescate, componer_la_cosechadora, componer_piezas};
 use super::vista_de_los_silos::componer_los_silos;
-use crate::motor::{Almacen, Altavoz, Entrada, Escena, Interfaz, Presupuesto};
+use crate::motor::{Almacen, Altavoz, Entrada, Escena, Interfaz};
 use crate::utilidades::Resultado;
 
 const PESO_DEL_MOVIMIENTO: f32 = 0.5;
@@ -35,6 +36,7 @@ pub struct Partida {
     modelos: Modelos,
     luna: Luna,
     cuaderno: Cuaderno,
+    granero: Granero,
     mira: EstadoDeLaMira,
     quieta: bool,
 }
@@ -78,33 +80,8 @@ impl Partida {
         self.simulacion.nivel.pide_el_mapa(entrada)
     }
 
-    pub fn aplicar_presupuesto(&mut self, presupuesto: Presupuesto) {
-        self.simulacion.aplicar_presupuesto(presupuesto);
-    }
-
     pub fn arranca_directo() -> bool {
         inicio_en_la_arena().is_some() || inicio_de_depuracion().is_some()
-    }
-
-    pub fn fijar_efectos_de_velocidad(&mut self, activos: bool) {
-        self.simulacion.fijar_efectos_de_velocidad(activos);
-    }
-
-    pub fn fijar_sensibilidad(&mut self, sensibilidad: f32) {
-        self.simulacion.fijar_sensibilidad(sensibilidad);
-    }
-
-    pub fn fijar_disparo_continuo(&mut self, activo: bool) {
-        let modo = if activo {
-            ModoDeDisparo::Continuo
-        } else {
-            ModoDeDisparo::Rafaga
-        };
-        self.simulacion.fijar_modo_de_disparo(modo);
-    }
-
-    pub fn equipar(&mut self, aeronave: Aeronave) {
-        self.simulacion.equipar(aeronave);
     }
 
     pub fn volver_a_empezar(&mut self) {
@@ -168,6 +145,7 @@ impl Partida {
             simulacion,
             luna,
             cuaderno,
+            granero: Granero::cargar(),
             sonidos: Sonidos::crear(almacen.altavoz),
             modelos: Modelos::cargar(almacen)?,
             mira: EstadoDeLaMira::default(),
@@ -184,6 +162,9 @@ impl Partida {
             .seguir_el_interior(self.simulacion.incursion.en_interior());
         self.mira.actualizar(&sucesos, &self.simulacion, delta);
         self.sonidos.anunciar(&sucesos, altavoz);
+        if self.granero.recoger_de(&sucesos) {
+            self.granero.guardar();
+        }
         let termino_un_intento = sucesos
             .iter()
             .any(|suceso| matches!(suceso, Suceso::NaveDerribada | Suceso::CosechadoraVencida));
@@ -291,6 +272,7 @@ impl Partida {
                 mejor: self.cuaderno.marca(self.luna).medalla,
                 es_nueva: self.cuaderno.estrena_medalla(),
                 luna: self.luna.nombre(),
+                en_el_granero: self.granero.semillas(),
             };
             componer_resultados(escena, &balance);
         }

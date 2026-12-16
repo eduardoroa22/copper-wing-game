@@ -54,6 +54,7 @@ pub struct Ficha {
     pub nombre: &'static str,
     pub oficio: &'static str,
     pub nivel: u32,
+    pub precio: u32,
     pub modelo: &'static str,
     pub tamanio: f32,
     pub casco: u32,

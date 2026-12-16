@@ -8,6 +8,7 @@ use super::lunas::{Destino, Luna, Mapa, inicio_en_el_mapa};
 use super::opciones::{Cambio, Opciones};
 use super::partida::Partida;
 use super::portada::{Eleccion, Portada};
+use super::sucesos::Suceso;
 use crate::motor::{Almacen, Altavoz, Calidad, Entrada, Escena, Estado, Juego, Panel, Tecla};
 use crate::utilidades::Resultado;
 
@@ -58,15 +59,22 @@ impl AlaDeCobre {
         Estado::Sigue
     }
 
-    fn actualizar_el_hangar(&mut self, entrada: &Entrada, delta: f32) {
-        match self.hangar.actualizar(entrada, delta) {
+    fn actualizar_el_hangar(&mut self, entrada: &Entrada, altavoz: &mut Altavoz, delta: f32) {
+        let granero = self.partida.granero_mut();
+        match self.hangar.actualizar(entrada, granero, delta) {
             Some(Salida::Elegir(aeronave)) => {
                 self.partida.equipar(aeronave);
                 self.hangar.guardar();
                 self.momento = Momento::Portada;
             }
+            Some(Salida::Comprada) => {
+                granero.guardar();
+                self.partida
+                    .sonidos()
+                    .anunciar(&[Suceso::BidonRecogido], altavoz);
+            }
             Some(Salida::Volver) => {
-                self.hangar = Hangar::cargar();
+                self.hangar = Hangar::cargar(granero);
                 self.momento = Momento::Portada;
             }
             None => {}
@@ -160,7 +168,7 @@ impl Juego for AlaDeCobre {
             .altavoz
             .fijar_niveles(opciones.nivel_de_musica(), opciones.nivel_de_efectos());
         partida.sonidos().empezar_musica(almacen.altavoz);
-        let hangar = hangar_de_depuracion().unwrap_or_else(Hangar::cargar);
+        let hangar = hangar_de_depuracion().unwrap_or_else(|| Hangar::cargar(partida.granero()));
         partida.equipar(hangar.elegida());
         let mut mapa = Mapa::nuevo();
         let en_el_mapa = inicio_en_el_mapa();
@@ -202,7 +210,7 @@ impl Juego for AlaDeCobre {
             Momento::Opciones => return self.actualizar_opciones(entrada, altavoz, delta),
             Momento::Cinematica => self.actualizar_cinematica(entrada, altavoz, delta),
             Momento::Mapa => self.actualizar_el_mapa(entrada, delta),
-            Momento::Hangar => self.actualizar_el_hangar(entrada, delta),
+            Momento::Hangar => self.actualizar_el_hangar(entrada, altavoz, delta),
             Momento::Pausa => self.actualizar_pausa(entrada),
             Momento::Partida
                 if entrada.fue_pulsada(TECLA_PARA_SALIR) || entrada.fue_pulsada(TECLA_DE_PAUSA) =>
@@ -245,7 +253,11 @@ impl Juego for AlaDeCobre {
                 self.opciones.escribir(escena);
             }
             Momento::Cinematica => self.cinematica.componer(escena),
-            Momento::Hangar => self.hangar.componer(escena, &self.partida.modelos()),
+            Momento::Hangar => {
+                let modelos = self.partida.modelos();
+                self.hangar
+                    .componer(escena, &modelos, self.partida.granero());
+            }
             Momento::Mapa => {
                 let modelos = self.partida.modelos();
                 self.mapa

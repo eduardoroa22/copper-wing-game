@@ -3,15 +3,15 @@ use std::f32::consts::PI;
 use glam::{Mat4, Vec2, Vec3};
 
 use super::aeronave::Aeronave;
+use super::granero::{Compra, Granero};
+use super::rotulos::{PANEL, escribir_el_hangar};
 use super::vista_de_la_nave::{Figura, componer_la_aeronave};
 use crate::juego::ambiente::ambiente_de_verdeluz;
 use crate::juego::armas::{Equipo, componer_el_armamento};
 use crate::juego::modelos::Modelos;
 use crate::juego::propulsor::{Empuje, Tobera, componer_tobera, muestras_para};
-use crate::juego::resaltes::RESALTE_ALIADO;
-use crate::motor::{
-    Alineacion, Camara, Entrada, Escena, Interfaz, Panel, Tecla, Texto, guardar_numero, leer_numero,
-};
+use crate::juego::resaltes::{RESALTE_ALIADO, RESALTE_DE_SEMILLA};
+use crate::motor::{Camara, Entrada, Escena, Interfaz, Tecla, guardar_numero, leer_numero};
 
 const ARCHIVO: &str = "aeronave.txt";
 const TECLAS_IZQUIERDA: [Tecla; 2] = [Tecla::KeyA, Tecla::ArrowLeft];
@@ -21,20 +21,11 @@ const VUELTA: f32 = 0.42;
 const ENTRADA: f32 = 0.35;
 const LARGO_EN_PANTALLA: f32 = 4.1;
 const CENTRO: Vec3 = Vec3::new(-2.1, 0.35, 0.0);
-const COBRE: [f32; 4] = [0.95, 0.6, 0.3, 1.0];
-const DORADO: [f32; 4] = [1.0, 0.82, 0.3, 1.0];
-const HUESO: [f32; 4] = [0.95, 0.92, 0.82, 1.0];
-const TEAL: [f32; 4] = [0.45, 0.85, 0.8, 1.0];
-const APAGADO: [f32; 4] = [0.68, 0.74, 0.74, 0.85];
-const COLUMNA: f32 = 0.45;
-const PANEL: Panel = Panel {
-    centro: Vec2::new(0.98, 0.0),
-    medio_tamanio: Vec2::new(0.6, 0.58),
-    resaltado: None,
-};
-const CASCO_DE_REFERENCIA: f32 = 9.0;
-const AGILIDAD_DE_REFERENCIA: f32 = 1.3;
-const CASILLAS: usize = 10;
+const DURACION_DEL_AVISO: f32 = 2.4;
+const LUGAR_DE_LA_SEMILLA: Vec3 = Vec3::new(3.12, 2.64, 0.6);
+const TAMANIO_DE_LA_SEMILLA: f32 = 0.42;
+const SOMBRA_DE_LO_AJENO: [f32; 3] = [0.03, 0.05, 0.07];
+const FUERZA_DE_LA_SOMBRA: f32 = 0.62;
 
 pub fn hangar_de_depuracion() -> Option<Hangar> {
     let clave = std::env::var("COPPER_WING_NAVE").ok()?.parse().ok()?;
@@ -50,19 +41,22 @@ pub struct Hangar {
     equipo: Equipo,
     tiempo: f32,
     desde_el_cambio: f32,
+    aviso: Option<(String, f32)>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Salida {
     Elegir(Aeronave),
+    Comprada,
     Volver,
 }
 
 impl Hangar {
-    pub fn cargar() -> Self {
+    pub fn cargar(granero: &Granero) -> Self {
         Self::con(
             leer_numero(ARCHIVO)
                 .and_then(Aeronave::desde_clave)
+                .filter(|aeronave| granero.tiene(*aeronave))
                 .unwrap_or_default(),
         )
     }
@@ -73,6 +67,7 @@ impl Hangar {
             equipo: Equipo::de(elegida),
             tiempo: 0.0,
             desde_el_cambio: ENTRADA,
+            aviso: None,
         }
     }
 
@@ -80,9 +75,18 @@ impl Hangar {
         self.elegida
     }
 
-    pub fn actualizar(&mut self, entrada: &Entrada, delta: f32) -> Option<Salida> {
+    pub fn actualizar(
+        &mut self,
+        entrada: &Entrada,
+        granero: &mut Granero,
+        delta: f32,
+    ) -> Option<Salida> {
         self.tiempo += delta;
         self.desde_el_cambio += delta;
+        if let Some((_, restante)) = &mut self.aviso {
+            *restante -= delta;
+        }
+        self.aviso = self.aviso.take().filter(|(_, restante)| *restante > 0.0);
         let pulsada = |teclas: &[Tecla]| teclas.iter().any(|tecla| entrada.fue_pulsada(*tecla));
         if pulsada(&TECLAS_IZQUIERDA) {
             self.cambiar(-1);
@@ -91,7 +95,18 @@ impl Hangar {
             self.cambiar(1);
         }
         if pulsada(&TECLAS_PARA_ACEPTAR) {
-            return Some(Salida::Elegir(self.elegida));
+            return match granero.comprar(self.elegida) {
+                Compra::YaEraTuya => Some(Salida::Elegir(self.elegida)),
+                Compra::Hecha => {
+                    let nombre = self.elegida.ficha().nombre;
+                    self.avisar(format!("¡{nombre} YA ES TUYA!"));
+                    Some(Salida::Comprada)
+                }
+                Compra::Faltan(semillas) => {
+                    self.avisar(format!("TE FALTAN {semillas} SEMILLAS"));
+                    None
+                }
+            };
         }
         entrada.fue_pulsada(Tecla::Escape).then_some(Salida::Volver)
     }
@@ -100,7 +115,7 @@ impl Hangar {
         guardar_numero(ARCHIVO, self.elegida as u32).is_ok()
     }
 
-    pub fn componer(&self, escena: &mut Escena, modelos: &Modelos) {
+    pub fn componer(&self, escena: &mut Escena, modelos: &Modelos, granero: &Granero) {
         escena.ambiente = ambiente_de_verdeluz();
         escena.interfaz = Interfaz {
             oculta_indicadores: true,
@@ -121,7 +136,11 @@ impl Hangar {
             aeronave: self.elegida,
             forma,
             tiempo: self.tiempo,
-            resalte: RESALTE_ALIADO,
+            resalte: if granero.tiene(self.elegida) {
+                RESALTE_ALIADO
+            } else {
+                RESALTE_ALIADO.con_destello(SOMBRA_DE_LO_AJENO, FUERZA_DE_LA_SOMBRA)
+            },
             retroceso: 0.0,
         };
         componer_la_aeronave(&figura, modelos, escena);
@@ -136,10 +155,20 @@ impl Hangar {
         for motor in self.elegida.ficha().planta.motores {
             componer_tobera(escena, &Tobera::del_motor(forma, motor), &empuje);
         }
-        self.escribir(escena);
+        let semilla = Mat4::from_translation(LUGAR_DE_LA_SEMILLA)
+            * Mat4::from_rotation_y(self.tiempo * 1.4)
+            * Mat4::from_scale(Vec3::splat(TAMANIO_DE_LA_SEMILLA));
+        escena.agregar_resaltado(modelos.semilla_dorada, semilla, RESALTE_DE_SEMILLA);
+        let aviso = self.aviso.as_ref().map(|(texto, _)| texto.as_str());
+        escribir_el_hangar(escena, self.elegida, granero, aviso);
+    }
+
+    fn avisar(&mut self, texto: String) {
+        self.aviso = Some((texto, DURACION_DEL_AVISO));
     }
 
     fn cambiar(&mut self, paso: isize) {
+        self.aviso = None;
         self.elegida = self.elegida.a_un_paso(paso);
         self.equipo = Equipo::de(self.elegida);
         self.desde_el_cambio = 0.0;
@@ -154,65 +183,4 @@ impl Hangar {
             * Mat4::from_rotation_y(PI * 0.2 + self.tiempo * VUELTA + (1.0 - suave) * 1.4)
             * Mat4::from_scale(Vec3::splat(LARGO_EN_PANTALLA * (0.6 + 0.4 * suave)))
     }
-
-    fn escribir(&self, escena: &mut Escena) {
-        let ficha = self.elegida.ficha();
-        escena.escribir(Texto::centrado("HANGAR", Vec2::new(0.0, 0.84), 0.1, COBRE));
-        let mut renglones = vec![
-            (ficha.nombre.to_string(), 0.085, DORADO),
-            (ficha.oficio.to_string(), 0.048, TEAL),
-            (
-                format!("NIVEL {}", ficha.nivel.max(1)),
-                0.048,
-                if ficha.nivel == 0 { APAGADO } else { HUESO },
-            ),
-            (
-                format!(
-                    "CASCO     {}",
-                    barra(ficha.casco as f32 / CASCO_DE_REFERENCIA)
-                ),
-                0.048,
-                HUESO,
-            ),
-            (
-                format!(
-                    "AGILIDAD  {}",
-                    barra(ficha.agilidad / AGILIDAD_DE_REFERENCIA)
-                ),
-                0.048,
-                HUESO,
-            ),
-            (ficha.canion.nombre().to_string(), 0.048, HUESO),
-        ];
-        for lanzadera in ficha.lanzaderas {
-            renglones.push((
-                format!("{} X{}", lanzadera.misil.nombre(), lanzadera.puestos.len()),
-                0.048,
-                HUESO,
-            ));
-        }
-        if ficha.drones > 0 {
-            renglones.push((format!("DRONES X{}", ficha.drones), 0.048, HUESO));
-        }
-        let mut altura = 0.47;
-        for (contenido, alto, color) in renglones {
-            escena.escribir(
-                Texto::centrado(&contenido, Vec2::new(COLUMNA, altura), alto, color)
-                    .alineado(Alineacion::Izquierda, 1.1)
-                    .anclado(Vec2::ZERO),
-            );
-            altura -= alto * 1.2 + 0.055;
-        }
-        escena.escribir(Texto::centrado(
-            "A / D: CAMBIAR · ENTER: VOLAR CON ELLA · ESC: VOLVER",
-            Vec2::new(0.0, -0.84),
-            0.05,
-            APAGADO,
-        ));
-    }
-}
-
-fn barra(fraccion: f32) -> String {
-    let llenas = (fraccion.clamp(0.0, 1.0) * CASILLAS as f32).round() as usize;
-    "I".repeat(llenas) + &".".repeat(CASILLAS - llenas)
 }
