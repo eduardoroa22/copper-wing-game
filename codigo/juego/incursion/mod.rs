@@ -27,8 +27,6 @@ mod malla_del_engranaje;
 mod mallas_de_sabotaje;
 mod mallas_del_conducto;
 mod maquina;
-#[cfg(test)]
-mod medidas_de_sonido;
 mod modelos_del_interior;
 mod obstaculos;
 mod paleta_del_interior;
@@ -40,7 +38,6 @@ mod pruebas_de_fuga;
 mod pruebas_de_sabotaje;
 mod regulador;
 mod rodillo;
-mod sonidos;
 mod succion;
 mod torrente;
 
@@ -52,4 +49,3 @@ pub use depuracion::inicio_de_depuracion;
 pub use escena::componer_incursion;
 pub use maquina::Incursion;
 pub use modelos_del_interior::ModelosDelInterior;
-pub use sonidos::SonidosDelInterior;

@@ -10,7 +10,6 @@ mod herramientas;
 mod planos;
 mod polvo_dorado;
 mod puestos;
-mod ruidos;
 mod sombras;
 mod taller;
 mod vinetas;
@@ -24,7 +23,6 @@ use self::guion::{
     AYUDA_PARA_SALTAR, DURACION_TOTAL, INICIO_DE_LA_LLEGADA, INICIO_DE_LA_SOMBRA, INICIO_DEL_AVISO,
     INICIO_DEL_CIERRE, INICIO_DEL_TITULO, TITULO, Voz, linea_en, pistas_entre,
 };
-pub use self::ruidos::{sonido_de_la_llave, sonido_del_teletipo};
 use self::taller::Taller;
 use super::ambiente::ambiente_de_verdeluz;
 use super::campo_de_silos::CampoDeSilos;
