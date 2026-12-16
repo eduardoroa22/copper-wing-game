@@ -3,6 +3,7 @@ use super::guion::Frase;
 use crate::juego::amenazas::Numero;
 use crate::juego::estadisticas::Estadisticas;
 use crate::juego::medallas::Umbrales;
+use crate::juego::sonidos::TEMA_DE_VUELO;
 use crate::motor::Ambiente;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -25,6 +26,10 @@ pub trait Itinerario: Sync {
     fn aviso_final(&self) -> &'static str;
     fn umbrales(&self) -> Umbrales;
     fn ambiente(&self) -> Ambiente;
+
+    fn tema(&self) -> &'static str {
+        TEMA_DE_VUELO
+    }
 
     fn tiene_agua(&self) -> bool {
         false

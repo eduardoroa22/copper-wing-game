@@ -82,8 +82,9 @@ con OpenGL) y Bajo a las virtuales o por software. Para probar, `COPPER_WING_CAL
 
 ### Música
 
-La música no se distribuye en el repositorio. Si existe el archivo `recursos/musica/tema_de_vuelo.ogg`,
-el juego lo reproduce en bucle; si no, suena solo con los efectos.
+La música no se distribuye en el repositorio. Si existen `recursos/musica/tema_de_vuelo.ogg` (portada, mapa y
+Verdeluz) y `recursos/musica/tema_de_aguamansa.ogg` (Aguamansa), el juego los reproduce en bucle y pasa de uno a
+otro con un fundido. Si falta el de Aguamansa sigue el de vuelo; sin ninguno, suena solo con los efectos.
 
 ### Efectos de sonido
 
@@ -132,7 +133,7 @@ cargo run --release
 ### Paquete para Microsoft Store
 
 `herramientas/tienda/empaquetar.ps1` compila el juego y deja el paquete MSIX sin firmar en `target/tienda/`.
-Necesita Windows, Python, el tema `recursos/musica/tema_de_vuelo.ogg` y las herramientas `makeappx` y
+Necesita Windows, Python, los dos temas de `recursos/musica` y las herramientas `makeappx` y
 `makepri` del SDK de Windows:
 
 ```powershell

@@ -4,7 +4,8 @@ use super::catalogo_de_sonidos::{CON_ECO_EN_EL_INTERIOR, EFECTOS, efecto_de, efe
 use super::sucesos::Suceso;
 use crate::motor::{Altavoz, IdBucle, IdSonido};
 
-const TEMA_DE_VUELO: &str = "tema_de_vuelo.ogg";
+pub const TEMA_DE_VUELO: &str = "tema_de_vuelo.ogg";
+pub const TEMA_DE_AGUAMANSA: &str = "tema_de_aguamansa.ogg";
 const SILENCIO_EN_DECIBELIOS: f32 = -60.0;
 const MOTOR_EN_REPOSO: f32 = -15.0;
 const MOTOR_A_FONDO: f32 = -7.0;
@@ -31,6 +32,9 @@ pub struct Sonidos {
 
 impl Sonidos {
     pub fn crear(altavoz: &mut Altavoz) -> Self {
+        for tema in [TEMA_DE_VUELO, TEMA_DE_AGUAMANSA] {
+            altavoz.cargar_tema(tema);
+        }
         let mut encender = |nombre: &str| {
             let sonido = altavoz.cargar_bucle(nombre);
             altavoz.iniciar_bucle(sonido, SILENCIO_EN_DECIBELIOS)
@@ -80,10 +84,6 @@ impl Sonidos {
 
     pub fn seguir_el_interior(&mut self, dentro: bool) {
         self.dentro = dentro;
-    }
-
-    pub fn empezar_musica(&self, altavoz: &mut Altavoz) {
-        altavoz.sonar_musica(TEMA_DE_VUELO);
     }
 
     pub fn anunciar(&self, sucesos: &[Suceso], altavoz: &mut Altavoz) {

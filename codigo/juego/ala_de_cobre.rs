@@ -8,6 +8,7 @@ use super::lunas::{Destino, Luna, Mapa, inicio_en_el_mapa};
 use super::opciones::{Cambio, Opciones};
 use super::partida::Partida;
 use super::portada::{Eleccion, Portada};
+use super::sonidos::TEMA_DE_VUELO;
 use super::sucesos::Suceso;
 use crate::motor::{Almacen, Altavoz, Calidad, Entrada, Escena, Estado, Juego, Panel, Tecla};
 use crate::utilidades::Resultado;
@@ -78,6 +79,13 @@ impl AlaDeCobre {
                 self.momento = Momento::Portada;
             }
             None => {}
+        }
+    }
+
+    fn tema(&self) -> &'static str {
+        match self.momento {
+            Momento::Partida | Momento::Pausa => self.partida.tema(),
+            _ => TEMA_DE_VUELO,
         }
     }
 
@@ -167,7 +175,6 @@ impl Juego for AlaDeCobre {
         almacen
             .altavoz
             .fijar_niveles(opciones.nivel_de_musica(), opciones.nivel_de_efectos());
-        partida.sonidos().empezar_musica(almacen.altavoz);
         let hangar = hangar_de_depuracion().unwrap_or_else(|| Hangar::cargar(partida.granero()));
         partida.equipar(hangar.elegida());
         let mut mapa = Mapa::nuevo();
@@ -205,6 +212,7 @@ impl Juego for AlaDeCobre {
         if let Some(estado) = self.pendientes.pop() {
             return estado;
         }
+        altavoz.sonar_tema(self.tema());
         match self.momento {
             Momento::Portada => return self.actualizar_portada(entrada, delta),
             Momento::Opciones => return self.actualizar_opciones(entrada, altavoz, delta),

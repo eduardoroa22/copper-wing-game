@@ -1,5 +1,6 @@
 use super::{Cuaderno, Destino, Luna, Mapa};
 use crate::juego::medallas::Medalla;
+use crate::juego::sonidos::{TEMA_DE_AGUAMANSA, TEMA_DE_VUELO};
 use crate::motor::{Entrada, Tecla};
 
 const CUADRO: f32 = 1.0 / 60.0;
@@ -82,4 +83,12 @@ fn cobre_viaja_sin_saltos_entre_lunas() {
         assert!(ahora.distance(antes) < 0.6);
         antes = ahora;
     }
+}
+
+#[test]
+fn cada_luna_abierta_tiene_su_tema() {
+    let tema = |luna: Luna| luna.itinerario().map(|itinerario| itinerario.tema());
+    assert_eq!(tema(Luna::Verdeluz), Some(TEMA_DE_VUELO));
+    assert_eq!(tema(Luna::Vecina), Some(TEMA_DE_AGUAMANSA));
+    assert_eq!(tema(Luna::Seca), None);
 }
